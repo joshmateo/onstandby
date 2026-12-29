@@ -954,4 +954,9 @@ body {
   .entry-media {
     border-color: ButtonText;
   }
+
+  .entry-img--packshot {
+    mix-blend-mode: normal;
+    filter: none;
+  }
 }

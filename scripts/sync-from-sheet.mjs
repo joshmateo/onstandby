@@ -465,8 +465,12 @@ function normalizeImageUrl(rawUrl, id) {
   const text = String(rawUrl).trim();
   if (!text) return null;
 
-  // Self-hosted / relative image paths are prohibited; always hotlink official remote URLs.
-  return normalizeUrl(text, id, 'image_url');
+  // Self-hosted / relative image paths and insecure http:// URLs are prohibited.
+  const validated = normalizeUrl(text, id, 'image_url');
+  if (!validated.toLowerCase().startsWith('https://')) {
+    throw new Error(`image_url for ${id} must use https://, received "${validated}"`);
+  }
+  return validated;
 }
 
 function normalizeOptionalPackshot(rawValue, id) {
@@ -1078,7 +1082,7 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
         cached &&
         cached.url === item.url &&
         typeof cached.image_url === 'string' &&
-        /^https?:\/\//i.test(cached.image_url)
+        /^https:\/\//i.test(cached.image_url)
       ) {
         results[idx] = buildCanonicalItem({
           id: item.id,

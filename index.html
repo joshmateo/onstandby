@@ -358,11 +358,12 @@
       }
     }
 
-    function createMediaFallback(item) {
+    function createMediaFallback(item, isLinked = false) {
       const box = document.createElement('div');
       box.className = 'entry-media-fallback';
-      box.setAttribute('role', 'img');
-      box.setAttribute('aria-label', `${item.brand || 'Manufacturer'} — ${item.title} (${item.category})`);
+      if (isLinked) {
+        box.setAttribute('aria-hidden', 'true');
+      }
 
       const head = document.createElement('div');
       head.className = 'fallback-head';
@@ -394,11 +395,12 @@
       li.className = 'catalog-entry';
 
       const isPackshot = item.is_packshot !== false;
-      const mediaWrapper = item.url ? document.createElement('a') : document.createElement('div');
+      const isLinked = Boolean(item.url);
+      const mediaWrapper = isLinked ? document.createElement('a') : document.createElement('div');
       mediaWrapper.className = isPackshot
         ? 'entry-media entry-media--packshot'
         : 'entry-media entry-media--lifestyle';
-      if (item.url) {
+      if (isLinked) {
         mediaWrapper.href = item.url;
         mediaWrapper.target = '_blank';
         mediaWrapper.rel = 'noopener noreferrer';
@@ -408,7 +410,7 @@
       const showFallback = () => {
         mediaWrapper.classList.remove('entry-media--packshot', 'entry-media--lifestyle');
         mediaWrapper.classList.add('entry-media--fallback');
-        mediaWrapper.replaceChildren(createMediaFallback(item));
+        mediaWrapper.replaceChildren(createMediaFallback(item, isLinked));
       };
 
       if (item.image_url) {
@@ -416,12 +418,12 @@
         img.className = isPackshot
           ? 'entry-img entry-img--packshot'
           : 'entry-img entry-img--lifestyle';
-        img.src = item.image_url;
         img.alt = `${item.title} product photograph courtesy of ${item.brand || item.source_domain}`;
         img.referrerPolicy = 'no-referrer';
         img.loading = 'lazy';
         img.decoding = 'async';
         img.onerror = showFallback;
+        img.src = item.image_url;
 
         mediaWrapper.append(img);
       } else {

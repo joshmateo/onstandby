@@ -107,7 +107,7 @@ async function requestUrl(url, method, timeoutMs) {
 async function checkImageUrl(item, timeoutMs) {
   const url = item.image_url;
 
-  if (!/^https?:\/\//i.test(url)) {
+  if (!/^https:\/\//i.test(url)) {
     return {
       ok: false,
       id: item.id,
@@ -115,12 +115,12 @@ async function checkImageUrl(item, timeoutMs) {
       url,
       method: 'VALIDATE',
       status: null,
-      reason: 'image_url must be a remote http(s) URL (self-hosted relative paths are not allowed)',
+      reason: 'image_url must be a remote https:// URL (relative and plain http:// URLs are not allowed)',
     };
   }
 
+  let method = 'HEAD';
   try {
-    let method = 'HEAD';
     let res = await requestUrl(url, 'HEAD', timeoutMs);
 
     if (res.status === 405 || res.status === 501) {
@@ -171,7 +171,7 @@ async function checkImageUrl(item, timeoutMs) {
       id: item.id,
       title: item.title,
       url,
-      method: 'HEAD',
+      method,
       status: null,
       reason: err?.name === 'TimeoutError' ? `Timed out after ${timeoutMs}ms` : err.message,
     };
