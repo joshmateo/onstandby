@@ -1,0 +1,121 @@
+{
+  "ss-001": {
+    "product_url": "https://www.worklouder.cc/shop/keyboards/creator-micro-2-agent-bundle",
+    "upstream_image_url": "https://work-louder.myshopify.com/cdn/shop/files/CM2-Pro-1.png?v=1791397322&width=1000",
+    "plate": "./assets/items/ss-001.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-002": {
+    "product_url": "https://woodupp.com/products/embrace-room-divider-basic-module-1-bm1-236-252-cm",
+    "upstream_image_url": "https://woodupp.com/cdn/shop/files/3701_embrace_bm1_2360-2520mm_01.jpg?v=1777062262&width=1000",
+    "plate": "./assets/items/ss-002.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-003": {
+    "product_url": "https://mechcables.com/products/22awg-black-silver-cnc-push-pull-cable",
+    "upstream_image_url": "https://mechcables.com/cdn/shop/products/DSC_0456.jpg?v=1668727625&width=1400",
+    "plate": "./assets/items/ss-003.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-004": {
+    "product_url": "https://o-ii.studio/products/metal-ash-incense-burner",
+    "upstream_image_url": "https://o-ii.studio/cdn/shop/files/o-ii_studio_-_3_4_View_290679ba-87a2-42ed-a0a5-fbb581820141.jpg?v=1750253854&width=1000",
+    "plate": "./assets/items/ss-004.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-005": {
+    "product_url": "https://kuxiu.co/products/x36-stand",
+    "upstream_image_url": "https://kuxiu.co/cdn/shop/files/2_b348edb9-e75b-4d28-b30e-abda5a1aa899.png?v=1752062987&width=1000",
+    "plate": "./assets/items/ss-005.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-006": {
+    "product_url": "https://www.worklouder.cc/shop/keyboards/knob1",
+    "upstream_image_url": "https://work-louder.myshopify.com/cdn/shop/files/Knob1-1.png?v=1792169734&width=1000",
+    "plate": "./assets/items/ss-006.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-007": {
+    "product_url": "https://us.kef.com/products/s3-floor-stand",
+    "upstream_image_url": "https://us.kef.com/cdn/shop/files/s3-floor-stand_sp4062m_product_accessory_front-side_primary.png?v=1786950051&width=1000",
+    "plate": "./assets/items/ss-007.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-008": {
+    "product_url": "https://www.gearit.com/products/gearit-14-gauge-premium-heavy-duty-braided-speaker-wire-dual-gold-plated-banana-plug-tips-ofc-oxygen-free-copper-cable-14awg",
+    "upstream_image_url": "https://www.gearit.com/cdn/shop/files/GI-SPKRY-14AWG-BK-3FT.jpg?v=1793554658&width=1000",
+    "plate": "./assets/items/ss-008.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-009": {
+    "product_url": "https://upscaleaudio.com/products/dh-labs-d-750-digital-interconnect",
+    "upstream_image_url": "https://upscaleaudio.com/cdn/shop/products/ce4b21c87bc2af1d486fdd17790ddb2b.jpg?v=1741632564&width=1000",
+    "plate": "./assets/items/ss-009.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-010": {
+    "product_url": "https://www.svsound.com/products/svs-soundpath-subwoofer-cable",
+    "upstream_image_url": "https://www.svsound.com/cdn/shop/products/soundpath_rca_connector_pair.jpg?v=1587659123&width=1400",
+    "plate": "./assets/items/ss-010.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-011": {
+    "product_url": "https://us.kef.com/products/kc62-subwoofer",
+    "upstream_image_url": "https://us.kef.com/cdn/shop/files/kc62-subwoofer_sp3949h_product__front-side.png?v=1787120376&width=1000",
+    "plate": "./assets/items/ss-011.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-012": {
+    "product_url": "https://us.kef.com/products/r3-meta?variant=67817943105785",
+    "upstream_image_url": "https://us.kef.com/cdn/shop/files/r3-meta_sp4053w0_product__front-side.png?v=1786948132&width=1000",
+    "plate": "./assets/items/ss-012.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-013": {
+    "product_url": "https://teenage.engineering/store/cm-15",
+    "upstream_image_url": "https://assets.teenage.engineering/_img/store/03ad3fb8a49ffe7842272c95290e91e7a8872824e9e5fcabca88f674f8c76033.webp",
+    "plate": "./assets/items/ss-013.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-014": {
+    "product_url": "https://www.audiolab.co.uk/products/6000cdt",
+    "upstream_image_url": "https://www.audiolab.co.uk/cdn/shop/files/6000CDTBlack2048x2048jpg_2.jpg?v=1691045935&width=1400",
+    "plate": "./assets/items/ss-014.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-015": {
+    "product_url": "https://www.benq.com/en-us/lighting/monitor-light/screenbar-halo-2/buy.html",
+    "upstream_image_url": "https://image.benq.com/is/image/benqco/together-45?$ResponsivePreset$&fmt=png-alpha",
+    "plate": "./assets/items/ss-015.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-016": {
+    "product_url": "https://www.apple.com/shop/buy-home/apple-homeview/apple-homeview-space-gray",
+    "upstream_image_url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/homeview-finish-select-202610-homeview-standalone-space-gray?wid=1200&hei=675&fmt=jpeg&qlt=90&.v=1790972412379",
+    "plate": "./assets/items/ss-016.webp",
+    "width": 960,
+    "height": 768
+  },
+  "ss-017": {
+    "product_url": "https://electronicmaterialsoffice.com/",
+    "upstream_image_url": "https://electronicmaterialsoffice.com/assets/images/checkout-modal-altar-ii-us-layout.webp",
+    "plate": "./assets/items/ss-017.webp",
+    "width": 960,
+    "height": 768
+  }
+}

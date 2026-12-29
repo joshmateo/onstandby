@@ -12,7 +12,7 @@
       "price_usd": 232,
       "specs": "13 low-profile silent switches, CNC aluminum top/bottom frame, rotary dial, planar joystick, touch sensor, USB-C + Bluetooth, wrk. MX Agent icon keyset",
       "url": "https://www.worklouder.cc/shop/keyboards/creator-micro-2-agent-bundle",
-      "image_url": "https://work-louder.myshopify.com/cdn/shop/files/CM2-Pro-1.png?v=1791397322&width=1000",
+      "image_url": "./assets/items/ss-001.webp",
       "source_domain": "worklouder.cc",
       "added_date": "2026-12-29",
       "notes": ""
@@ -26,7 +26,7 @@
       "price_usd": 439,
       "specs": "Natural oak veneer slats + brushed stainless steel, floor-to-ceiling tension/screw mount, compatible with Nell/Alva shelves & hooks",
       "url": "https://woodupp.com/products/embrace-room-divider-basic-module-1-bm1-236-252-cm",
-      "image_url": "https://woodupp.com/cdn/shop/files/3701_embrace_bm1_2360-2520mm_01.jpg?v=1777062262&width=1000",
+      "image_url": "./assets/items/ss-002.webp",
       "source_domain": "woodupp.com",
       "added_date": "2026-12-29",
       "notes": ""
@@ -40,7 +40,7 @@
       "price_usd": null,
       "specs": "Mechcables / DogeMods / Space Cables — reverse-wound coil, slim-profile USB-C connector shell for Work Louder Knob1",
       "url": "https://mechcables.com/products/22awg-black-silver-cnc-push-pull-cable",
-      "image_url": "https://mechcables.com/cdn/shop/products/DSC_0457.jpg?v=1668727625&width=1000",
+      "image_url": "./assets/items/ss-003.webp",
       "source_domain": "mechcables.com",
       "added_date": "2026-12-29",
       "notes": "~$65–$110"
@@ -54,7 +54,7 @@
       "price_usd": 150,
       "specs": "Bent anodized aluminum, numbered run of 150, fits sticks, cones, Hibi matches, and Palo Santo",
       "url": "https://o-ii.studio/products/metal-ash-incense-burner",
-      "image_url": "https://o-ii.studio/cdn/shop/files/o-ii_studio_-_3_4_View_290679ba-87a2-42ed-a0a5-fbb581820141.jpg?v=1750253854&width=1000",
+      "image_url": "./assets/items/ss-004.webp",
       "source_domain": "o-ii.studio",
       "added_date": "2026-12-29",
       "notes": ""
@@ -68,7 +68,7 @@
       "price_usd": null,
       "specs": "CNC aluminum articulating clamp arm, native magnetic mount for iPad Air M4 11\"/13\"",
       "url": "https://kuxiu.co/products/x36-stand",
-      "image_url": "https://kuxiu.co/cdn/shop/files/2_b348edb9-e75b-4d28-b30e-abda5a1aa899.png?v=1752062987&width=1000",
+      "image_url": "./assets/items/ss-005.webp",
       "source_domain": "kuxiu.co",
       "added_date": "2026-12-29",
       "notes": "~$78–$120 depending on Standard/Hub/Pro MAX"
@@ -82,7 +82,7 @@
       "price_usd": 439,
       "specs": "Low-profile 75% CNC aluminum mechanical keyboard with dual rotary dials, 100×310 px LCD, USB-C + Bluetooth, 55g linear switches",
       "url": "https://www.worklouder.cc/shop/keyboards/knob1",
-      "image_url": "https://work-louder.myshopify.com/cdn/shop/files/Knob1-1.png?v=1792169734&width=1000",
+      "image_url": "./assets/items/ss-006.webp",
       "source_domain": "worklouder.cc",
       "added_date": "2026-12-29",
       "notes": ""
@@ -96,7 +96,7 @@
       "price_usd": null,
       "specs": "24\" aluminum speaker stands with integrated cable management for KEF R3 Meta",
       "url": "https://us.kef.com/products/s3-floor-stand",
-      "image_url": "https://us.kef.com/cdn/shop/files/s3-floor-stand_sp4062m_product_accessory_front-side_primary.png?v=1786950051&width=1000",
+      "image_url": "./assets/items/ss-007.webp",
       "source_domain": "us.kef.com",
       "added_date": "2026-12-29",
       "notes": ""
@@ -110,7 +110,7 @@
       "price_usd": null,
       "specs": "For Evo 150 to KEF R3 Meta",
       "url": "https://www.gearit.com/products/gearit-14-gauge-premium-heavy-duty-braided-speaker-wire-dual-gold-plated-banana-plug-tips-ofc-oxygen-free-copper-cable-14awg",
-      "image_url": "https://www.gearit.com/cdn/shop/files/GI-SPKRY-14AWG-BK-3FT.jpg?v=1793554658&width=1000",
+      "image_url": "./assets/items/ss-008.webp",
       "source_domain": "gearit.com",
       "added_date": "2026-12-29",
       "notes": ""
@@ -124,7 +124,7 @@
       "price_usd": null,
       "specs": "75-ohm S/PDIF cable for Audiolab 6000CDT to Evo 150",
       "url": "https://upscaleaudio.com/products/dh-labs-d-750-digital-interconnect",
-      "image_url": "https://upscaleaudio.com/cdn/shop/products/ce4b21c87bc2af1d486fdd17790ddb2b.jpg?v=1741632564&width=1000",
+      "image_url": "./assets/items/ss-009.webp",
       "source_domain": "upscaleaudio.com",
       "added_date": "2026-12-29",
       "notes": ""
@@ -138,7 +138,7 @@
       "price_usd": null,
       "specs": "e.g., SVS SoundPath or AudioQuest Black Lab, for Evo 150 to KEF KC62",
       "url": "https://www.svsound.com/products/svs-soundpath-subwoofer-cable",
-      "image_url": "https://www.svsound.com/cdn/shop/products/soundpath_rca_single.jpg?v=1587659123&width=1000",
+      "image_url": "./assets/items/ss-010.webp",
       "source_domain": "svsound.com",
       "added_date": "2026-12-29",
       "notes": ""
@@ -152,7 +152,7 @@
       "price_usd": null,
       "specs": "Compact dual force-cancelling 6.5\" drivers, 1,000W RMS",
       "url": "https://us.kef.com/products/kc62-subwoofer",
-      "image_url": "https://us.kef.com/cdn/shop/files/kc62-subwoofer_sp3949h_product__front-side.png?v=1787120376&width=1000",
+      "image_url": "./assets/items/ss-011.webp",
       "source_domain": "us.kef.com",
       "added_date": "2026-12-29",
       "notes": "~$1,299–$1,699"
@@ -166,7 +166,7 @@
       "price_usd": 2499.99,
       "specs": "Three-way bookshelf loudspeakers with 12th-gen Uni-Q driver and MAT",
       "url": "https://us.kef.com/products/r3-meta?variant=67817943105785",
-      "image_url": "https://us.kef.com/cdn/shop/files/r3-meta_sp4053w0_product__front-side.png?v=1786948132&width=1000",
+      "image_url": "./assets/items/ss-012.webp",
       "source_domain": "us.kef.com",
       "added_date": "2026-12-29",
       "notes": "Approximate (~$2,499.99)"
@@ -180,7 +180,7 @@
       "price_usd": 1199,
       "specs": "Portable battery-powered super-cardioid condenser mic, USB-C / mini-XLR / 3.5 mm",
       "url": "https://teenage.engineering/store/cm-15",
-      "image_url": "https://assets.teenage.engineering/_img/store/03ad3fb8a49ffe7842272c95290e91e7a8872824e9e5fcabca88f674f8c76033.webp",
+      "image_url": "./assets/items/ss-013.webp",
       "source_domain": "teenage.engineering",
       "added_date": "2026-12-29",
       "notes": ""
@@ -194,7 +194,7 @@
       "price_usd": 599,
       "specs": "Dedicated slot-loading CD transport with read-ahead buffer, no built-in DAC",
       "url": "https://www.audiolab.co.uk/products/6000cdt",
-      "image_url": "https://www.audiolab.co.uk/cdn/shop/files/6000CDTBlack2048x2048jpg_1.jpg?v=1691045935&width=1000",
+      "image_url": "./assets/items/ss-014.webp",
       "source_domain": "audiolab.co.uk",
       "added_date": "2026-12-29",
       "notes": "Approximate (~$599)"
@@ -208,7 +208,7 @@
       "price_usd": null,
       "specs": "Monitor light bar",
       "url": "https://www.benq.com/en-us/lighting/monitor-light/screenbar-halo-2/buy.html",
-      "image_url": "https://image.benq.com/is/image/benqco/together-45?$ResponsivePreset$&fmt=png-alpha",
+      "image_url": "./assets/items/ss-015.webp",
       "source_domain": "benq.com",
       "added_date": "2026-12-29",
       "notes": "Checked in Google Keep"
@@ -222,7 +222,7 @@
       "price_usd": null,
       "specs": "Smart home display",
       "url": "https://www.apple.com/shop/buy-home/apple-homeview/apple-homeview-space-gray",
-      "image_url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/homeview-finish-select-202610-homeview-standalone-space-gray?wid=1200&hei=675&fmt=jpeg&qlt=90&.v=1790972412379",
+      "image_url": "./assets/items/ss-016.webp",
       "source_domain": "apple.com",
       "added_date": "2026-12-29",
       "notes": ""
@@ -236,7 +236,7 @@
       "price_usd": 329,
       "specs": "Ultra-thin low-profile Mac mechanical keyboard",
       "url": "https://electronicmaterialsoffice.com/",
-      "image_url": "https://electronicmaterialsoffice.com/assets/images/checkout-modal-altar-ii-us-layout.webp",
+      "image_url": "./assets/items/ss-017.webp",
       "source_domain": "electronicmaterialsoffice.com",
       "added_date": "2026-12-29",
       "notes": "Pre-order, ships Summer 2027 (checked in Google Keep)"

@@ -416,6 +416,8 @@ function normalizeAddedDate(rawDate, id) {
   throw new Error(`added_date for ${id} must be ISO YYYY-MM-DD, received "${text}"`);
 }
 
+const LOCAL_PLATE_PATTERN = /^\.\/assets\/items\/ss-\d{3,}\.webp$/;
+
 function normalizeUrl(rawUrl, id, fieldName = 'url') {
   if (rawUrl === null || rawUrl === undefined) return null;
   const text = String(rawUrl).trim();
@@ -433,6 +435,24 @@ function normalizeUrl(rawUrl, id, fieldName = 'url') {
   }
 
   return text;
+}
+
+function normalizeImageUrl(rawUrl, id, { verifyExists = false } = {}) {
+  if (rawUrl === null || rawUrl === undefined) return null;
+  const text = String(rawUrl).trim();
+  if (!text) return null;
+
+  if (LOCAL_PLATE_PATTERN.test(text)) {
+    if (verifyExists) {
+      const absPlatePath = resolve(REPO_ROOT, text);
+      if (!existsSync(absPlatePath)) {
+        throw new Error(`Local studio plate missing on disk for ${id}: "${text}"`);
+      }
+    }
+    return text;
+  }
+
+  return normalizeUrl(text, id, 'image_url');
 }
 
 export function extractSourceDomain(url) {
@@ -946,7 +966,7 @@ export function normalizeItems(rawObjects) {
     const { price_usd, notes } = normalizePriceAndNotes(raw.price_usd, raw.notes, id);
     const specs = String(raw.specs ?? '').trim();
     const url = normalizeUrl(raw.url, id, 'url');
-    const image_url = normalizeUrl(raw.image_url, id, 'image_url');
+    const image_url = normalizeImageUrl(raw.image_url, id);
     const source_domain = extractSourceDomain(url);
     const brand = inferBrand({
       title,
@@ -981,9 +1001,20 @@ export function normalizeItems(rawObjects) {
   return [...byId.values()].sort((a, b) => compareIds(a.id, b.id));
 }
 
+function loadPlatesManifest() {
+  const manifestPath = resolve(REPO_ROOT, 'assets/items/manifest.json');
+  if (!existsSync(manifestPath)) return {};
+  try {
+    return JSON.parse(readFileSync(manifestPath, 'utf8')) || {};
+  } catch {
+    return {};
+  }
+}
+
 async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, fetchImages }) {
   const CONCURRENCY = 4;
   const results = new Array(items.length);
+  const platesManifest = loadPlatesManifest();
   let cursor = 0;
 
   async function worker() {
@@ -998,13 +1029,39 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       }
 
       const cached = existingById.get(item.id);
+      const localPlateRel = `./assets/items/${item.id}.webp`;
+      const localPlateAbs = resolve(REPO_ROOT, localPlateRel);
+      const manifestEntry = platesManifest[item.id];
+      const hasMatchingLocalPlate =
+        existsSync(localPlateAbs) &&
+        (!manifestEntry?.product_url || manifestEntry.product_url === item.url);
+
+      if (!refreshImages && !item.image_url && hasMatchingLocalPlate) {
+        results[idx] = {
+          id: item.id,
+          title: item.title,
+          brand: item.brand || cached?.brand,
+          category: item.category,
+          status: item.status,
+          price_usd: item.price_usd,
+          specs: item.specs,
+          url: item.url,
+          image_url: localPlateRel,
+          source_domain: item.source_domain,
+          added_date: item.added_date,
+          notes: item.notes,
+        };
+        continue;
+      }
+
       if (
         !refreshImages &&
         !item.image_url &&
         cached &&
         cached.url === item.url &&
         typeof cached.image_url === 'string' &&
-        cached.image_url.startsWith('https://')
+        (cached.image_url.startsWith('https://') ||
+          (LOCAL_PLATE_PATTERN.test(cached.image_url) && existsSync(resolve(REPO_ROOT, cached.image_url))))
       ) {
         results[idx] = {
           id: item.id,
@@ -1124,7 +1181,7 @@ export function validateCatalogDocument(doc) {
       normalizeUrl(item.url, item.id, 'url');
     }
     if (item.image_url !== null) {
-      normalizeUrl(item.image_url, item.id, 'image_url');
+      normalizeImageUrl(item.image_url, item.id, { verifyExists: true });
     }
     if (item.source_domain !== null && (typeof item.source_domain !== 'string' || !item.source_domain.trim())) {
       throw new Error(`Invalid source_domain for ${item.id}`);

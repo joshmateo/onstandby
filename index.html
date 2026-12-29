@@ -164,7 +164,7 @@
       </div>
       <div class="attribution-block">
         <h2>Imagery &amp; Trademark Attribution</h2>
-        <p>All product photography, industrial designs, brand names, and trademarks remain the sole property of their respective owners (<span id="attributed-brands-list">featured manufacturers</span>). Product imagery is referenced directly from official manufacturer or authorized dealer pages for editorial identification, with every entry linked back to its primary source.</p>
+        <p>All product photography, industrial designs, brand names, and trademarks remain the sole property of their respective owners (<span id="attributed-brands-list">featured manufacturers</span>). Isolated product cutouts are derived from official manufacturer or authorized dealer imagery strictly for editorial identification, with every entry linked directly to its primary source.</p>
       </div>
       <div class="attribution-block">
         <h2>Specifications &amp; Pricing</h2>
@@ -385,18 +385,21 @@
       }
 
       if (item.image_url) {
+        const isLocalPlate = item.image_url.startsWith('./');
         const img = document.createElement('img');
-        img.className = 'entry-img';
+        img.className = isLocalPlate ? 'entry-img' : 'entry-img entry-img--external';
         img.src = item.image_url;
-        img.alt = `${item.title} isolated product photograph courtesy of ${item.brand || item.source_domain}`;
-        img.width = 480;
-        img.height = 360;
+        img.alt = `${item.title} isolated studio cutout courtesy of ${item.brand || item.source_domain}`;
+        img.width = 960;
+        img.height = 768;
         img.decoding = 'async';
-        img.referrerPolicy = 'no-referrer';
+        if (!isLocalPlate) {
+          img.referrerPolicy = 'no-referrer';
+        }
 
         if (index < 2) {
           img.fetchPriority = 'high';
-        } else {
+        } else if (index >= 6) {
           img.loading = 'lazy';
         }
 
@@ -663,11 +666,12 @@
 
       document.querySelectorAll('.view-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
+          if (state.viewMode === btn.dataset.view) return;
           state.viewMode = btn.dataset.view;
           for (const b of document.querySelectorAll('.view-btn')) {
             b.setAttribute('aria-pressed', String(b.dataset.view === state.viewMode));
           }
-          renderCatalog();
+          els.list.dataset.view = state.viewMode;
         });
       });
 
