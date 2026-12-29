@@ -164,7 +164,7 @@
       </div>
       <div class="attribution-block">
         <h2>Imagery &amp; Trademark Attribution</h2>
-        <p>All product photography, industrial designs, brand names, and trademarks remain the sole property of their respective owners (<span id="attributed-brands-list">featured manufacturers</span>). Isolated product cutouts are derived from official manufacturer or authorized dealer imagery strictly for editorial identification, with every entry linked directly to its primary source.</p>
+        <p>All product photography, industrial designs, brand names, and trademarks remain the sole property of their respective owners (<span id="attributed-brands-list">featured manufacturers</span>). Product imagery is hotlinked directly from official manufacturer or authorized dealer CDNs strictly for editorial identification (no third-party media is re-hosted in this repository), with every entry linked directly to its primary source.</p>
       </div>
       <div class="attribution-block">
         <h2>Specifications &amp; Pricing</h2>
@@ -358,58 +358,76 @@
       }
     }
 
-    function createMediaFallback(item) {
+    function createMediaFallback(item, isLinked = false) {
       const box = document.createElement('div');
       box.className = 'entry-media-fallback';
-      const top = document.createElement('span');
-      top.className = 'fallback-id';
-      top.textContent = item.id;
-      const bottom = document.createElement('span');
-      bottom.className = 'fallback-brand';
-      bottom.textContent = item.brand || item.category;
-      box.append(top, bottom);
+      if (isLinked) {
+        box.setAttribute('aria-hidden', 'true');
+      }
+
+      const head = document.createElement('div');
+      head.className = 'fallback-head';
+
+      const brand = document.createElement('span');
+      brand.className = 'fallback-brand';
+      brand.textContent = item.brand || 'Unattributed';
+
+      const category = document.createElement('span');
+      category.className = 'fallback-category';
+      category.textContent = item.category;
+
+      head.append(brand, category);
+
+      const title = document.createElement('span');
+      title.className = 'fallback-title';
+      title.textContent = item.title;
+
+      const spec = document.createElement('span');
+      spec.className = 'fallback-spec';
+      spec.textContent = item.specs || item.id;
+
+      box.append(head, title, spec);
       return box;
     }
 
-    function buildCatalogEntry(item, index) {
+    function buildCatalogEntry(item) {
       const li = document.createElement('li');
       li.className = 'catalog-entry';
 
-      const mediaWrapper = item.url ? document.createElement('a') : document.createElement('div');
-      mediaWrapper.className = 'entry-media';
-      if (item.url) {
+      const isPackshot = item.is_packshot !== false;
+      const isLinked = Boolean(item.url);
+      const mediaWrapper = isLinked ? document.createElement('a') : document.createElement('div');
+      mediaWrapper.className = isPackshot
+        ? 'entry-media entry-media--packshot'
+        : 'entry-media entry-media--lifestyle';
+      if (isLinked) {
         mediaWrapper.href = item.url;
         mediaWrapper.target = '_blank';
         mediaWrapper.rel = 'noopener noreferrer';
         mediaWrapper.setAttribute('aria-label', `${item.title} — official product page at ${item.source_domain || item.brand}`);
       }
 
+      const showFallback = () => {
+        mediaWrapper.classList.remove('entry-media--packshot', 'entry-media--lifestyle');
+        mediaWrapper.classList.add('entry-media--fallback');
+        mediaWrapper.replaceChildren(createMediaFallback(item, isLinked));
+      };
+
       if (item.image_url) {
-        const isLocalPlate = item.image_url.startsWith('./');
         const img = document.createElement('img');
-        img.className = isLocalPlate ? 'entry-img' : 'entry-img entry-img--external';
-        img.src = item.image_url;
-        img.alt = `${item.title} isolated studio cutout courtesy of ${item.brand || item.source_domain}`;
-        img.width = 960;
-        img.height = 768;
+        img.className = isPackshot
+          ? 'entry-img entry-img--packshot'
+          : 'entry-img entry-img--lifestyle';
+        img.alt = `${item.title} product photograph courtesy of ${item.brand || item.source_domain}`;
+        img.referrerPolicy = 'no-referrer';
+        img.loading = 'lazy';
         img.decoding = 'async';
-        if (!isLocalPlate) {
-          img.referrerPolicy = 'no-referrer';
-        }
-
-        if (index < 2) {
-          img.fetchPriority = 'high';
-        } else if (index >= 6) {
-          img.loading = 'lazy';
-        }
-
-        img.addEventListener('error', () => {
-          mediaWrapper.replaceChildren(createMediaFallback(item));
-        }, { once: true });
+        img.onerror = showFallback;
+        img.src = item.image_url;
 
         mediaWrapper.append(img);
       } else {
-        mediaWrapper.append(createMediaFallback(item));
+        showFallback();
       }
 
       const body = document.createElement('div');
