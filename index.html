@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>OnStandby — Desk, Peripherals &amp; Hi-Fi Index</title>
-  <meta name="description" content="Swiss-editorial hardware, desk peripherals, Hi-Fi audio, and office equipment catalog synced from the OnStandby ledger.">
+  <meta name="description" content="Image-forward Swiss-editorial hardware, desk peripherals, Hi-Fi audio, and office equipment directory synced from the OnStandby ledger.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111110'/%3E%3Crect x='5' y='6' width='22' height='3' fill='%23f6f5f0'/%3E%3Crect x='5' y='14' width='14' height='2' fill='%23f6f5f0'/%3E%3Crect x='5' y='21' width='18' height='2' fill='%23f6f5f0'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -14,7 +15,7 @@
       <div>
         <p class="masthead-kicker">Equipment &amp; Procurement Ledger</p>
         <h1 class="masthead-title">OnStandby</h1>
-        <p class="masthead-subtitle">Canonical inventory and specification index for studio desk hardware, Hi-Fi audio chain components, and architectural fixtures.</p>
+        <p class="masthead-subtitle">Canonical inventory and technical specification index for studio desk hardware, Hi-Fi audio chain components, and architectural fixtures.</p>
       </div>
       <dl class="masthead-meta">
         <div>
@@ -24,6 +25,10 @@
         <div>
           <dt>Last Synced</dt>
           <dd id="meta-synced">—</dd>
+        </div>
+        <div>
+          <dt>Provenance</dt>
+          <dd><a class="masthead-link" href="#attribution-notice">Sources &amp; Rights ↓</a></dd>
         </div>
       </dl>
     </header>
@@ -102,50 +107,38 @@
 
         <div class="controls-row-secondary">
           <div class="query-box">
-            <label class="query-label" for="catalog-query">Find</label>
+            <label class="control-inline-label" for="catalog-query">Find</label>
             <input
               type="search"
               id="catalog-query"
               class="query-input"
-              placeholder="ID, title, or specification…"
+              placeholder="Brand, title, ID, or spec…"
               autocomplete="off"
             >
           </div>
-          <div class="results-meta" id="results-summary" aria-live="polite">Loading catalog…</div>
+
+          <div class="toolbar-Utilities">
+            <div class="sort-controls" role="group" aria-labelledby="sort-group-label">
+              <span class="control-inline-label" id="sort-group-label">Sort</span>
+              <button type="button" class="utility-btn sort-btn" data-sort="id" id="sort-by-id" aria-pressed="true">ID ↑</button>
+              <button type="button" class="utility-btn sort-btn" data-sort="price_usd" id="sort-by-price" aria-pressed="false">Price</button>
+              <button type="button" class="utility-btn sort-btn" data-sort="title" id="sort-by-title" aria-pressed="false">Title</button>
+            </div>
+
+            <div class="view-controls" role="group" aria-labelledby="view-group-label">
+              <span class="control-inline-label" id="view-group-label">Layout</span>
+              <button type="button" class="utility-btn view-btn" data-view="list" id="view-mode-list" aria-pressed="true">List</button>
+              <button type="button" class="utility-btn view-btn" data-view="grid" id="view-mode-grid" aria-pressed="false">Grid</button>
+            </div>
+
+            <div class="results-meta" id="results-summary" aria-live="polite">Loading catalog…</div>
+          </div>
         </div>
       </search>
 
-      <div class="table-wrapper" role="region" aria-labelledby="catalog-table-caption" tabindex="0">
-        <table class="catalog-table" id="catalog-table">
-          <caption id="catalog-table-caption" class="visually-hidden">OnStandby equipment specifications and pricing</caption>
-          <thead>
-            <tr>
-              <th scope="col" aria-sort="ascending" id="th-id">
-                <button type="button" class="sort-btn" data-sort="id" id="sort-by-id">
-                  <span>ID</span>
-                  <span class="sort-indicator" aria-hidden="true">↑</span>
-                </button>
-              </th>
-              <th scope="col" aria-sort="none" id="th-title">
-                <button type="button" class="sort-btn" data-sort="title" id="sort-by-title">
-                  <span>Item &amp; Specifications</span>
-                  <span class="sort-indicator" aria-hidden="true"></span>
-                </button>
-              </th>
-              <th scope="col">Category</th>
-              <th scope="col">Status</th>
-              <th scope="col" class="col-price" aria-sort="none" id="th-price">
-                <button type="button" class="sort-btn" data-sort="price_usd" id="sort-by-price">
-                  <span>Price (USD)</span>
-                  <span class="sort-indicator" aria-hidden="true"></span>
-                </button>
-              </th>
-              <th scope="col">Added</th>
-            </tr>
-          </thead>
-          <tbody id="catalog-tbody"></tbody>
-        </table>
-      </div>
+      <section class="catalog-feed" aria-label="OnStandby catalog items">
+        <ul class="catalog-list" id="catalog-list" data-view="list"></ul>
+      </section>
 
       <div class="ledger-status-box" id="empty-state" hidden>
         <p class="ledger-status-text">No catalog records match the active filter combination.</p>
@@ -158,9 +151,26 @@
     </main>
   </div>
 
-  <footer class="colophon">
-    <p>Single source of truth: <code>OnStandby</code> → <code>Desk &amp; Tech</code> → <code>data/onstandby.json</code></p>
-    <p id="footer-source-ref">Schema contract: <code>AGENTS.md</code></p>
+  <footer class="colophon" id="attribution-notice" aria-label="Source provenance and intellectual property notice">
+    <div class="attribution-grid">
+      <div class="attribution-block">
+        <h2>Independent Directory &amp; Non-Affiliation</h2>
+        <p>OnStandby is a personal equipment and procurement index. It does not manufacture, sell, stock, or ship any listed products. All transactions and product inquiries occur directly with independent manufacturers or authorized retailers, none of whom sponsor or endorse this directory.</p>
+      </div>
+      <div class="attribution-block">
+        <h2>Imagery &amp; Trademark Attribution</h2>
+        <p>All product photography, industrial designs, brand names, and trademarks remain the sole property of their respective owners (<span id="attributed-brands-list">featured manufacturers</span>). Product imagery is referenced directly from official manufacturer or authorized dealer pages for editorial identification, with every entry linked back to its primary source.</p>
+      </div>
+      <div class="attribution-block">
+        <h2>Specifications &amp; Pricing</h2>
+        <p>Technical specifications and USD figures are recorded as published by the manufacturer at the time of cataloging. Listed prices are non-dynamic, exclude regional shipping or tax, and may change or be discontinued without notice.</p>
+      </div>
+    </div>
+
+    <div class="colophon-bar">
+      <p>Single source of truth: <code>OnStandby</code> → <code>Desk &amp; Tech</code> → <code>data/onstandby.json</code></p>
+      <p>Schema &amp; provenance contract: <code>AGENTS.md</code></p>
+    </div>
   </footer>
 
   <script type="module">
@@ -180,12 +190,19 @@
       query: '',
       sortField: 'id',
       sortDir: 'asc',
+      viewMode: 'list',
     };
 
     const STATUS_META = {
       open: { label: 'On Standby', glyph: '○', className: 'status-open' },
       owned: { label: 'In Rotation', glyph: '●', className: 'status-owned' },
       archived: { label: 'Archived', glyph: '×', className: 'status-archived' },
+    };
+
+    const SORT_LABELS = {
+      id: 'ID',
+      price_usd: 'Price',
+      title: 'Title',
     };
 
     const els = {
@@ -202,12 +219,12 @@
       statusTabs: document.getElementById('status-tabs'),
       queryInput: document.getElementById('catalog-query'),
       resultsSummary: document.getElementById('results-summary'),
-      tbody: document.getElementById('catalog-tbody'),
-      table: document.getElementById('catalog-table'),
+      list: document.getElementById('catalog-list'),
       emptyState: document.getElementById('empty-state'),
       errorState: document.getElementById('error-state'),
       errorMessage: document.getElementById('error-message'),
       resetBtn: document.getElementById('reset-filters-btn'),
+      brandsList: document.getElementById('attributed-brands-list'),
     };
 
     function formatUsd(amount) {
@@ -234,7 +251,7 @@
         const aNull = a.price_usd === null;
         const bNull = b.price_usd === null;
         if (aNull && bNull) return a.id.localeCompare(b.id);
-        if (aNull) return 1; // Keep unpriced items at bottom regardless of sort direction
+        if (aNull) return 1;
         if (bNull) return -1;
         if (a.price_usd !== b.price_usd) {
           return (a.price_usd - b.price_usd) * dir;
@@ -287,8 +304,14 @@
       els.scoreTotalPricedNote.textContent = `${totalPricedCount} of ${total} items priced`;
     }
 
+    function renderBrandAttributionList(items) {
+      const uniqueBrands = [...new Set(items.map((item) => item.brand).filter(Boolean))];
+      if (uniqueBrands.length > 0) {
+        els.brandsList.textContent = uniqueBrands.join(', ');
+      }
+    }
+
     function ensureDynamicTabs(items) {
-      // Surface Archived status tab automatically if any archived records appear in data
       const hasArchived = items.some((item) => item.status === 'archived');
       if (hasArchived && !els.statusTabs.querySelector('[data-status="archived"]')) {
         const btn = document.createElement('button');
@@ -321,74 +344,166 @@
         if (key === 'cat:all') {
           badge.textContent = `(${items.length})`;
         } else if (key.startsWith('cat:')) {
-          const cat = key.slice(4);
-          badge.textContent = `(${catCounts.get(cat) || 0})`;
+          badge.textContent = `(${catCounts.get(key.slice(4)) || 0})`;
         } else if (key === 'status:all') {
           badge.textContent = `(${items.length})`;
         } else if (key.startsWith('status:')) {
-          const st = key.slice(7);
-          badge.textContent = `(${statusCounts.get(st) || 0})`;
+          badge.textContent = `(${statusCounts.get(key.slice(7)) || 0})`;
         }
       }
     }
 
-    function buildRow(item) {
-      const tr = document.createElement('tr');
+    function createMediaFallback(item) {
+      const box = document.createElement('div');
+      box.className = 'entry-media-fallback';
+      const top = document.createElement('span');
+      top.className = 'fallback-id';
+      top.textContent = item.id;
+      const bottom = document.createElement('span');
+      bottom.className = 'fallback-brand';
+      bottom.textContent = item.brand || item.category;
+      box.append(top, bottom);
+      return box;
+    }
 
-      // 1. ID (row header)
-      const thId = document.createElement('th');
-      thId.scope = 'row';
-      thId.className = 'cell-id';
-      thId.textContent = item.id;
+    function buildCatalogEntry(item, index) {
+      const li = document.createElement('li');
+      li.className = 'catalog-entry';
 
-      // 2. Title + Specs + Notes
-      const tdItem = document.createElement('td');
-      tdItem.className = 'cell-item';
-
-      const titleDiv = document.createElement('div');
-      titleDiv.className = 'item-title-row';
-
+      const mediaWrapper = item.url ? document.createElement('a') : document.createElement('div');
+      mediaWrapper.className = 'entry-media';
       if (item.url) {
-        const link = document.createElement('a');
-        link.className = 'item-link';
-        link.href = item.url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.textContent = item.title;
-
-        const arrow = document.createElement('span');
-        arrow.className = 'item-link-arrow';
-        arrow.setAttribute('aria-hidden', 'true');
-        arrow.textContent = '↗';
-        link.append(arrow);
-        titleDiv.append(link);
-      } else {
-        titleDiv.textContent = item.title;
+        mediaWrapper.href = item.url;
+        mediaWrapper.target = '_blank';
+        mediaWrapper.rel = 'noopener noreferrer';
+        mediaWrapper.setAttribute('aria-label', `${item.title} — official product page at ${item.source_domain || item.brand}`);
       }
-      tdItem.append(titleDiv);
+
+      if (item.image_url) {
+        const img = document.createElement('img');
+        img.className = 'entry-img';
+        img.src = item.image_url;
+        img.alt = `${item.title} isolated product photograph courtesy of ${item.brand || item.source_domain}`;
+        img.width = 480;
+        img.height = 360;
+        img.decoding = 'async';
+        img.referrerPolicy = 'no-referrer';
+
+        if (index < 2) {
+          img.fetchPriority = 'high';
+        } else {
+          img.loading = 'lazy';
+        }
+
+        img.addEventListener('error', () => {
+          mediaWrapper.replaceChildren(createMediaFallback(item));
+        }, { once: true });
+
+        mediaWrapper.append(img);
+      } else {
+        mediaWrapper.append(createMediaFallback(item));
+      }
+
+      const body = document.createElement('div');
+      body.className = 'entry-body';
+
+      const kicker = document.createElement('div');
+      kicker.className = 'entry-kicker';
+
+      const idSpan = document.createElement('span');
+      idSpan.className = 'entry-id';
+      idSpan.textContent = item.id;
+
+      const sep1 = document.createElement('span');
+      sep1.className = 'entry-sep';
+      sep1.setAttribute('aria-hidden', 'true');
+      sep1.textContent = '·';
+
+      const brandSpan = document.createElement('span');
+      brandSpan.className = 'entry-brand';
+      brandSpan.textContent = item.brand || 'Manufacturer';
+
+      const sep2 = document.createElement('span');
+      sep2.className = 'entry-sep';
+      sep2.setAttribute('aria-hidden', 'true');
+      sep2.textContent = '·';
+
+      const catSpan = document.createElement('span');
+      catSpan.className = 'entry-category';
+      catSpan.textContent = item.category;
+
+      kicker.append(idSpan, sep1, brandSpan, sep2, catSpan);
+
+      const h3 = document.createElement('h3');
+      h3.className = 'entry-title';
+      if (item.url) {
+        const titleLink = document.createElement('a');
+        titleLink.className = 'entry-title-link';
+        titleLink.href = item.url;
+        titleLink.target = '_blank';
+        titleLink.rel = 'noopener noreferrer';
+        titleLink.textContent = item.title;
+        h3.append(titleLink);
+      } else {
+        h3.textContent = item.title;
+      }
+
+      body.append(kicker, h3);
 
       if (item.specs) {
         const specsP = document.createElement('p');
-        specsP.className = 'item-specs';
+        specsP.className = 'entry-specs';
         specsP.textContent = item.specs;
-        tdItem.append(specsP);
+        body.append(specsP);
       }
 
       if (item.notes) {
         const notesP = document.createElement('p');
-        notesP.className = 'item-notes';
+        notesP.className = 'entry-notes';
         notesP.textContent = `Note — ${item.notes}`;
-        tdItem.append(notesP);
+        body.append(notesP);
       }
 
-      // 3. Category
-      const tdCategory = document.createElement('td');
-      tdCategory.className = 'cell-category';
-      tdCategory.textContent = item.category;
+      if (item.url && item.source_domain) {
+        const prov = document.createElement('p');
+        prov.className = 'entry-provenance';
+        const provText = document.createElement('span');
+        provText.textContent = `Figures & imagery © ${item.brand} · Source:`;
+        const provLink = document.createElement('a');
+        provLink.className = 'provenance-link';
+        provLink.href = item.url;
+        provLink.target = '_blank';
+        provLink.rel = 'noopener noreferrer';
+        provLink.textContent = `${item.source_domain} ↗`;
+        prov.append(provText, provLink);
+        body.append(prov);
+      }
 
-      // 4. Status (shape glyph + text label, never color alone)
-      const tdStatus = document.createElement('td');
-      tdStatus.className = 'cell-status';
+      const aside = document.createElement('div');
+      aside.className = 'entry-aside';
+
+      const priceBlock = document.createElement('div');
+      priceBlock.className = 'price-block';
+      if (typeof item.price_usd === 'number' && Number.isFinite(item.price_usd)) {
+        const priceSpan = document.createElement('span');
+        priceSpan.className = 'price-figure';
+        priceSpan.textContent = formatUsd(item.price_usd);
+        priceBlock.append(priceSpan);
+      } else {
+        const unsetSpan = document.createElement('span');
+        unsetSpan.className = 'price-unset';
+        unsetSpan.textContent = 'Unquoted';
+        priceBlock.append(unsetSpan);
+
+        const rangeHint = extractRangeHint(item.notes);
+        if (rangeHint) {
+          const hintSpan = document.createElement('span');
+          hintSpan.className = 'price-subnote';
+          hintSpan.textContent = `${rangeHint} est.`;
+          priceBlock.append(hintSpan);
+        }
+      }
+
       const meta = STATUS_META[item.status] || {
         label: item.status,
         glyph: '·',
@@ -403,42 +518,26 @@
       const labelSpan = document.createElement('span');
       labelSpan.textContent = meta.label;
       statusSpan.append(glyphSpan, labelSpan);
-      tdStatus.append(statusSpan);
 
-      // 5. Price (USD)
-      const tdPrice = document.createElement('td');
-      tdPrice.className = 'cell-price';
-      if (typeof item.price_usd === 'number' && Number.isFinite(item.price_usd)) {
-        const priceSpan = document.createElement('span');
-        priceSpan.className = 'price-figure';
-        priceSpan.textContent = formatUsd(item.price_usd);
-        tdPrice.append(priceSpan);
-      } else {
-        const unsetSpan = document.createElement('span');
-        unsetSpan.className = 'price-unset';
-        unsetSpan.textContent = '—';
-        unsetSpan.setAttribute('aria-label', 'Price unquoted');
-        tdPrice.append(unsetSpan);
+      const dateEl = document.createElement('time');
+      dateEl.className = 'entry-date';
+      dateEl.dateTime = item.added_date;
+      dateEl.textContent = `Added ${item.added_date}`;
 
-        const rangeHint = extractRangeHint(item.notes);
-        if (rangeHint) {
-          const hintSpan = document.createElement('span');
-          hintSpan.className = 'price-subnote';
-          hintSpan.textContent = `${rangeHint} est.`;
-          tdPrice.append(hintSpan);
-        }
+      aside.append(priceBlock, statusSpan, dateEl);
+
+      if (item.url) {
+        const cta = document.createElement('a');
+        cta.className = 'source-cta';
+        cta.href = item.url;
+        cta.target = '_blank';
+        cta.rel = 'noopener noreferrer';
+        cta.textContent = `View at ${item.brand || item.source_domain} ↗`;
+        aside.append(cta);
       }
 
-      // 6. Added Date
-      const tdDate = document.createElement('td');
-      tdDate.className = 'cell-date';
-      const timeEl = document.createElement('time');
-      timeEl.dateTime = item.added_date;
-      timeEl.textContent = item.added_date;
-      tdDate.append(timeEl);
-
-      tr.append(thId, tdItem, tdCategory, tdStatus, tdPrice, tdDate);
-      return tr;
+      li.append(mediaWrapper, body, aside);
+      return li;
     }
 
     function renderCatalog() {
@@ -449,17 +548,18 @@
           if (state.category !== 'all' && item.category !== state.category) return false;
           if (state.status !== 'all' && item.status !== state.status) return false;
           if (q) {
-            const haystack = `${item.id} ${item.title} ${item.category} ${item.specs} ${item.notes}`.toLowerCase();
+            const haystack = `${item.id} ${item.brand} ${item.title} ${item.category} ${item.specs} ${item.notes} ${item.source_domain || ''}`.toLowerCase();
             if (!haystack.includes(q)) return false;
           }
           return true;
         })
         .sort(compareItems);
 
-      els.tbody.replaceChildren(...filtered.map(buildRow));
+      els.list.dataset.view = state.viewMode;
+      els.list.replaceChildren(...filtered.map((item, idx) => buildCatalogEntry(item, idx)));
 
       const hasResults = filtered.length > 0;
-      els.table.hidden = !hasResults;
+      els.list.hidden = !hasResults;
       els.emptyState.hidden = hasResults;
 
       const filteredSum = filtered.reduce(
@@ -470,32 +570,26 @@
       if (filtered.length === state.items.length) {
         els.resultsSummary.textContent = `Showing all ${state.items.length} records`;
       } else {
-        els.resultsSummary.textContent = `Showing ${filtered.length} of ${state.items.length} records · ${formatUsd(filteredSum)} known`;
+        els.resultsSummary.textContent = `Showing ${filtered.length} of ${state.items.length} · ${formatUsd(filteredSum)} known`;
       }
     }
 
     function syncPressedButtons(container, attrName, activeValue) {
-      for (const btn of container.querySelectorAll('.filter-tab')) {
-        const isSelected = btn.dataset[attrName] === activeValue;
-        btn.setAttribute('aria-pressed', String(isSelected));
+      for (const btn of container.querySelectorAll('[aria-pressed]')) {
+        btn.setAttribute('aria-pressed', String(btn.dataset[attrName] === activeValue));
       }
     }
 
-    function syncSortHeaders() {
-      const headers = [
-        { th: document.getElementById('th-id'), btn: document.getElementById('sort-by-id'), field: 'id' },
-        { th: document.getElementById('th-title'), btn: document.getElementById('sort-by-title'), field: 'title' },
-        { th: document.getElementById('th-price'), btn: document.getElementById('sort-by-price'), field: 'price_usd' },
-      ];
-
-      for (const { th, btn, field } of headers) {
-        const indicator = btn.querySelector('.sort-indicator');
+    function syncSortButtons() {
+      for (const btn of document.querySelectorAll('.sort-btn')) {
+        const field = btn.dataset.sort;
+        const baseLabel = SORT_LABELS[field] || field;
         if (state.sortField === field) {
-          th.setAttribute('aria-sort', state.sortDir === 'asc' ? 'ascending' : 'descending');
-          indicator.textContent = state.sortDir === 'asc' ? '↑' : '↓';
+          btn.setAttribute('aria-pressed', 'true');
+          btn.textContent = `${baseLabel} ${state.sortDir === 'asc' ? '↑' : '↓'}`;
         } else {
-          th.setAttribute('aria-sort', 'none');
-          indicator.textContent = '';
+          btn.setAttribute('aria-pressed', 'false');
+          btn.textContent = baseLabel;
         }
       }
     }
@@ -555,9 +649,19 @@
             state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
           } else {
             state.sortField = field;
-            state.sortDir = 'asc';
+            state.sortDir = field === 'price_usd' ? 'desc' : 'asc';
           }
-          syncSortHeaders();
+          syncSortButtons();
+          renderCatalog();
+        });
+      });
+
+      document.querySelectorAll('.view-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.viewMode = btn.dataset.view;
+          for (const b of document.querySelectorAll('.view-btn')) {
+            b.setAttribute('aria-pressed', String(b.dataset.view === state.viewMode));
+          }
           renderCatalog();
         });
       });
@@ -599,16 +703,17 @@
           link.target = '_blank';
           link.rel = 'noopener noreferrer';
           link.className = 'masthead-link';
-          link.textContent = catalog.sheet || 'Google Sheet';
+          link.textContent = catalog.sheet || 'OnStandby';
           els.metaSheet.replaceChildren(link);
         }
 
         ensureDynamicTabs(state.items);
         renderScorecard(state.items);
+        renderBrandAttributionList(state.items);
         updateFilterCounts(state.items);
         renderCatalog();
       } catch (err) {
-        els.table.hidden = true;
+        els.list.hidden = true;
         els.resultsSummary.textContent = 'Catalog unavailable';
         els.errorMessage.textContent = `Unable to load ./data/onstandby.json (${err.message}).`;
         els.errorState.hidden = false;

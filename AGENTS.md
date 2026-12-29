@@ -11,7 +11,7 @@ The canonical upstream dataset for this repository (`joshmateo/onstandby`) is th
 - **Catalog Tab & Range:** `'Desk & Tech'!A1:I`
 - **Downstream Artifact:** `data/onstandby.json`
 
-Data flows strictly one-way from the Google Sheet into `data/onstandby.json` via `scripts/sync-from-sheet.mjs`, which in turn powers the static catalog UI (`index.html` + `styles.css`). Do **not** hand-edit `data/onstandby.json` without also updating the upstream Sheet and re-running the sync script.
+Data flows strictly one-way from the Google Sheet into `data/onstandby.json` via `scripts/sync-from-sheet.mjs`, which enriches each record with verified isolated studio product imagery (`image_url`), manufacturer attribution (`brand`), and source domain (`source_domain`) fetched directly from the row's official `url`, powering the static catalog UI (`index.html` + `styles.css`). Do **not** hand-edit `data/onstandby.json` without also updating the upstream Sheet and re-running the sync script.
 
 ### Sheet Protection Rules (Mandatory)
 
@@ -31,7 +31,7 @@ Keys must appear in this exact deterministic order:
 {
   "source": "https://docs.google.com/spreadsheets/d/1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o/edit",
   "sheet": "OnStandby",
-  "synced_at": "2026-12-29T18:05:45Z",
+  "synced_at": "2026-12-29T18:10:00Z",
   "items": []
 }
 ```
@@ -49,13 +49,23 @@ Every item object must preserve this exact key order:
 
 1. `id` (`string`, required): Matches `/^ss-\d{3,}$/` (pattern `ss-###`, lowercase, unique). Duplicate IDs in upstream exports resolve deterministically (latest row wins with a stderr warning).
 2. `title` (`string`, required): Non-empty trimmed product or hardware title.
-3. `category` (`string`, required): Non-empty trimmed category label (currently `"Desk & Peripherals"`, `"Hi-Fi Audio"`, or `"Office & Home"`).
-4. `status` (`string`, required): Enum strictly in `["open", "owned", "archived"]`.
-5. `price_usd` (`number | null`, required): Non-negative finite USD number (rounded to at most 2 decimal places) or `null` when unknown/variable. Currency symbols (`$`) and thousands separators (`,`) are stripped during sync. **Never** store price ranges or text estimates in `price_usd`; leave range estimates (e.g., `"~$65–$110"`) in `notes` and set `price_usd` to `null`.
-6. `specs` (`string`, required): Trimmed technical specification summary (`""` if blank).
-7. `url` (`string | null`, required): Valid `http://` or `https://` product link, or `null` if unset.
-8. `added_date` (`string`, required): Valid ISO-8601 calendar date (`YYYY-MM-DD`).
-9. `notes` (`string`, required): Trimmed freeform notes, pricing ranges, or fulfillment annotations (`""` if blank).
+3. `brand` (`string`, required): Non-empty manufacturer or studio name resolved during sync for explicit attribution.
+4. `category` (`string`, required): Non-empty trimmed category label (currently `"Desk & Peripherals"`, `"Hi-Fi Audio"`, or `"Office & Home"`).
+5. `status` (`string`, required): Enum strictly in `["open", "owned", "archived"]` (displayed in UI as *On Standby*, *In Rotation*, and *Archived*).
+6. `price_usd` (`number | null`, required): Non-negative finite USD number (rounded to at most 2 decimal places) or `null` when unknown/variable. Currency symbols (`$`) and thousands separators (`,`) are stripped during sync. **Never** store price ranges or text estimates in `price_usd`; leave range estimates (e.g., `"~$65–$110"`) in `notes` and set `price_usd` to `null`.
+7. `specs` (`string`, required): Trimmed technical specification summary (`""` if blank).
+8. `url` (`string | null`, required): Valid `http://` or `https://` official manufacturer or authorized dealer link, or `null` if unset.
+9. `image_url` (`string | null`, required): Verified `https://` isolated studio product shot URL extracted directly from `url` (prioritizing transparent cutouts and clean studio packshots over lifestyle scenes or social banners), or `null` if unavailable.
+10. `source_domain` (`string | null`, required): Lowercase hostname of `url` (without `www.`) for transparent per-item source credit, or `null` if `url` is unset.
+11. `added_date` (`string`, required): Valid ISO-8601 calendar date (`YYYY-MM-DD`).
+12. `notes` (`string`, required): Trimmed freeform notes, pricing ranges, or fulfillment annotations (`""` if blank).
+
+---
+
+## Attribution & Intellectual Property Guidelines
+
+- **Brand & Source Provenance:** Every item displayed in the UI must credit its `brand` and link directly to its `url` (`source_domain`), following an editorial directory model (similar to Curated Supply: `Brand · Category` header + *"Figures & imagery © `<brand>` · Source: `<source_domain>`"* provenance link).
+- **No Re-hosted Copyrighted Media:** Do not commit manufacturer product photos into the git repository; reference `image_url` directly from the upstream manufacturer/dealer CDN with `referrerpolicy="no-referrer"` and an editorial rights/non-affiliation disclosure in the page colophon.
 
 ---
 
@@ -67,16 +77,19 @@ Requires **Node.js >= 20** (zero external `npm` dependencies).
 # 1. Syntax-check the sync script
 node --check scripts/sync-from-sheet.mjs
 
-# 2. Sync directly from Google Sheets (requires authenticated `gsheets` CLI on PATH)
+# 2. Sync directly from Google Sheets (reuses cached image_url for unchanged URLs, fetches new ones)
 node scripts/sync-from-sheet.mjs
 
-# 3. Sync from an exported CSV or Sheets API v4 JSON file
+# 3. Force re-fetching isolated studio product imagery across all items
+node scripts/sync-from-sheet.mjs --refresh-images
+
+# 4. Sync from an exported CSV or Sheets API v4 JSON file
 node scripts/sync-from-sheet.mjs --input /path/to/export.csv
 
-# 4. Validate data/onstandby.json against all schema & key-order rules
+# 5. Validate data/onstandby.json against all schema & key-order rules
 node scripts/sync-from-sheet.mjs --verify
 
-# 5. Preview the static catalog locally
+# 6. Preview the static catalog locally
 python3 -m http.server 8000
 ```
 
@@ -84,6 +97,6 @@ python3 -m http.server 8000
 
 ## Static Frontend & Deployment Guidelines
 
-- **Zero build step:** `index.html` and `styles.css` are served directly as static assets alongside `data/onstandby.json` using relative paths (`./styles.css`, `./data/onstandby.json`) so the site works identically at root `/` and under a GitHub Pages project path `/onstandby/`.
-- **Visual direction:** Swiss-editorial, high-contrast typographic layout with sharp hairline rules, tabular numerals, accessible contrast, and zero card-chrome or neon clutter.
+- **Zero build step:** `index.html` and `styles.css` are served directly as static assets alongside `data/onstandby.json` using relative paths (`./styles.css`, `./data/onstandby.json`) so the site works identically at root `/` and under a GitHub Pages project path.
+- **Visual direction:** Image-forward Swiss-editorial, high-contrast typographic layout with isolated uncropped studio product plates (`object-fit: contain`), sharp hairline rules, tabular numerals, accessible contrast, and zero card-chrome or neon clutter.
 - **GitHub Pages:** `.github/workflows/pages.yml` validates `scripts/sync-from-sheet.mjs` and `data/onstandby.json`, stages `index.html`, `styles.css`, and `data/onstandby.json`, and deploys on pushes to `main`.

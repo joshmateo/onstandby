@@ -1,5 +1,5 @@
 /* ==========================================================================
-   OnStandby — Swiss-Editorial Hardware & Audio Ledger
+   OnStandby — Swiss-Editorial Image-Forward Hardware & Audio Ledger
    High-contrast typographic grid. Zero card chrome, pills, or neon accents.
    ========================================================================== */
 
@@ -8,21 +8,22 @@
 
   /* Light archival paper & carbon ink palette */
   --paper: #f6f5f0;
-  --paper-elevated: #efede6;
-  --paper-hover: #eae7de;
+  --paper-elevated: #eeece4;
+  --paper-hover: #ece9df;
+  --plate-bg: #ffffff;
   --ink: #111110;
-  --ink-secondary: #454440;
-  --ink-muted: #66645e;
+  --ink-secondary: #43423e;
+  --ink-muted: #65635d;
   --rule-strong: #111110;
   --rule-subtle: #cbc8be;
   --accent: #b8251b;
 
   /* Typography */
-  --font-sans: "Inter", "Helvetica Neue", Helvetica, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
-  --font-mono: "IBM Plex Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+  --font-sans: "Helvetica Neue", Helvetica, "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --font-mono: "SFMono-Regular", ui-monospace, "IBM Plex Mono", Menlo, Consolas, monospace;
 
   /* Spacing & Grid */
-  --page-max: 78rem;
+  --page-max: 80rem;
   --gutter: clamp(1rem, 3vw, 2.5rem);
 }
 
@@ -30,12 +31,13 @@
   :root {
     --paper: #111110;
     --paper-elevated: #191917;
-    --paper-hover: #20201d;
+    --paper-hover: #1d1d1a;
+    --plate-bg: #f4f3ee;
     --ink: #f2f0e8;
-    --ink-secondary: #c2bfb4;
-    --ink-muted: #969388;
+    --ink-secondary: #c5c2b7;
+    --ink-muted: #98958a;
     --rule-strong: #f2f0e8;
-    --rule-subtle: #33322e;
+    --rule-subtle: #32312d;
     --accent: #ff6559;
   }
 }
@@ -54,6 +56,13 @@ html {
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 body {
@@ -68,7 +77,7 @@ body {
   max-inline-size: var(--page-max);
   margin-inline: auto;
   padding-inline: var(--gutter);
-  padding-block: clamp(1.5rem, 4vw, 3rem) 4rem;
+  padding-block: clamp(1.5rem, 4vw, 3rem) 3rem;
   flex: 1;
 }
 
@@ -100,12 +109,12 @@ body {
   padding-block: 1.25rem 1.5rem;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
+  gap: 1.125rem;
 }
 
-@media (width >= 48rem) {
+@media (width >= 52rem) {
   .masthead {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
     align-items: end;
     gap: 2rem;
   }
@@ -121,7 +130,7 @@ body {
 }
 
 .masthead-title {
-  font-size: clamp(2rem, 4.5vw, 3.25rem);
+  font-size: clamp(2.125rem, 4.75vw, 3.375rem);
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.02;
@@ -132,19 +141,19 @@ body {
   margin: 0.625rem 0 0;
   font-size: 0.9375rem;
   color: var(--ink-secondary);
-  max-inline-size: 46ch;
+  max-inline-size: 50ch;
 }
 
 .masthead-meta {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, auto));
   gap: 0.75rem 1.5rem;
   border-block-start: 1px solid var(--rule-subtle);
   padding-block-start: 0.875rem;
 }
 
-@media (width >= 48rem) {
+@media (width >= 52rem) {
   .masthead-meta {
     border-block-start: 0;
     padding-block-start: 0;
@@ -162,7 +171,7 @@ body {
 }
 
 .masthead-meta dd {
-  margin: 0.125rem 0 0;
+  margin: 0.15rem 0 0;
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
@@ -252,15 +261,15 @@ body {
 }
 
 /* ==========================================================================
-   3. Filter Controls (Category Tabs + Status Filter + Query)
+   3. Filter, Sort & Layout Controls
    ========================================================================== */
 
 .controls-bar {
-  border-block-end: 1px solid var(--rule-strong);
+  border-block-end: 1.5px solid var(--rule-strong);
   padding-block: 0.75rem 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.625rem;
 }
 
 .controls-row-primary {
@@ -302,7 +311,7 @@ body {
   appearance: none;
   background: transparent;
   border: 0;
-  padding-block: 0.5rem 0.75rem;
+  padding-block: 0.45rem 0.7rem;
   padding-inline: 0;
   font-family: var(--font-sans);
   font-size: 0.875rem;
@@ -311,7 +320,7 @@ body {
   cursor: pointer;
   display: inline-flex;
   align-items: baseline;
-  gap: 0.375rem;
+  gap: 0.35rem;
   white-space: nowrap;
   transition: color 120ms ease;
 }
@@ -320,8 +329,6 @@ body {
   color: var(--ink);
 }
 
-/* Selected indicator uses border on pseudo-element so dimensions never shift
-   and Windows High Contrast / Forced Colors Mode preserves the active bar. */
 .filter-tab[aria-pressed="true"] {
   color: var(--ink);
 }
@@ -350,9 +357,9 @@ body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem 1.5rem;
+  gap: 0.75rem 1.25rem;
   border-block-start: 1px solid var(--rule-subtle);
-  padding-block: 0.5rem;
+  padding-block: 0.55rem;
 }
 
 .query-box {
@@ -360,10 +367,10 @@ body {
   align-items: center;
   gap: 0.5rem;
   flex: 1 1 14rem;
-  max-inline-size: 22rem;
+  max-inline-size: 21rem;
 }
 
-.query-label {
+.control-inline-label {
   font-family: var(--font-mono);
   font-size: 0.6875rem;
   letter-spacing: 0.08em;
@@ -395,177 +402,316 @@ body {
   border-block-end-color: var(--rule-strong);
 }
 
+.toolbar-Utilities {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-inline-start: auto;
+}
+
+.sort-controls,
+.view-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.utility-btn {
+  position: relative;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0.2rem 0.1rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.utility-btn:hover {
+  color: var(--ink);
+}
+
+.utility-btn[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.28em;
+  text-decoration-thickness: 1.5px;
+}
+
 .results-meta {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--ink-secondary);
   font-variant-numeric: tabular-nums;
-  margin-inline-start: auto;
 }
 
 /* ==========================================================================
-   4. Catalog Ledger Table (Container-Query Responsive)
+   4. Image-Forward Editorial List View (Default) & Gallery Grid View
    ========================================================================== */
 
-.table-wrapper {
+.catalog-feed {
   container-type: inline-size;
-  max-inline-size: 100%;
-  overflow-x: auto;
 }
 
-.catalog-table {
-  inline-size: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  text-align: left;
-  --label-id: "ID";
-  --label-category: "Category";
-  --label-status: "Status";
-  --label-price: "Price (USD)";
-  --label-added: "Added";
-}
-
-.catalog-table thead th {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 1;
-  background-color: var(--paper);
-  border-block-end: 1.5px solid var(--rule-strong);
-  padding-block: 0.75rem;
-  padding-inline: 0.75rem;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-secondary);
-  white-space: nowrap;
-}
-
-.catalog-table thead th:first-child,
-.catalog-table tbody th:first-child,
-.catalog-table tbody td:first-child {
-  padding-inline-start: 0;
-}
-
-.catalog-table thead th:last-child,
-.catalog-table tbody td:last-child {
-  padding-inline-end: 0;
-}
-
-.sort-btn {
-  appearance: none;
-  background: transparent;
-  border: 0;
+.catalog-list {
+  list-style: none;
+  margin: 0;
   padding: 0;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  color: inherit;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
 }
 
-.sort-btn:hover {
-  color: var(--ink);
-}
-
-.sort-indicator {
-  font-size: 0.75rem;
-  color: var(--ink);
-}
-
-.catalog-table tbody tr {
-  transition: background-color 100ms ease;
-}
-
-.catalog-table tbody tr:hover {
-  background-color: var(--paper-hover);
-}
-
-.catalog-table tbody th,
-.catalog-table tbody td {
-  padding-block: 1rem;
-  padding-inline: 0.75rem;
+/* Default: Image-Forward Editorial List Row */
+.catalog-entry {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.125rem;
+  padding-block: 1.5rem;
   border-block-end: 1px solid var(--rule-subtle);
-  vertical-align: top;
+  transition: background-color 120ms ease;
 }
 
-.cell-id {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--ink-secondary);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  inline-size: 5.5rem;
+@container (width >= 42rem) {
+  .catalog-list[data-view="list"] .catalog-entry {
+    grid-template-columns: 15.5rem minmax(0, 1fr) 11.5rem;
+    align-items: start;
+    gap: 1.75rem;
+  }
 }
 
-.cell-item {
-  min-inline-size: 18rem;
-  max-inline-size: 38rem;
+@container (width >= 62rem) {
+  .catalog-list[data-view="list"] .catalog-entry {
+    grid-template-columns: 18rem minmax(0, 1fr) 13rem;
+    gap: 2.25rem;
+  }
 }
 
-.item-title-row {
-  font-size: 0.96875rem;
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-  color: var(--ink);
+/* Optional Gallery Grid mode (Curated Supply directory plate layout) */
+.catalog-list[data-view="grid"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19.5rem), 1fr));
+  gap: 0;
+  border-inline-start: 1px solid var(--rule-subtle);
 }
 
-.item-link {
+.catalog-list[data-view="grid"] .catalog-entry {
+  padding: 1.375rem;
+  border-inline-end: 1px solid var(--rule-subtle);
+  border-block-end: 1px solid var(--rule-subtle);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* Studio Image Frame */
+.entry-media {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  inline-size: 100%;
+  background-color: var(--plate-bg);
+  border: 1px solid var(--rule-subtle);
+  overflow: hidden;
+  text-decoration: none;
   color: inherit;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
 }
 
-.item-link:hover {
-  color: var(--accent);
+.entry-img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  object-position: center;
+  padding: 0.875rem;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.item-link-arrow {
+@media (prefers-reduced-motion: no-preference) {
+  .entry-media:hover .entry-img {
+    transform: scale(1.03);
+  }
+}
+
+/* Fallback typographic plate if an external manufacturer CDN blocks or goes offline */
+.entry-media-fallback {
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  margin-inline-start: 0.25rem;
-}
-
-.item-specs {
-  margin: 0.3rem 0 0;
-  font-size: 0.84375rem;
-  line-height: 1.45;
-  color: var(--ink-secondary);
-}
-
-.item-notes {
-  margin: 0.35rem 0 0;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  line-height: 1.4;
   color: var(--ink-muted);
 }
 
-.cell-category {
-  font-size: 0.84375rem;
-  color: var(--ink-secondary);
-  white-space: nowrap;
+.fallback-id {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
 }
 
-.cell-status {
-  white-space: nowrap;
+.fallback-brand {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Center Column: Editorial Dossier & Attribution */
+.entry-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-inline-size: 0;
+}
+
+.entry-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--ink-secondary);
+}
+
+.entry-id {
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.entry-sep {
+  color: var(--ink-muted);
+}
+
+.entry-brand {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.entry-category {
+  color: var(--ink-secondary);
+}
+
+.entry-title {
+  margin: 0.1rem 0 0;
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.018em;
+  color: var(--ink);
+}
+
+.entry-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.entry-title-link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.18em;
+}
+
+.entry-specs {
+  margin: 0.15rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  max-inline-size: 64ch;
+}
+
+.entry-notes {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.entry-provenance {
+  margin: 0.45rem 0 0;
+  padding-block-start: 0.45rem;
+  border-block-start: 1px dotted var(--rule-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.71875rem;
+  color: var(--ink-muted);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.provenance-link {
+  color: var(--ink-secondary);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+.provenance-link:hover {
+  color: var(--accent);
+}
+
+/* Right Column: Valuation, Status & Direct Manufacturer Link */
+.entry-aside {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  font-family: var(--font-mono);
+}
+
+@container (width >= 42rem) {
+  .catalog-list[data-view="list"] .entry-aside {
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    gap: 0.45rem;
+  }
+}
+
+.catalog-list[data-view="grid"] .entry-aside {
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--rule-subtle);
+  align-items: baseline;
+}
+
+.price-block {
+  font-variant-numeric: tabular-nums;
+}
+
+.price-figure {
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.price-unset {
+  font-size: 0.875rem;
+  color: var(--ink-muted);
+}
+
+.price-subnote {
+  display: block;
+  margin-block-start: 0.15rem;
+  font-size: 0.71875rem;
+  color: var(--ink-muted);
 }
 
 .status-mark {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   font-weight: 500;
 }
 
@@ -588,122 +734,31 @@ body {
   text-decoration: line-through;
 }
 
-.cell-price,
-.catalog-table thead th.col-price {
-  text-align: right;
-  font-family: var(--font-mono);
+.entry-date {
+  font-size: 0.71875rem;
+  color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
-.catalog-table thead th.col-price .sort-btn {
-  margin-inline-start: auto;
-}
-
-.price-figure {
-  font-size: 0.9rem;
-  font-weight: 600;
+.source-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-block-start: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
 }
 
-.price-unset {
-  font-size: 0.84375rem;
-  color: var(--ink-muted);
-}
-
-.price-subnote {
-  display: block;
-  margin-block-start: 0.15rem;
-  font-size: 0.6875rem;
-  color: var(--ink-muted);
-}
-
-.cell-date {
-  font-family: var(--font-mono);
-  font-size: 0.78125rem;
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* Stacked responsive ledger below 720px container width */
-@container (width < 45rem) {
-  .catalog-table,
-  .catalog-table tbody,
-  .catalog-table tr,
-  .catalog-table th,
-  .catalog-table td {
-    display: block;
-  }
-
-  .catalog-table thead {
-    display: none;
-  }
-
-  .catalog-table tbody tr {
-    padding-block: 1.125rem;
-    border-block-end: 1px solid var(--rule-strong);
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem 1rem;
-  }
-
-  .catalog-table tbody th,
-  .catalog-table tbody td {
-    padding: 0;
-    border-block-end: 0;
-    inline-size: auto;
-    min-inline-size: 0;
-    max-inline-size: none;
-  }
-
-  .cell-id {
-    grid-column: 1 / 2;
-  }
-
-  .cell-status {
-    grid-column: 2 / 3;
-    justify-self: end;
-  }
-
-  .cell-item {
-    grid-column: 1 / -1;
-    margin-block: 0.15rem 0.35rem;
-  }
-
-  .cell-category {
-    grid-column: 1 / 2;
-  }
-
-  .cell-price {
-    grid-column: 2 / 3;
-    text-align: right;
-  }
-
-  .cell-date {
-    grid-column: 1 / -1;
-    padding-block-start: 0.25rem;
-    border-block-start: 1px dotted var(--rule-subtle);
-  }
-
-  .cell-category::before {
-    content: var(--label-category) ": ";
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--ink-muted);
-  }
-
-  .cell-date::before {
-    content: var(--label-added) ": ";
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
+.source-cta:hover {
+  color: var(--accent);
 }
 
 /* ==========================================================================
-   5. Empty / Error States & Footer
+   5. Empty / Error States
    ========================================================================== */
 
 .ledger-status-box {
@@ -716,7 +771,8 @@ body {
   gap: 1rem;
 }
 
-.ledger-status-box[hidden] {
+.ledger-status-box[hidden],
+.catalog-list[hidden] {
   display: none;
 }
 
@@ -749,12 +805,53 @@ body {
   color: var(--paper);
 }
 
+/* ==========================================================================
+   6. Editorial Colophon, Provenance & Copyright / Trademark Disclosure
+   ========================================================================== */
+
 .colophon {
   max-inline-size: var(--page-max);
   inline-size: 100%;
   margin-inline: auto;
   padding-inline: var(--gutter);
-  padding-block: 1.5rem 2.5rem;
+  padding-block: 2rem 3rem;
+  border-block-start: 2px solid var(--rule-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.attribution-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem 2rem;
+}
+
+@media (width >= 52rem) {
+  .attribution-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.attribution-block h2 {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.71875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.attribution-block p {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.colophon-bar {
+  padding-block-start: 1rem;
   border-block-start: 1px solid var(--rule-subtle);
   display: flex;
   flex-wrap: wrap;
@@ -765,12 +862,12 @@ body {
   color: var(--ink-muted);
 }
 
-.colophon p {
+.colophon-bar p {
   margin: 0;
 }
 
 /* ==========================================================================
-   6. Forced Colors / High Contrast Mode Support
+   7. Forced Colors / High Contrast Mode Support
    ========================================================================== */
 
 @media (forced-colors: active) {
@@ -778,7 +875,8 @@ body {
     border-block-end-color: Highlight;
   }
 
-  .reset-btn {
+  .reset-btn,
+  .entry-media {
     border-color: ButtonText;
   }
 }

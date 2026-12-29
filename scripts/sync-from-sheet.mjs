@@ -4,11 +4,14 @@
  *
  * Node >= 20, zero external dependencies.
  * Read-only against Google Sheets: NEVER mutates cells or touches scorecard formulas in K1:L10.
+ * Automatically resolves isolated studio product imagery (`image_url` — preferring transparent
+ * cutouts and clean studio packshots over lifestyle scenes or OG banners), manufacturer (`brand`),
+ * and `source_domain` directly from each item's official `url`.
  *
  * Usage:
  *   node scripts/sync-from-sheet.mjs                         # Sync via authenticated `gsheets` CLI
+ *   node scripts/sync-from-sheet.mjs --refresh-images        # Force re-fetching imagery from all source URLs
  *   node scripts/sync-from-sheet.mjs --input export.csv      # Sync from exported CSV or API JSON file
- *   node scripts/sync-from-sheet.mjs --api-key $SHEETS_KEY   # Sync via Sheets REST API v4
  *   node scripts/sync-from-sheet.mjs --verify                # Validate data/onstandby.json schema
  */
 
@@ -16,6 +19,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { inflateSync } from 'node:zlib';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '..');
@@ -25,7 +29,8 @@ export const DEFAULT_SHEET_NAME = 'OnStandby';
 export const DEFAULT_SHEET_TAB = 'Desk & Tech';
 export const DEFAULT_OUTPUT_PATH = resolve(REPO_ROOT, 'data/onstandby.json');
 
-export const ITEM_KEYS = Object.freeze([
+// Canonical columns A:I in the Google Sheet
+export const SHEET_COLUMNS = Object.freeze([
   'id',
   'title',
   'category',
@@ -37,21 +42,88 @@ export const ITEM_KEYS = Object.freeze([
   'notes',
 ]);
 
+// Deterministic output keys for every item in data/onstandby.json
+export const ITEM_KEYS = Object.freeze([
+  'id',
+  'title',
+  'brand',
+  'category',
+  'status',
+  'price_usd',
+  'specs',
+  'url',
+  'image_url',
+  'source_domain',
+  'added_date',
+  'notes',
+]);
+
 export const VALID_STATUSES = new Set(['open', 'owned', 'archived']);
 const ID_PATTERN = /^ss-\d{3,}$/;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const NUMERIC_PRICE_PATTERN = /^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?\s*$/;
 
+const USER_AGENT =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+const KNOWN_BRAND_RULES = [
+  { test: /^work louder\b/i, brand: 'Work Louder' },
+  { test: /^woodupp\b/i, brand: 'WoodUpp' },
+  { test: /^o-ii studio\b/i, brand: 'o-ii studio' },
+  { test: /^kuxiu\b/i, brand: 'KUXIU' },
+  { test: /^kef\b/i, brand: 'KEF' },
+  { test: /^gearit\b/i, brand: 'GEARit' },
+  { test: /^dh labs silver sonic\b|^dh labs\b/i, brand: 'DH Labs Silver Sonic' },
+  { test: /^teenage engineering\b/i, brand: 'Teenage Engineering' },
+  { test: /^audiolab\b/i, brand: 'Audiolab' },
+  { test: /^benq\b/i, brand: 'BenQ' },
+  { test: /^apple\b/i, brand: 'Apple' },
+  { test: /^electronic materials office\b/i, brand: 'Electronic Materials Office' },
+  { test: /^svs\b/i, brand: 'SVS' },
+  { test: /^mechcables\b/i, brand: 'Mechcables' },
+];
+
+const DOMAIN_BRAND_MAP = new Map([
+  ['worklouder.cc', 'Work Louder'],
+  ['woodupp.com', 'WoodUpp'],
+  ['mechcables.com', 'Mechcables'],
+  ['dogemods.com', 'DogeMods'],
+  ['o-ii.studio', 'o-ii studio'],
+  ['kuxiu.co', 'KUXIU'],
+  ['kuxiu.com', 'KUXIU'],
+  ['us.kef.com', 'KEF'],
+  ['kef.com', 'KEF'],
+  ['gearit.com', 'GEARit'],
+  ['silversonic.com', 'DH Labs Silver Sonic'],
+  ['svsound.com', 'SVS'],
+  ['teenage.engineering', 'Teenage Engineering'],
+  ['audiolab.co.uk', 'Audiolab'],
+  ['benq.com', 'BenQ'],
+  ['apple.com', 'Apple'],
+  ['electronicmaterialsoffice.com', 'Electronic Materials Office'],
+]);
+
+const NON_PRODUCT_ASSET_RE =
+  /(?:favicon|apple-touch-icon|\/cursors?\/|echo\.png|fc-free-badge|designaward|award|chevron|close\.svg|\.svg(?:\?|$)|sticker-\d|wrk_?mat|wrk_cable|accessories-thumb|accessories-(?:mat|case|cap|booster)|m-dial-pack|desk-mat|rigid-case|typical-contents|in-the-box|native-app-|logo\.png)/i;
+
+const LIFESTYLE_OR_BANNER_RE =
+  /(?:lifestyle|in[_-]?context|in[_-]?situ|insitu|environmental|open-graph|og-card|og[_-]image|film-poster|framerusercontent\.com\/assets\/|framerusercontent\.com\/images\/|unselect-gallery|stakes|monitor-lighting|comprehensive-lighting)/i;
+
+const PACKSHOT_BOOST_RE =
+  /(?:fmt=png-alpha|_product__|product_accessory_front|standalone|checkout-modal-[a-z0-9-]+-us-layout|checkout-modal-|3_4_view|agentbundle|knob_-_ansi|cm2-pro-1)/i;
+
 function parseArgs(argv) {
   const options = {
-    sheetId: process.env.ONSTANDBY_SHEET_ID || DEFAULT_SPREADSHEET_ID,
+    sheetId: process.env.ONSTANDBY_SHEET_ID || process.env.STUDIO_STOCK_SHEET_ID || DEFAULT_SPREADSHEET_ID,
     sheetName: process.env.ONSTANDBY_SHEET_NAME || DEFAULT_SHEET_NAME,
-    sheet: process.env.ONSTANDBY_SHEET_TAB || DEFAULT_SHEET_TAB,
+    sheet: process.env.ONSTANDBY_SHEET_TAB || process.env.STUDIO_STOCK_SHEET_TAB || DEFAULT_SHEET_TAB,
     input: null,
-    csvUrl: process.env.ONSTANDBY_CSV_URL || null,
+    csvUrl: process.env.ONSTANDBY_CSV_URL || process.env.STUDIO_STOCK_CSV_URL || null,
     apiKey: process.env.GOOGLE_SHEETS_API_KEY || null,
     output: DEFAULT_OUTPUT_PATH,
     syncedAt: null,
+    refreshImages: false,
+    fetchImages: true,
     dryRun: false,
     verify: false,
     help: false,
@@ -94,6 +166,12 @@ function parseArgs(argv) {
       case '--synced-at':
         options.syncedAt = next();
         break;
+      case '--refresh-images':
+        options.refreshImages = true;
+        break;
+      case '--no-fetch-images':
+        options.fetchImages = false;
+        break;
       case '--dry-run':
         options.dryRun = true;
         break;
@@ -123,15 +201,14 @@ Options:
   --csv-url <url>     Fetch CSV export URL directly
   --api-key <key>     Fetch via Google Sheets API v4 (or set GOOGLE_SHEETS_API_KEY)
   --output, -o <path> Output JSON path (default: data/onstandby.json)
+  --refresh-images    Re-fetch product imagery for all items even if cached
+  --no-fetch-images   Skip remote HTTP scraping for missing product images
   --synced-at <iso>   Override synced_at ISO-8601 timestamp
   --dry-run           Print normalized JSON to stdout without writing
   --verify            Validate existing output file against schema rules
   --help, -h          Show this help text`);
 }
 
-/**
- * RFC-4180 compliant CSV parser supporting quoted newlines, escaped quotes, and CRLF/LF.
- */
 export function parseCsv(text) {
   const clean = text.replace(/^\uFEFF/, '');
   const rows = [];
@@ -191,10 +268,6 @@ export function parseCsv(text) {
   return rows;
 }
 
-/**
- * Parse raw JSON or CSV text into an array of raw row objects keyed by ITEM_KEYS.
- * Ignores columns outside A:I (such as the K1:L10 Summary Scorecard in the Sheet).
- */
 export function extractRawObjects(rawContent, formatHint = '') {
   const trimmed = rawContent.trim();
   if (!trimmed) {
@@ -231,13 +304,15 @@ function matrixToObjects(matrix) {
     return [];
   }
 
-  const headerRow = matrix[0].slice(0, ITEM_KEYS.length).map((cell) => String(cell ?? '').trim().toLowerCase());
+  const headerRow = matrix[0]
+    .slice(0, SHEET_COLUMNS.length)
+    .map((cell) => String(cell ?? '').trim().toLowerCase());
   const hasHeader = headerRow[0] === 'id' && headerRow.includes('title');
   const columnMap = new Map();
 
   if (hasHeader) {
     headerRow.forEach((colName, idx) => {
-      if (ITEM_KEYS.includes(colName) && !columnMap.has(colName)) {
+      if (SHEET_COLUMNS.includes(colName) && !columnMap.has(colName)) {
         columnMap.set(colName, idx);
       }
     });
@@ -247,7 +322,7 @@ function matrixToObjects(matrix) {
       }
     }
   } else {
-    ITEM_KEYS.forEach((key, idx) => columnMap.set(key, idx));
+    SHEET_COLUMNS.forEach((key, idx) => columnMap.set(key, idx));
   }
 
   const startIndex = hasHeader ? 1 : 0;
@@ -257,22 +332,17 @@ function matrixToObjects(matrix) {
     const cells = matrix[r];
     if (!Array.isArray(cells)) continue;
 
-    // Slice strictly through catalog columns A:I so K1:L10 scorecard cells never bleed into items.
-    const catalogSlice = cells.slice(0, ITEM_KEYS.length);
+    const catalogSlice = cells.slice(0, SHEET_COLUMNS.length);
     const allBlank = catalogSlice.every((cell) => String(cell ?? '').trim() === '');
     if (allBlank) continue;
 
     const rawObj = {};
-    for (const key of ITEM_KEYS) {
+    for (const key of SHEET_COLUMNS) {
       const idx = columnMap.get(key);
       rawObj[key] = idx !== undefined && idx < cells.length ? cells[idx] : '';
     }
 
-    // If col A (id) is empty while trailing scorecard columns existed, skip if all core catalog cols are empty.
-    if (
-      String(rawObj.id ?? '').trim() === '' &&
-      String(rawObj.title ?? '').trim() === ''
-    ) {
+    if (String(rawObj.id ?? '').trim() === '' && String(rawObj.title ?? '').trim() === '') {
       continue;
     }
 
@@ -297,7 +367,13 @@ function normalizePriceAndNotes(rawPrice, rawNotes, id) {
   }
 
   const text = String(rawPrice).trim();
-  if (text === '' || text === '—' || text === '-' || text.toLowerCase() === 'null' || text.toLowerCase() === 'tbd') {
+  if (
+    text === '' ||
+    text === '—' ||
+    text === '-' ||
+    text.toLowerCase() === 'null' ||
+    text.toLowerCase() === 'tbd'
+  ) {
     return { price_usd: null, notes };
   }
 
@@ -310,7 +386,6 @@ function normalizePriceAndNotes(rawPrice, rawNotes, id) {
     return { price_usd: Math.round(numeric * 100) / 100, notes };
   }
 
-  // Range or approximate note entered in price_usd cell: preserve in notes and keep price_usd null.
   if (!notes.includes(text)) {
     notes = notes ? `${text}; ${notes}` : text;
   }
@@ -331,7 +406,6 @@ function normalizeAddedDate(rawDate, id) {
     return text;
   }
 
-  // Support M/D/YYYY exports from unformatted locale sheets
   const usMatch = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (usMatch) {
     const [, mm, dd, yyyy] = usMatch;
@@ -342,7 +416,7 @@ function normalizeAddedDate(rawDate, id) {
   throw new Error(`added_date for ${id} must be ISO YYYY-MM-DD, received "${text}"`);
 }
 
-function normalizeUrl(rawUrl, id) {
+function normalizeUrl(rawUrl, id, fieldName = 'url') {
   if (rawUrl === null || rawUrl === undefined) return null;
   const text = String(rawUrl).trim();
   if (!text) return null;
@@ -351,14 +425,489 @@ function normalizeUrl(rawUrl, id) {
   try {
     parsed = new URL(text);
   } catch {
-    throw new Error(`Invalid URL for ${id}: "${text}"`);
+    throw new Error(`Invalid ${fieldName} for ${id}: "${text}"`);
   }
 
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new Error(`Unsupported URL protocol for ${id}: "${parsed.protocol}"`);
+    throw new Error(`Unsupported ${fieldName} protocol for ${id}: "${parsed.protocol}"`);
   }
 
   return text;
+}
+
+export function extractSourceDomain(url) {
+  if (!url) return null;
+  try {
+    return new URL(url).hostname.replace(/^www\./i, '').toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+export function inferBrand({ title, specs, url, explicitBrand, vendorHint }) {
+  if (typeof explicitBrand === 'string' && explicitBrand.trim()) {
+    return explicitBrand.trim();
+  }
+
+  for (const rule of KNOWN_BRAND_RULES) {
+    if (rule.test.test(title)) {
+      return rule.brand;
+    }
+  }
+
+  const domain = extractSourceDomain(url);
+  if (domain && DOMAIN_BRAND_MAP.has(domain)) {
+    return DOMAIN_BRAND_MAP.get(domain);
+  }
+
+  if (typeof vendorHint === 'string' && vendorHint.trim()) {
+    return vendorHint.trim();
+  }
+
+  if (specs) {
+    for (const rule of KNOWN_BRAND_RULES) {
+      if (rule.test.test(specs)) {
+        return rule.brand;
+      }
+    }
+  }
+
+  if (domain) {
+    const base = domain.split('.')[0];
+    return base.charAt(0).toUpperCase() + base.slice(1);
+  }
+
+  return 'Unattributed';
+}
+
+function optimizeCdnDimensions(href, targetWidth = 1000) {
+  try {
+    const u = new URL(href);
+    if (u.hostname.endsWith('cdn-apple.com') && Number(u.searchParams.get('wid')) > 1400) {
+      const wid = Number(u.searchParams.get('wid'));
+      const hei = Number(u.searchParams.get('hei'));
+      if (wid && hei) {
+        const nextWid = 1200;
+        const nextHei = Math.round((hei / wid) * nextWid);
+        u.searchParams.set('wid', String(nextWid));
+        u.searchParams.set('hei', String(nextHei));
+      }
+    }
+    if (u.pathname.includes('/cdn/shop/') && !u.searchParams.has('width')) {
+      u.searchParams.set('width', String(targetWidth));
+    }
+    return u.href;
+  } catch {
+    return href;
+  }
+}
+
+function rewriteShopifyCdnToStorefront(imageUrl, pageUrl, shopifyOriginOverride = null) {
+  try {
+    const imgParsed = new URL(imageUrl, pageUrl);
+    if (imgParsed.protocol === 'http:') imgParsed.protocol = 'https:';
+
+    const storefrontOrigin = shopifyOriginOverride || new URL(pageUrl).origin;
+    const shopifyMatch = imgParsed.pathname.match(
+      /^\/s\/files\/(?:\d+\/)+(files|products)\/(.+)$/i
+    );
+    if (imgParsed.hostname === 'cdn.shopify.com' && shopifyMatch) {
+      const [, folder, rest] = shopifyMatch;
+      return optimizeCdnDimensions(`${storefrontOrigin}/cdn/shop/${folder}/${rest}${imgParsed.search}`);
+    }
+    return optimizeCdnDimensions(imgParsed.href);
+  } catch {
+    return null;
+  }
+}
+
+function toHttpsUrl(rawCandidate, baseUrl) {
+  if (!rawCandidate) return null;
+  const decoded = String(rawCandidate)
+    .replace(/&amp;/g, '&')
+    .replace(/&#38;/g, '&')
+    .trim();
+  if (!decoded) return null;
+  try {
+    const resolved = new URL(decoded, baseUrl);
+    if (resolved.protocol === 'http:') resolved.protocol = 'https:';
+    if (resolved.protocol !== 'https:') return null;
+    return optimizeCdnDimensions(resolved.href);
+  } catch {
+    return null;
+  }
+}
+
+function inspectPngTopScanline(buf) {
+  try {
+    if (buf.length < 33 || buf[0] !== 0x89 || buf[1] !== 0x50) return null;
+    const width = buf.readUInt32BE(16);
+    const bitDepth = buf[24];
+    const colorType = buf[25];
+    if (bitDepth !== 8 || (colorType !== 6 && colorType !== 2)) return null;
+    const bpp = colorType === 6 ? 4 : 3;
+
+    const idats = [];
+    let off = 8;
+    while (off + 8 <= buf.length) {
+      const len = buf.readUInt32BE(off);
+      const type = buf.toString('ascii', off + 4, off + 8);
+      if (type === 'IDAT') idats.push(buf.subarray(off + 8, off + 8 + len));
+      if (type === 'IEND') break;
+      off += 12 + len;
+    }
+    if (idats.length === 0) return null;
+
+    const inflated = inflateSync(Buffer.concat(idats));
+    if (inflated.length < 1 + width * bpp) return null;
+
+    const filter = inflated[0];
+    const row = Buffer.alloc(width * bpp);
+    for (let i = 0; i < width * bpp; i += 1) {
+      const x = inflated[1 + i];
+      const a = i >= bpp ? row[i - bpp] : 0;
+      row[i] =
+        filter === 0
+          ? x
+          : filter === 1
+            ? (x + a) & 0xff
+            : filter === 2
+              ? x
+              : filter === 3
+                ? (x + (a >> 1)) & 0xff
+                : (x + a) & 0xff;
+    }
+
+    const left = [row[0], row[1], row[2], bpp === 4 ? row[3] : 255];
+    const rOff = (width - 1) * bpp;
+    const right = [row[rOff], row[rOff + 1], row[rOff + 2], bpp === 4 ? row[rOff + 3] : 255];
+    const transparentCorners = left[3] < 16 && right[3] < 16;
+    const colorDiff =
+      Math.abs(left[0] - right[0]) + Math.abs(left[1] - right[1]) + Math.abs(left[2] - right[2]);
+    return {
+      transparentCorners,
+      uniformBackdrop: transparentCorners || colorDiff <= 14,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function probeImageCandidate(candidateUrl, inspectPixels = false) {
+  if (!candidateUrl) return { ok: false, transparentCorners: false, uniformBackdrop: false };
+  const probeUrl = (() => {
+    if (!inspectPixels) return candidateUrl;
+    try {
+      const u = new URL(candidateUrl);
+      if (u.pathname.includes('/cdn/shop/')) {
+        u.searchParams.set('width', '300');
+        return u.href;
+      }
+    } catch {
+      // Keep original URL
+    }
+    return candidateUrl;
+  })();
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 9500);
+  try {
+    const wantsPngProbe = inspectPixels && /\.png(?:\?|$)/i.test(probeUrl);
+    const res = await fetch(probeUrl, {
+      method: 'GET',
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: wantsPngProbe
+          ? 'image/png,image/*;q=0.8'
+          : 'image/webp,image/png,image/jpeg,image/*,*/*;q=0.8',
+      },
+      signal: controller.signal,
+    });
+    const contentType = (res.headers.get('content-type') || '').toLowerCase();
+    const ok = res.ok && contentType.startsWith('image/');
+    if (!ok) {
+      controller.abort();
+      return { ok: false, transparentCorners: false, uniformBackdrop: false };
+    }
+
+    if (inspectPixels && contentType.includes('png')) {
+      const buf = Buffer.from(await res.arrayBuffer());
+      const pngInfo = inspectPngTopScanline(buf);
+      if (pngInfo) {
+        return { ok: true, ...pngInfo };
+      }
+    } else {
+      controller.abort();
+    }
+
+    return { ok: true, transparentCorners: false, uniformBackdrop: false };
+  } catch {
+    return { ok: false, transparentCorners: false, uniformBackdrop: false };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function scoreImageCandidate(url, { isVariantMatch = false, isPrimaryProduct = false, position = 0, pageUrl = '' } = {}) {
+  if (!url || NON_PRODUCT_ASSET_RE.test(url)) return -999;
+
+  let score = 50 - Math.min(position * 3, 24);
+
+  if (isVariantMatch) score += 60;
+  if (isPrimaryProduct) score += 18;
+  if (PACKSHOT_BOOST_RE.test(url)) score += 45;
+  if (/\.png(?:\?|$)|fmt=png-alpha/i.test(url)) score += 12;
+
+  try {
+    const slug = new URL(pageUrl).pathname.split('/').filter(Boolean).pop() || '';
+    const tokens = slug.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length >= 4);
+    const lowerUrl = url.toLowerCase();
+    for (const tok of tokens) {
+      if (lowerUrl.includes(tok)) score += 14;
+    }
+  } catch {
+    // Ignore slug token bonus
+  }
+
+  if (LIFESTYLE_OR_BANNER_RE.test(url)) {
+    score -= 65;
+  }
+
+  return score;
+}
+
+function extractCandidatesFromHtml(html, pageUrl) {
+  const candidates = [];
+  let vendorHint = null;
+
+  const myshopifyMatch = html.match(/([a-z0-9-]+\.myshopify\.com)/i);
+  const shopifyOriginOverride = myshopifyMatch ? `https://${myshopifyMatch[1].toLowerCase()}` : null;
+
+  const pushCandidate = (raw, meta = {}) => {
+    if (!raw || /\$\{/.test(raw)) return;
+    const direct = toHttpsUrl(raw, pageUrl);
+    const rewritten = rewriteShopifyCdnToStorefront(raw, pageUrl, shopifyOriginOverride);
+    if (rewritten && rewritten !== direct) {
+      candidates.push({ url: rewritten, ...meta });
+    }
+    if (direct && !direct.includes('cdn.shopify.com/')) {
+      candidates.push({ url: direct, ...meta });
+    }
+  };
+
+  const ldMatches = html.matchAll(
+    /<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi
+  );
+  for (const match of ldMatches) {
+    try {
+      const payload = JSON.parse(match[1].trim());
+      const queue = Array.isArray(payload) ? [...payload] : [payload];
+      while (queue.length > 0) {
+        const node = queue.shift();
+        if (!node || typeof node !== 'object') continue;
+        if (Array.isArray(node['@graph'])) queue.push(...node['@graph']);
+        const type = Array.isArray(node['@type']) ? node['@type'].join(',') : String(node['@type'] || '');
+        if (/Product/i.test(type)) {
+          if (!vendorHint && node.brand) {
+            vendorHint = typeof node.brand === 'string' ? node.brand : node.brand?.name || null;
+          }
+          const imgs = Array.isArray(node.image) ? node.image : [node.image];
+          imgs.forEach((entry, idx) => {
+            const raw = typeof entry === 'string' ? entry : entry?.url || entry?.contentUrl;
+            pushCandidate(raw, { isPrimaryProduct: idx === 0, position: idx });
+          });
+        }
+      }
+    } catch {
+      // Ignore malformed JSON-LD blocks
+    }
+  }
+
+  const attrMatches = [
+    ...html.matchAll(/(?:src|href|content)=["']([^"']+)["']/gi),
+    ...html.matchAll(/(https:\/\/cdn\.shopify\.com\/s\/files\/[^\s"'<>()\\]+)/gi),
+  ];
+  let assetPos = 0;
+  for (const m of attrMatches) {
+    const raw = m[1];
+    if (!raw) continue;
+    if (
+      !/\.(?:png|webp|jpg|jpeg)(?:\?|$)|is\/image\/benqco\/|storeimages\.cdn-apple\.com\/.*\/is\//i.test(
+        raw
+      )
+    ) {
+      continue;
+    }
+    if (NON_PRODUCT_ASSET_RE.test(raw)) continue;
+    pushCandidate(raw, { position: assetPos });
+    assetPos += 1;
+  }
+
+  const metaPatterns = [
+    /<meta[^>]+property=["']og:image:secure_url["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image:secure_url["']/i,
+    /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i,
+    /<meta[^>]+name=["']twitter:image(?::src)?["'][^>]+content=["']([^"']+)["']/i,
+    /<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image(?::src)?["']/i,
+  ];
+
+  for (const pattern of metaPatterns) {
+    const match = html.match(pattern);
+    if (match && match[1]) {
+      pushCandidate(match[1], { position: 6 });
+    }
+  }
+
+  return { candidates, vendorHint, shopifyOriginOverride };
+}
+
+export async function fetchProductSourceMedia(pageUrl) {
+  if (!pageUrl) return { image_url: null, vendorHint: null };
+
+  const rawCandidates = [];
+  let vendorHint = null;
+  const parsedUrl = new URL(pageUrl);
+  const variantId = parsedUrl.searchParams.get('variant');
+  let isShopifyProductJson = false;
+
+  const productPathMatch = parsedUrl.pathname.match(/^(.*\/products\/[^/?#]+)\/?$/i);
+  if (productPathMatch) {
+    try {
+      const jsonEndpoint = `${parsedUrl.origin}${productPathMatch[1]}.json`;
+      const res = await fetch(jsonEndpoint, {
+        headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.ok && (res.headers.get('content-type') || '').includes('json')) {
+        const data = await res.json();
+        const product = data?.product;
+        if (product) {
+          isShopifyProductJson = true;
+          if (product.vendor) vendorHint = String(product.vendor).trim();
+          const images = Array.isArray(product.images) ? product.images : [];
+          const numericVariant = variantId ? Number(variantId) : null;
+
+          images.forEach((img, idx) => {
+            if (!img?.src) return;
+            const matchesVariant =
+              numericVariant !== null &&
+              Array.isArray(img.variant_ids) &&
+              img.variant_ids.includes(numericVariant);
+            if (!matchesVariant && idx >= 10) return;
+            const rewritten = rewriteShopifyCdnToStorefront(img.src, pageUrl);
+            if (rewritten) {
+              rawCandidates.push({
+                url: rewritten,
+                isVariantMatch: matchesVariant,
+                isPrimaryProduct: numericVariant !== null ? matchesVariant : idx === 0,
+                position: matchesVariant ? 0 : idx,
+              });
+            }
+          });
+        }
+      }
+    } catch {
+      // Fall through to HTML metadata parsing
+    }
+  }
+
+  if (!isShopifyProductJson) {
+    try {
+      const res = await fetch(pageUrl, {
+        headers: {
+          'User-Agent': USER_AGENT,
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (res.ok) {
+        const html = await res.text();
+        const extracted = extractCandidatesFromHtml(html, pageUrl);
+        if (!vendorHint && extracted.vendorHint) {
+          vendorHint = extracted.vendorHint;
+        }
+        rawCandidates.push(...extracted.candidates);
+
+        if (extracted.shopifyOriginOverride) {
+          const slug = parsedUrl.pathname.split('/').filter(Boolean).pop();
+          if (slug) {
+            try {
+              const sRes = await fetch(`${extracted.shopifyOriginOverride}/products/${slug}.json`, {
+                headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+                signal: AbortSignal.timeout(6000),
+              });
+              if (sRes.ok && (sRes.headers.get('content-type') || '').includes('json')) {
+                const sJson = await sRes.json();
+                const sImgs = Array.isArray(sJson?.product?.images) ? sJson.product.images : [];
+                sImgs.slice(0, 4).forEach((img, idx) => {
+                  const rewritten = rewriteShopifyCdnToStorefront(
+                    img.src,
+                    pageUrl,
+                    extracted.shopifyOriginOverride
+                  );
+                  if (rewritten) {
+                    rawCandidates.unshift({
+                      url: rewritten,
+                      isVariantMatch: idx === 0,
+                      isPrimaryProduct: idx === 0,
+                      position: idx,
+                    });
+                  }
+                });
+              }
+            } catch {
+              // Ignore optional hybrid Shopify lookup
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.warn(`[sync-from-sheet] Warning: failed to fetch HTML from ${pageUrl} (${err.message})`);
+    }
+  }
+
+  const bestByUrl = new Map();
+  for (const entry of rawCandidates) {
+    if (!entry?.url) continue;
+    const score = scoreImageCandidate(entry.url, { ...entry, pageUrl });
+    if (score < -200) continue;
+    const prev = bestByUrl.get(entry.url);
+    if (!prev || score > prev.score) {
+      bestByUrl.set(entry.url, { url: entry.url, score });
+    }
+  }
+
+  const ranked = [...bestByUrl.values()].sort((a, b) => b.score - a.score).slice(0, 5);
+  if (ranked.length === 0) {
+    return { image_url: null, vendorHint };
+  }
+
+  const pngCount = ranked.filter((c) => /\.png(?:\?|$)/i.test(c.url)).length;
+  const shouldInspectPixels = pngCount >= 2;
+
+  let bestVerified = null;
+  for (const candidate of ranked) {
+    const probe = await probeImageCandidate(candidate.url, shouldInspectPixels);
+    if (!probe.ok) continue;
+
+    let finalScore = candidate.score;
+    if (probe.transparentCorners) {
+      finalScore += 45;
+    } else if (shouldInspectPixels && /\.png(?:\?|$)/i.test(candidate.url) && !probe.uniformBackdrop) {
+      finalScore -= 25;
+    }
+
+    if (!bestVerified || finalScore > bestVerified.finalScore) {
+      bestVerified = { url: candidate.url, finalScore };
+    }
+
+    if (!shouldInspectPixels || probe.transparentCorners) {
+      break;
+    }
+  }
+
+  return { image_url: bestVerified?.url || null, vendorHint };
 }
 
 function compareIds(a, b) {
@@ -368,9 +917,6 @@ function compareIds(a, b) {
   return a.localeCompare(b);
 }
 
-/**
- * Normalize, validate, deduplicate by id, and deterministically order items & keys.
- */
 export function normalizeItems(rawObjects) {
   const byId = new Map();
 
@@ -399,22 +945,32 @@ export function normalizeItems(rawObjects) {
 
     const { price_usd, notes } = normalizePriceAndNotes(raw.price_usd, raw.notes, id);
     const specs = String(raw.specs ?? '').trim();
-    const url = normalizeUrl(raw.url, id);
+    const url = normalizeUrl(raw.url, id, 'url');
+    const image_url = normalizeUrl(raw.image_url, id, 'image_url');
+    const source_domain = extractSourceDomain(url);
+    const brand = inferBrand({
+      title,
+      specs,
+      url,
+      explicitBrand: raw.brand,
+    });
     const added_date = normalizeAddedDate(raw.added_date, id);
 
     if (byId.has(id)) {
       console.warn(`[sync-from-sheet] Duplicate id "${id}" detected; keeping latest occurrence.`);
     }
 
-    // Construct object in strict deterministic ITEM_KEYS order.
     const normalized = {
       id,
       title,
+      brand,
       category,
       status,
       price_usd,
       specs,
       url,
+      image_url,
+      source_domain,
       added_date,
       notes,
     };
@@ -423,6 +979,82 @@ export function normalizeItems(rawObjects) {
   }
 
   return [...byId.values()].sort((a, b) => compareIds(a.id, b.id));
+}
+
+async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, fetchImages }) {
+  const CONCURRENCY = 4;
+  const results = new Array(items.length);
+  let cursor = 0;
+
+  async function worker() {
+    while (cursor < items.length) {
+      const idx = cursor;
+      cursor += 1;
+      const item = items[idx];
+
+      if (!item.url) {
+        results[idx] = item;
+        continue;
+      }
+
+      const cached = existingById.get(item.id);
+      if (
+        !refreshImages &&
+        !item.image_url &&
+        cached &&
+        cached.url === item.url &&
+        typeof cached.image_url === 'string' &&
+        cached.image_url.startsWith('https://')
+      ) {
+        results[idx] = {
+          id: item.id,
+          title: item.title,
+          brand: item.brand || cached.brand,
+          category: item.category,
+          status: item.status,
+          price_usd: item.price_usd,
+          specs: item.specs,
+          url: item.url,
+          image_url: cached.image_url,
+          source_domain: item.source_domain,
+          added_date: item.added_date,
+          notes: item.notes,
+        };
+        continue;
+      }
+
+      if (!fetchImages || item.image_url) {
+        results[idx] = item;
+        continue;
+      }
+
+      const { image_url, vendorHint } = await fetchProductSourceMedia(item.url);
+      const brand = inferBrand({
+        title: item.title,
+        specs: item.specs,
+        url: item.url,
+        vendorHint,
+      });
+
+      results[idx] = {
+        id: item.id,
+        title: item.title,
+        brand,
+        category: item.category,
+        status: item.status,
+        price_usd: item.price_usd,
+        specs: item.specs,
+        url: item.url,
+        image_url,
+        source_domain: item.source_domain,
+        added_date: item.added_date,
+        notes: item.notes,
+      };
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, () => worker()));
+  return results;
 }
 
 export function validateCatalogDocument(doc) {
@@ -470,20 +1102,32 @@ export function validateCatalogDocument(doc) {
     if (typeof item.title !== 'string' || !item.title.trim()) {
       throw new Error(`Invalid title for ${item.id}`);
     }
+    if (typeof item.brand !== 'string' || !item.brand.trim()) {
+      throw new Error(`Invalid brand for ${item.id}`);
+    }
     if (typeof item.category !== 'string' || !item.category.trim()) {
       throw new Error(`Invalid category for ${item.id}`);
     }
     if (!VALID_STATUSES.has(item.status)) {
       throw new Error(`Invalid status "${item.status}" for ${item.id}`);
     }
-    if (item.price_usd !== null && (typeof item.price_usd !== 'number' || !Number.isFinite(item.price_usd) || item.price_usd < 0)) {
+    if (
+      item.price_usd !== null &&
+      (typeof item.price_usd !== 'number' || !Number.isFinite(item.price_usd) || item.price_usd < 0)
+    ) {
       throw new Error(`Invalid price_usd for ${item.id}: ${item.price_usd}`);
     }
     if (typeof item.specs !== 'string') {
       throw new Error(`Invalid specs for ${item.id}`);
     }
     if (item.url !== null) {
-      normalizeUrl(item.url, item.id);
+      normalizeUrl(item.url, item.id, 'url');
+    }
+    if (item.image_url !== null) {
+      normalizeUrl(item.image_url, item.id, 'image_url');
+    }
+    if (item.source_domain !== null && (typeof item.source_domain !== 'string' || !item.source_domain.trim())) {
+      throw new Error(`Invalid source_domain for ${item.id}`);
     }
     normalizeAddedDate(item.added_date, item.id);
     if (typeof item.notes !== 'string') {
@@ -524,7 +1168,6 @@ async function fetchRawPayload(options) {
     return { content: await res.text(), hint: 'json' };
   }
 
-  // Default in connected environment: read-only call via `gsheets` CLI scoped strictly to columns A:I.
   try {
     const stdout = execFileSync(
       'gsheets',
@@ -553,31 +1196,46 @@ async function main() {
     }
     const doc = JSON.parse(readFileSync(options.output, 'utf8'));
     validateCatalogDocument(doc);
+    const withImages = doc.items.filter((item) => Boolean(item.image_url)).length;
     console.log(
-      `Verified ${options.output}: ${doc.items.length} valid items from "${doc.sheet}" (synced_at: ${doc.synced_at}).`
+      `Verified ${options.output}: ${doc.items.length} valid items (${withImages} with source imagery) from "${doc.sheet}" (synced_at: ${doc.synced_at}).`
     );
     return;
   }
 
-  const { content, hint } = await fetchRawPayload(options);
-  const rawObjects = extractRawObjects(content, hint);
-  const items = normalizeItems(rawObjects);
-
-  let syncedAt = options.syncedAt || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-  if (!options.syncedAt && existsSync(options.output)) {
+  const existingById = new Map();
+  let existingDoc = null;
+  if (existsSync(options.output)) {
     try {
-      const existing = JSON.parse(readFileSync(options.output, 'utf8'));
-      if (
-        existing &&
-        typeof existing.synced_at === 'string' &&
-        JSON.stringify(existing.items) === JSON.stringify(items) &&
-        existing.sheet === options.sheetName
-      ) {
-        syncedAt = existing.synced_at;
+      existingDoc = JSON.parse(readFileSync(options.output, 'utf8'));
+      if (Array.isArray(existingDoc?.items)) {
+        for (const prev of existingDoc.items) {
+          if (prev?.id) existingById.set(prev.id, prev);
+        }
       }
     } catch {
-      // Ignore unparseable existing file and regenerate cleanly.
+      existingDoc = null;
     }
+  }
+
+  const { content, hint } = await fetchRawPayload(options);
+  const rawObjects = extractRawObjects(content, hint);
+  const baseItems = normalizeItems(rawObjects);
+  const items = await enrichItemsWithSourceMedia(baseItems, {
+    existingById,
+    refreshImages: options.refreshImages,
+    fetchImages: options.fetchImages,
+  });
+
+  let syncedAt = options.syncedAt || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+  if (
+    !options.syncedAt &&
+    existingDoc &&
+    typeof existingDoc.synced_at === 'string' &&
+    JSON.stringify(existingDoc.items) === JSON.stringify(items) &&
+    existingDoc.sheet === options.sheetName
+  ) {
+    syncedAt = existingDoc.synced_at;
   }
 
   const document = {
@@ -597,7 +1255,10 @@ async function main() {
 
   mkdirSync(dirname(options.output), { recursive: true });
   writeFileSync(options.output, serialized, 'utf8');
-  console.log(`Synced ${items.length} items from "${options.sheetName}" (${options.sheet}) -> ${options.output}`);
+  const imageCount = items.filter((item) => Boolean(item.image_url)).length;
+  console.log(
+    `Synced ${items.length} items (${imageCount}/${items.length} with verified isolated product shots) from "${options.sheetName}" (${options.sheet}) -> ${options.output}`
+  );
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
