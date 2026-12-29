@@ -1,0 +1,27 @@
+{
+  "name": "onstandby",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Swiss-editorial hardware, desk peripherals, Hi-Fi audio, and office equipment directory powered by a zero-dependency design system compiler.",
+  "homepage": "https://onstandby.design",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/joshmateo/onstandby.git"
+  },
+  "author": "Josh Mateo <https://joshmateo.com>",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node dev.mjs",
+    "test": "node --test tests/compiler.test.mjs",
+    "catalog:sync": "node .agents/skills/onstandby-design-system/scripts/sync-catalog.mjs",
+    "catalog:check": "node .agents/skills/onstandby-design-system/scripts/sync-catalog.mjs --check",
+    "sheet:sync": "node scripts/sync-from-sheet.mjs",
+    "sheet:verify": "node scripts/sync-from-sheet.mjs --verify",
+    "serve": "python3 -m http.server 8000 --directory dist"
+  }
+}

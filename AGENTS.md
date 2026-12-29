@@ -1,6 +1,6 @@
-# AGENTS.md — OnStandby Repository Contract
+# AGENTS.md — OnStandby Repository & Design System Contract
 
-## Single Source of Truth
+## 1. Single Source of Truth (Catalog Data)
 
 The canonical upstream dataset for this repository (`joshmateo/onstandby`) is the **`Desk & Tech`** tab of the **`OnStandby`** Google Sheet:
 
@@ -11,7 +11,7 @@ The canonical upstream dataset for this repository (`joshmateo/onstandby`) is th
 - **Catalog Tab & Range:** `'Desk & Tech'!A1:I`
 - **Downstream Artifact:** `data/onstandby.json`
 
-Data flows strictly one-way from the Google Sheet into `data/onstandby.json` via `scripts/sync-from-sheet.mjs`, which enriches each record with verified isolated studio product imagery (`image_url`), manufacturer attribution (`brand`), and source domain (`source_domain`) fetched directly from the row's official `url`, powering the static catalog UI (`index.html` + `styles.css`). Do **not** hand-edit `data/onstandby.json` without also updating the upstream Sheet and re-running the sync script.
+Data flows strictly one-way from the Google Sheet into `data/onstandby.json` via `scripts/sync-from-sheet.mjs`, which enriches each record with verified isolated studio product imagery (`image_url`), manufacturer attribution (`brand`), and source domain (`source_domain`) fetched directly from the row's official `url`. Do **not** hand-edit `data/onstandby.json` without also updating the upstream Sheet and re-running the sync script.
 
 ### Sheet Protection Rules (Mandatory)
 
@@ -21,7 +21,20 @@ Data flows strictly one-way from the Google Sheet into `data/onstandby.json` via
 
 ---
 
-## Schema Contract (`data/onstandby.json`)
+## 2. Design System & Compiler Architecture (`src/` → `dist/`)
+
+Modeled after `joshmateo/portfolio`, OnStandby uses a zero-dependency Node.js design-system compiler at its core (`build.mjs` + `compiler/`):
+
+- **Source-Only Repo (`dist/` Build Output):** Edit `src/`, `compiler/`, `build.mjs`, `data/`, and `assets/` — never hand-edit or commit `dist/`.
+- **Design Tokens (`src/tokens.json`):** Single source of truth for primitive colors, system sans/mono typography, layout geometry, type scale, spacing, motion curves, `themes.paper` (archival warm paper) and `themes.ink` (dark carbon ledger), plus the `contrast` WCAG 2.2 AA verification matrix.
+- **Layered Token-Pure CSS (`src/styles/{base,layout,components,utilities}.css`):** Compiled into `@layer tokens, base, layout, components, utilities` (`dist/styles/main.css?v=<hash>`). `compiler/tokens.mjs` enforces zero literal hex/`rgb()`/named colors, zero undefined `var(--*)` properties, and WCAG 2.2 AA contrast across both `Paper` and `Ink` themes.
+- **Build-Time `<ui-*>` Components (`compiler/components/{parser,shell,catalog}.mjs`):** `src/pages/index.html` composes `<ui-layout>`, `<ui-hero>`, `<ui-scorecard>`, and `<ui-controls>`—rendering the fixed 12-column responsive masthead (`<nav aria-label="Primary">` with progressive `popover="auto"` collapse), mechanical `Ink` (`●`) / `Paper` (`○`) theme switch, native `<dialog id="search-dialog" closedby="any">` command-palette search (`⌘K` / `/`) synced with inline filtering & URL query params, and the structured multi-column colophon footer (`#colophon`).
+- **Design System Catalog Skill (`.agents/skills/onstandby-design-system/`):** Auto-generated inventory in `.agents/skills/onstandby-design-system/references/catalog.md`. Run `npm run catalog:sync` whenever tokens, styles, or `<ui-*>` components change (`npm test` enforces zero drift).
+- **See also:** [`.agents/rules/design-system.md`](./.agents/rules/design-system.md) for detailed UI, motion, and accessibility guardrails.
+
+---
+
+## 3. Schema Contract (`data/onstandby.json`)
 
 ### Top-Level Envelope
 
@@ -62,42 +75,43 @@ Every item object must preserve this exact key order:
 
 ---
 
-## Attribution & Studio Plate Normalization Guidelines
+## 4. Attribution & Studio Plate Normalization Guidelines
 
-- **Brand & Source Provenance:** Every item displayed in the UI must credit its `brand` and link directly to its `url` (`source_domain`), following an editorial directory model (similar to Curated Supply: `Brand · Category` header + *"Figures & imagery © `<brand>` · Source: `<source_domain>`"* provenance link) alongside the editorial rights and non-affiliation disclosure in the page colophon.
+- **Brand & Source Provenance:** Every item displayed in the UI must credit its `brand` and link directly to its `url` (`source_domain`), following an editorial directory model (`Brand · Category` header + *"Figures & imagery © `<brand>` · Source: `<source_domain>`"* provenance link) alongside the editorial rights and non-affiliation disclosure in the page colophon.
 - **Normalized `RGBA` WebP Studio Plates (`assets/items/`):** To ensure uniform optical scale and eliminate mismatched studio backdrops, `scripts/build-plates.py` strips opaque backgrounds (`alpha = 0`), trims to the core hardware silhouette (`alpha >= 52`), applies optical-mass balancing onto a `960×768` (`5:4`) transparent WebP canvas (`./assets/items/ss-###.webp`), and records upstream provenance in `assets/items/manifest.json`.
 
 ---
 
-## Sync, Build & Verification Commands
+## 5. Sync, Build & Verification Commands
 
-Requires **Node.js >= 20** (zero external `npm` dependencies) for Sheet sync/validation, and **Python >= 3.11** (`Pillow`, `rembg[cpu]`, `numpy`, `scipy`) when regenerating `.webp` cutout plates.
+Requires **Node.js >= 20** (zero external `npm` dependencies) for design-system compilation, tests, and Sheet sync/validation, and **Python >= 3.11** (`Pillow`, `rembg[cpu]`, `numpy`, `scipy`) when regenerating `.webp` cutout plates.
 
 ```bash
-# 1. Syntax-check the sync script
-node --check scripts/sync-from-sheet.mjs
+# 1. Compile tokens, @layer CSS, <ui-*> templates, data, and plates into dist/ (runs all 6 gates)
+node build.mjs
 
-# 2. Sync directly from Google Sheets (preserves existing ./assets/items/ss-###.webp plates, fetches new URLs)
+# 2. Sync & check the design-system catalog skill (zero-drift gate)
+node .agents/skills/onstandby-design-system/scripts/sync-catalog.mjs
+node .agents/skills/onstandby-design-system/scripts/sync-catalog.mjs --check
+
+# 3. Run design-system compiler & gate unit tests
+node --test tests/compiler.test.mjs
+
+# 4. Start local dev server + watcher on dist/ (default http://127.0.0.1:8000)
+node dev.mjs
+
+# 5. Sync catalog data directly from Google Sheets & validate schema
 node scripts/sync-from-sheet.mjs
-
-# 3. Generate / refresh isolated 960x768 RGBA WebP studio plates and update data/onstandby.json
-python3 scripts/build-plates.py --update-json
-
-# 4. Sync from an exported CSV or Sheets API v4 JSON file
-node scripts/sync-from-sheet.mjs --input /path/to/export.csv
-
-# 5. Validate data/onstandby.json against all schema, key-order, and local-plate existence rules
 node scripts/sync-from-sheet.mjs --verify
 
-# 6. Preview the static catalog locally
-python3 -m http.server 8000
+# 6. Generate / refresh isolated 960x768 RGBA WebP studio plates
+python3 scripts/build-plates.py --update-json
 ```
 
 ---
 
-## Static Frontend & Deployment Guidelines
+## 6. Deployment Guidelines
 
 - **Production URL:** `https://onstandby.design` (custom domain served from root `/` via GitHub Pages).
-- **Zero frontend build step:** `index.html`, `styles.css`, `assets/items/*.webp`, and `data/onstandby.json` are served directly as static assets using relative paths (`./styles.css`, `./data/onstandby.json`, `./assets/items/ss-###.webp`) so the site works cleanly at the custom root domain (`https://onstandby.design/`) and in local static previews.
-- **Visual direction:** Image-forward Swiss-editorial, high-contrast typographic layout with transparent `RGBA` product cutouts rendered at balanced optical scale over a shared warm-neutral studio plinth (`--plate-bg`), sharp hairline rules, tabular numerals, accessible contrast, and zero card-chrome or neon clutter.
-- **GitHub Pages:** `.github/workflows/pages.yml` validates `scripts/sync-from-sheet.mjs` and `data/onstandby.json` (including on-disk verification of every `./assets/items/ss-###.webp` plate), stages `index.html`, `styles.css`, `assets/items/`, and `data/onstandby.json`, and deploys on pushes to `main` to `https://onstandby.design`.
+- **GitHub Pages (`.github/workflows/pages.yml`):** Validates `scripts/sync-from-sheet.mjs --verify`, compiles `dist/` via `node build.mjs`, verifies zero design-system catalog drift (`sync-catalog.mjs --check`), runs `node --test tests/compiler.test.mjs`, and deploys `dist/` on pushes to `main`.
+- **Branch Discipline:** Keep feature and design-system work on a feature branch (e.g. `feat/*`, `fix/*`) and do not push directly to `main` unless explicitly deploying.

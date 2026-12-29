@@ -1,0 +1,84 @@
+/* ==========================================================================
+   Layer: Utilities — Accessibility, Search Highlights, Theme Cross-Fade & Forced Colors
+   ========================================================================== */
+
+[hidden] {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.t-eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-eyebrow);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+/* Highlighted query substring matches inside catalog entries and search dialog */
+mark.search-hit {
+  background-color: var(--highlight-bg);
+  color: inherit;
+  padding-inline: 0.1em;
+  border-block-end: 1px solid var(--accent);
+}
+
+/* Suppress transitions during ResizeObserver inline nav width measurement */
+.is-measuring,
+.is-measuring * {
+  transition: none !important;
+}
+
+/* Synchronized Ink <-> Paper polarity cross-fade (joshmateo/portfolio design system pattern) */
+.theme-transitioning,
+.theme-transitioning *,
+.theme-transitioning *::before,
+.theme-transitioning *::after {
+  transition-property: background-color, color, border-color, fill, stroke, box-shadow !important;
+  transition-duration: var(--dur-base) !important;
+  transition-timing-function: var(--ease) !important;
+  transition-delay: 0ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-transitioning,
+  .theme-transitioning *,
+  .theme-transitioning *::before,
+  .theme-transitioning *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Forced Colors / High Contrast Mode Support */
+@media (forced-colors: active) {
+  .filter-tab[aria-pressed="true"]::after {
+    border-block-end-color: Highlight;
+  }
+
+  .dialog-facet[aria-pressed="true"],
+  .theme-toggle,
+  .search-trigger,
+  .menu-button,
+  .reset-btn,
+  .entry-media,
+  .search-dialog {
+    border-color: ButtonText;
+  }
+}

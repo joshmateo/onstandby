@@ -32,13 +32,11 @@ jobs:
           node --check scripts/sync-from-sheet.mjs
           node scripts/sync-from-sheet.mjs --verify
 
-      - name: Stage static site bundle
+      - name: Build design system & verify compiler gates and catalog sync
         run: |
-          mkdir -p _site/data _site/assets
-          cp index.html styles.css _site/
-          cp data/onstandby.json _site/data/onstandby.json
-          cp -R assets/items _site/assets/items
-          touch _site/.nojekyll
+          node build.mjs
+          node .agents/skills/onstandby-design-system/scripts/sync-catalog.mjs --check
+          node --test tests/compiler.test.mjs
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
@@ -46,7 +44,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5.0.1
         with:
-          path: _site
+          path: dist
 
   deploy:
     needs: build
