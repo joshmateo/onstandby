@@ -1,0 +1,27 @@
+name: Check Catalog Image URLs
+
+on:
+  schedule:
+    # Run weekly every Monday at 14:00 UTC
+    - cron: "0 14 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-images:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check catalog remote image URLs
+        run: |
+          node --check scripts/check-images.mjs
+          node scripts/check-images.mjs

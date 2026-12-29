@@ -1,9 +1,9 @@
 (function () {
   'use strict';
 
-  // Conditional Popover polyfill for older browsers (Modern Web Guidance)
-  if (typeof HTMLElement !== 'undefined' && !Object.hasOwn(HTMLElement.prototype, 'popover')) {
-    import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(function () {});
+  // Conditional Popover polyfill for pre-2025 browsers (pinned version, ES5-safe feature check)
+  if (typeof HTMLElement !== 'undefined' && !('popover' in HTMLElement.prototype)) {
+    import('https://unpkg.com/@oddbird/popover-polyfill@0.6.0/dist/popover.min.js').catch(function () {});
   }
 
   var STORAGE_KEY = 'os-theme';
@@ -75,7 +75,6 @@
     var target = current === 'ink' ? 'paper' : 'ink';
     var sys = getSystemPolarity();
 
-    // Revert to system default when target matches OS preference; otherwise pin explicit override
     if (target === sys) {
       try {
         localStorage.removeItem(STORAGE_KEY);
@@ -133,11 +132,31 @@
     window.addEventListener('scroll', syncScrollState, { passive: true });
   }
 
-  // 4. Responsive Site Navigation (ResizeObserver inline measurement + native popover sync)
+  // 4. Responsive Site Navigation (ResizeObserver track-aware measurement + native popover sync)
   var headerInner = siteHeader ? siteHeader.querySelector('.header-inner') : null;
+  var mastBrand = siteHeader ? siteHeader.querySelector('.mast-brand') : null;
+  var mastCenter = siteHeader ? siteHeader.querySelector('.mast-center') : null;
+  var mastActions = siteHeader ? siteHeader.querySelector('.mast-actions') : null;
   var siteMenu = document.getElementById('site-menu');
+  var forceSyncNavLayout = function () {};
+
   if (siteHeader && headerInner && siteMenu) {
     var lastCollapsedWidth = 0;
+
+    var fitsWithoutTrackOverlap = function () {
+      var rootFontPx = parseFloat(window.getComputedStyle(root).fontSize) || 16;
+      if (window.innerWidth < rootFontPx * 45) return false;
+      if (headerInner.scrollWidth > headerInner.clientWidth + 1) return false;
+      if (mastBrand && mastBrand.scrollWidth > mastBrand.clientWidth + 1) return false;
+      if (mastCenter && mastCenter.scrollWidth > mastCenter.clientWidth + 1) return false;
+      if (mastActions && mastActions.scrollWidth > mastActions.clientWidth + 1) return false;
+      if (mastCenter && mastActions) {
+        var centerRect = mastCenter.getBoundingClientRect();
+        var actionsRect = mastActions.getBoundingClientRect();
+        if (centerRect.right > actionsRect.left - 8) return false;
+      }
+      return true;
+    };
 
     var syncNavLayout = function (forceMeasure) {
       var currentlyWide = siteHeader.classList.contains('is-wide');
@@ -157,8 +176,7 @@
       siteHeader.classList.add('is-measuring', 'is-wide');
       siteMenu.removeAttribute('popover');
 
-      // Measure natural inline row fit
-      var fitsInline = headerInner.scrollWidth <= headerInner.clientWidth && window.innerWidth >= 720;
+      var fitsInline = fitsWithoutTrackOverlap();
 
       if (fitsInline) {
         lastCollapsedWidth = 0;
@@ -178,6 +196,10 @@
       });
     };
 
+    forceSyncNavLayout = function () {
+      syncNavLayout(true);
+    };
+
     syncNavLayout(true);
 
     if ('ResizeObserver' in window) {
@@ -186,16 +208,9 @@
       });
       navObserver.observe(siteHeader);
     } else {
-      window.addEventListener(
-        'resize',
-        function () {
-          syncNavLayout(true);
-        },
-        { passive: true }
-      );
+      window.addEventListener('resize', forceSyncNavLayout, { passive: true });
     }
 
-    // Dismiss collapsed mobile popover when choosing a destination
     siteMenu.addEventListener('click', function (event) {
       var link = event.target.closest('a');
       if (!link) return;
@@ -233,11 +248,7 @@
   var supportsInvokerCommands =
     typeof HTMLButtonElement !== 'undefined' && 'commandForElement' in HTMLButtonElement.prototype;
 
-  function openSearchModal() {
-    if (!searchDialog) return;
-    if (!searchDialog.open && typeof searchDialog.showModal === 'function') {
-      searchDialog.showModal();
-    }
+  function focusAndSelectModalInput() {
     var input = document.getElementById('modal-search-input');
     if (input) {
       input.focus();
@@ -245,9 +256,21 @@
     }
   }
 
-  if (searchTrigger && !supportsInvokerCommands) {
+  function openSearchModal() {
+    if (!searchDialog) return;
+    if (!searchDialog.open && typeof searchDialog.showModal === 'function') {
+      searchDialog.showModal();
+    }
+    focusAndSelectModalInput();
+  }
+
+  if (searchTrigger) {
     searchTrigger.addEventListener('click', function () {
-      openSearchModal();
+      if (!supportsInvokerCommands) {
+        openSearchModal();
+      } else {
+        window.requestAnimationFrame(focusAndSelectModalInput);
+      }
     });
   }
 
@@ -255,5 +278,6 @@
     toggleTheme: toggleTheme,
     openSearchModal: openSearchModal,
     getRenderedPolarity: getRenderedPolarity,
+    syncNavLayout: forceSyncNavLayout,
   };
 })();

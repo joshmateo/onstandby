@@ -159,6 +159,7 @@
   inset-block-start: calc(var(--nav-h) + 0.35rem);
   inset-block-start: anchor(--menu-button bottom);
   inset-inline-start: var(--pad-x);
+  inset-inline-start: anchor(--menu-button start);
   inline-size: min(82dvw, 18rem);
   max-inline-size: calc(100dvw - 2rem);
   block-size: fit-content;
@@ -587,17 +588,23 @@
 }
 
 .query-input:focus {
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
   border-block-end-color: var(--rule-strong);
 }
 
 .inline-clear-btn {
   position: absolute;
-  inset-inline-end: 0.15rem;
+  inset-inline-end: 0.1rem;
   appearance: none;
   background: transparent;
   border: 0;
-  padding: 0.15rem 0.35rem;
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-family: var(--font-mono);
   font-size: 0.95rem;
   line-height: 1;
@@ -641,7 +648,12 @@
   appearance: none;
   background: transparent;
   border: 0;
-  padding: 0.2rem 0.1rem;
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
+  padding: 0.2rem 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-family: var(--font-mono);
   font-size: var(--type-meta);
   color: var(--ink-secondary);
@@ -721,7 +733,7 @@
   gap: var(--space-4);
 }
 
-/* Studio Image Plinth */
+/* Studio Image Plinth (unified tinted surface with CSS packshot blending) */
 .entry-media {
   position: relative;
   display: block;
@@ -730,9 +742,19 @@
   background-color: var(--plate-bg);
   border: 1px solid color-mix(in srgb, var(--rule-subtle) 65%, transparent);
   overflow: hidden;
+  isolation: isolate;
   text-decoration: none;
   color: inherit;
   transition: background-color 200ms ease, border-color 200ms ease;
+}
+
+.entry-media--packshot {
+  padding: clamp(0.875rem, 2.2vw, 1.375rem);
+}
+
+.entry-media--lifestyle,
+.entry-media--fallback {
+  padding: 0;
 }
 
 .catalog-entry:hover .entry-media,
@@ -745,14 +767,20 @@
   display: block;
   inline-size: 100%;
   block-size: 100%;
-  object-fit: contain;
   object-position: center;
-  padding: 0;
   transition: transform var(--dur-base) var(--ease);
 }
 
-.entry-img--external {
-  padding: 0.875rem;
+.entry-img--packshot {
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  filter: contrast(1.03) saturate(0.95);
+}
+
+.entry-img--lifestyle {
+  object-fit: cover;
+  mix-blend-mode: normal;
+  filter: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -761,28 +789,69 @@
   }
 }
 
+/* Typographic fallback card if a remote manufacturer image returns 403/404 or fails to load */
 .entry-media-fallback {
   inline-size: 100%;
   block-size: 100%;
-  padding: var(--space-4);
+  padding: var(--space-4) 1.125rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  font-family: var(--font-mono);
+  gap: 0.65rem;
   color: var(--plate-ink);
 }
 
-.fallback-id {
-  font-size: var(--type-meta);
-  letter-spacing: 0.06em;
+.fallback-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
 }
 
 .fallback-brand {
-  font-size: var(--type-body-sm);
+  font-size: 0.71875rem;
   font-weight: 600;
   color: var(--plate-ink);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fallback-category {
+  font-size: var(--type-eyebrow);
+  color: var(--plate-ink-muted);
+  letter-spacing: 0.04em;
+  flex: none;
+}
+
+.fallback-title {
+  font-family: var(--font-sans);
+  font-size: var(--type-body);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--plate-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fallback-spec {
+  padding-block-start: var(--space-2);
+  border-block-start: 1px dotted color-mix(in srgb, var(--plate-ink-muted) 40%, transparent);
+  font-family: var(--font-mono);
+  font-size: var(--type-eyebrow);
+  line-height: 1.4;
+  color: var(--plate-ink-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* Editorial Dossier & Attribution */
@@ -1085,6 +1154,12 @@
   padding: var(--space-3) var(--space-4);
   border-block-end: 1.5px solid var(--rule-strong);
   flex-shrink: 0;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+}
+
+.search-dialog-head:has(.search-dialog-input:focus-visible) {
+  border-block-end-color: var(--accent);
+  box-shadow: inset 0 -1px 0 var(--accent);
 }
 
 .search-dialog-icon-wrap {
@@ -1122,14 +1197,20 @@
 }
 
 .search-dialog-input:focus {
-  outline: none;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
 }
 
 .search-clear-btn {
   appearance: none;
   background: transparent;
   border: 0;
-  padding: 0.25rem 0.45rem;
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
+  padding: 0.2rem 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-family: var(--font-mono);
   font-size: var(--type-eyebrow);
   letter-spacing: 0.06em;
@@ -1152,7 +1233,12 @@
   background: transparent;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-none);
-  padding: 0.2rem 0.5rem;
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
+  padding: 0.2rem 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-family: var(--font-mono);
   font-size: var(--type-micro);
   letter-spacing: 0.08em;
@@ -1212,7 +1298,12 @@
   background: transparent;
   border: 1px solid var(--line);
   border-radius: var(--radius-none);
-  padding: 0.2rem 0.55rem;
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
+  padding: 0.2rem 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-family: var(--font-mono);
   font-size: var(--type-eyebrow);
   color: var(--ink-secondary);
@@ -1287,12 +1378,26 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  isolation: isolate;
+}
+
+.search-result-thumb--packshot {
+  padding: 0.25rem;
 }
 
 .search-result-thumb img {
   inline-size: 100%;
   block-size: 100%;
+}
+
+.search-result-thumb--packshot img {
   object-fit: contain;
+  mix-blend-mode: multiply;
+  filter: contrast(1.03) saturate(0.95);
+}
+
+.search-result-thumb--lifestyle img {
+  object-fit: cover;
 }
 
 .search-result-thumb-fallback {

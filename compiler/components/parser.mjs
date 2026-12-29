@@ -54,7 +54,7 @@ function findNextTag(html, fromIndex) {
 }
 
 function renderTemplate(html, registry) {
-  let current = html;
+  let current = String(html).replace(/<!--[\s\S]*?-->/g, '');
   while (true) {
     const stack = [];
     let pos = 0;

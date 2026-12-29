@@ -4,7 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { spawn } from 'node:child_process';
-import { ROOT, SRC, DATA_DIR, DIST } from './compiler/utils.mjs';
+import { ROOT, SRC, PUBLIC, DATA_DIR, DIST } from './compiler/utils.mjs';
 
 const PORT = Number(process.env.PORT || process.env.DEV_PORT || 8000);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -67,28 +67,54 @@ await runDevBuild('initial');
 
 const server = http.createServer((req, res) => {
   const urlObj = new URL(req.url || '/', `http://${HOST}:${PORT}`);
-  let relPath = decodeURIComponent(urlObj.pathname);
+  let relPath;
+  try {
+    relPath = decodeURIComponent(urlObj.pathname);
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Bad Request');
+    return;
+  }
+
+  if (relPath.includes('\0')) {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Bad Request');
+    return;
+  }
+
   if (relPath.endsWith('/')) relPath += 'index.html';
 
-  const safePath = path.normalize(path.join(DIST, relPath));
-  if (!safePath.startsWith(DIST)) {
+  let safePath = path.resolve(DIST, `.${relPath}`);
+  if (safePath !== DIST && !safePath.startsWith(DIST + path.sep)) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Forbidden');
     return;
   }
 
-  fs.readFile(safePath, (err, buf) => {
-    if (err) {
-      res.writeHead(err.code === 'ENOENT' ? 404 : 500, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end(err.code === 'ENOENT' ? 'Not Found' : 'Internal Server Error');
+  fs.stat(safePath, (statErr, stats) => {
+    if (statErr) {
+      res.writeHead(statErr.code === 'ENOENT' ? 404 : 500, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end(statErr.code === 'ENOENT' ? 'Not Found' : 'Internal Server Error');
       return;
     }
-    const ext = path.extname(safePath).toLowerCase();
-    res.writeHead(200, {
-      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': 'no-cache',
+
+    if (stats.isDirectory()) {
+      safePath = path.join(safePath, 'index.html');
+    }
+
+    fs.readFile(safePath, (err, buf) => {
+      if (err) {
+        res.writeHead(err.code === 'ENOENT' ? 404 : 500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end(err.code === 'ENOENT' ? 'Not Found' : 'Internal Server Error');
+        return;
+      }
+      const ext = path.extname(safePath).toLowerCase();
+      res.writeHead(200, {
+        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+        'Cache-Control': 'no-cache',
+      });
+      res.end(buf);
     });
-    res.end(buf);
   });
 });
 
@@ -97,17 +123,25 @@ server.listen(PORT, HOST, () => {
 });
 
 let debounceTimer = null;
+function scheduleWatchBuild(label) {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => {
+    runDevBuild(label);
+  }, 60);
+}
+
 function watchTree(dir, label) {
   if (!fs.existsSync(dir)) return;
   fs.watch(dir, { recursive: true }, (_event, filename) => {
     if (!filename || filename.endsWith('.DS_Store')) return;
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => {
-      runDevBuild(`${label}/${filename}`);
-    }, 60);
+    scheduleWatchBuild(`${label}/${filename}`);
   });
 }
 
 watchTree(SRC, 'src');
 watchTree(COMPILER_DIR, 'compiler');
 watchTree(DATA_DIR, 'data');
+watchTree(PUBLIC, 'public');
+if (fs.existsSync(BUILD_SCRIPT)) {
+  fs.watch(BUILD_SCRIPT, () => scheduleWatchBuild('build.mjs'));
+}

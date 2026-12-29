@@ -32,10 +32,10 @@
   color: var(--ink-muted);
 }
 
-/* Highlighted query substring matches inside catalog entries and search dialog */
+/* Highlighted query substring matches inside catalog entries and search dialog (>= 10.5:1 contrast) */
 mark.search-hit {
   background-color: var(--highlight-bg);
-  color: inherit;
+  color: var(--ink);
   padding-inline: 0.1em;
   border-block-end: 1px solid var(--accent);
 }
@@ -80,5 +80,11 @@ mark.search-hit {
   .entry-media,
   .search-dialog {
     border-color: ButtonText;
+  }
+
+  .entry-img--packshot,
+  .search-result-thumb--packshot img {
+    mix-blend-mode: normal;
+    filter: none;
   }
 }

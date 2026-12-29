@@ -132,17 +132,14 @@ export function validateStagedCatalog(distDir = DIST) {
   if (!payload || !Array.isArray(payload.items)) {
     throw new Error('Malformed dist/data/onstandby.json payload');
   }
-  const missingPlates = [];
+  const disallowedLocalImages = [];
   for (const item of payload.items) {
-    if (typeof item.image_url === 'string' && item.image_url.startsWith('./')) {
-      const plateDisk = path.join(distDir, item.image_url.slice(2));
-      if (!fs.existsSync(plateDisk)) {
-        missingPlates.push(`${item.id}: ${item.image_url}`);
-      }
+    if (item.image_url !== null && typeof item.image_url === 'string' && !/^https:\/\//i.test(item.image_url)) {
+      disallowedLocalImages.push(`${item.id}: ${item.image_url} (must be remote https:// URL or null)`);
     }
   }
-  if (missingPlates.length > 0) {
-    throw new Error(`Missing staged studio plates in dist/:\n- ${missingPlates.join('\n- ')}`);
+  if (disallowedLocalImages.length > 0) {
+    throw new Error(`Disallowed non-HTTPS image_url entries in dist/data/onstandby.json:\n- ${disallowedLocalImages.join('\n- ')}`);
   }
   return payload.items.length;
 }

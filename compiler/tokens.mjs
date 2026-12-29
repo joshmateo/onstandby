@@ -133,7 +133,8 @@ function minifyCss(raw) {
 
   const compacted = masked
     .replace(/\s+/g, ' ')
-    .replace(/\s*([{};,:])\s*/g, '$1')
+    .replace(/\s*([{};,])\s*/g, '$1')
+    .replace(/:\s+/g, ':')
     .replace(/;}/g, '}')
     .trim();
 

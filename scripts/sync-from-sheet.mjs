@@ -43,6 +43,7 @@ export const SHEET_COLUMNS = Object.freeze([
 ]);
 
 // Deterministic output keys for every item in data/onstandby.json
+// Optional `is_packshot` (boolean, defaults to true when omitted) appears immediately after `image_url` when set.
 export const ITEM_KEYS = Object.freeze([
   'id',
   'title',
@@ -53,6 +54,22 @@ export const ITEM_KEYS = Object.freeze([
   'specs',
   'url',
   'image_url',
+  'source_domain',
+  'added_date',
+  'notes',
+]);
+
+export const ITEM_KEYS_WITH_PACKSHOT = Object.freeze([
+  'id',
+  'title',
+  'brand',
+  'category',
+  'status',
+  'price_usd',
+  'specs',
+  'url',
+  'image_url',
+  'is_packshot',
   'source_domain',
   'added_date',
   'notes',
@@ -114,11 +131,11 @@ const PACKSHOT_BOOST_RE =
 
 function parseArgs(argv) {
   const options = {
-    sheetId: process.env.ONSTANDBY_SHEET_ID || process.env.STUDIO_STOCK_SHEET_ID || DEFAULT_SPREADSHEET_ID,
+    sheetId: process.env.ONSTANDBY_SHEET_ID || DEFAULT_SPREADSHEET_ID,
     sheetName: process.env.ONSTANDBY_SHEET_NAME || DEFAULT_SHEET_NAME,
-    sheet: process.env.ONSTANDBY_SHEET_TAB || process.env.STUDIO_STOCK_SHEET_TAB || DEFAULT_SHEET_TAB,
+    sheet: process.env.ONSTANDBY_SHEET_TAB || DEFAULT_SHEET_TAB,
     input: null,
-    csvUrl: process.env.ONSTANDBY_CSV_URL || process.env.STUDIO_STOCK_CSV_URL || null,
+    csvUrl: process.env.ONSTANDBY_CSV_URL || null,
     apiKey: process.env.GOOGLE_SHEETS_API_KEY || null,
     output: DEFAULT_OUTPUT_PATH,
     syncedAt: null,
@@ -299,20 +316,24 @@ export function extractRawObjects(rawContent, formatHint = '') {
   return matrixToObjects(parseCsv(rawContent));
 }
 
+const OPTIONAL_SHEET_COLUMNS = Object.freeze(['brand', 'image_url', 'is_packshot']);
+const ALL_KNOWN_SHEET_COLUMNS = Object.freeze([...SHEET_COLUMNS, ...OPTIONAL_SHEET_COLUMNS]);
+
 function matrixToObjects(matrix) {
   if (!Array.isArray(matrix) || matrix.length === 0) {
     return [];
   }
 
-  const headerRow = matrix[0]
-    .slice(0, SHEET_COLUMNS.length)
-    .map((cell) => String(cell ?? '').trim().toLowerCase());
-  const hasHeader = headerRow[0] === 'id' && headerRow.includes('title');
+  const fullHeaderRow = matrix[0].map((cell) => String(cell ?? '').trim().toLowerCase());
+  const catalogHeaderRow = fullHeaderRow.slice(0, SHEET_COLUMNS.length);
+  const hasHeader = catalogHeaderRow[0] === 'id' && catalogHeaderRow.includes('title');
   const columnMap = new Map();
 
   if (hasHeader) {
-    headerRow.forEach((colName, idx) => {
-      if (SHEET_COLUMNS.includes(colName) && !columnMap.has(colName)) {
+    fullHeaderRow.forEach((colName, idx) => {
+      // Never map columns J:L (indices 9..11) from full-tab Sheet exports to protect K1:L10 scorecard.
+      if (idx >= SHEET_COLUMNS.length && idx <= 11) return;
+      if (ALL_KNOWN_SHEET_COLUMNS.includes(colName) && !columnMap.has(colName)) {
         columnMap.set(colName, idx);
       }
     });
@@ -337,9 +358,13 @@ function matrixToObjects(matrix) {
     if (allBlank) continue;
 
     const rawObj = {};
-    for (const key of SHEET_COLUMNS) {
+    for (const key of ALL_KNOWN_SHEET_COLUMNS) {
       const idx = columnMap.get(key);
-      rawObj[key] = idx !== undefined && idx < cells.length ? cells[idx] : '';
+      if (idx !== undefined) {
+        rawObj[key] = idx < cells.length ? cells[idx] : '';
+      } else if (SHEET_COLUMNS.includes(key)) {
+        rawObj[key] = '';
+      }
     }
 
     if (String(rawObj.id ?? '').trim() === '' && String(rawObj.title ?? '').trim() === '') {
@@ -416,8 +441,6 @@ function normalizeAddedDate(rawDate, id) {
   throw new Error(`added_date for ${id} must be ISO YYYY-MM-DD, received "${text}"`);
 }
 
-const LOCAL_PLATE_PATTERN = /^\.\/assets\/items\/ss-\d{3,}\.webp$/;
-
 function normalizeUrl(rawUrl, id, fieldName = 'url') {
   if (rawUrl === null || rawUrl === undefined) return null;
   const text = String(rawUrl).trim();
@@ -437,22 +460,48 @@ function normalizeUrl(rawUrl, id, fieldName = 'url') {
   return text;
 }
 
-function normalizeImageUrl(rawUrl, id, { verifyExists = false } = {}) {
+function normalizeImageUrl(rawUrl, id) {
   if (rawUrl === null || rawUrl === undefined) return null;
   const text = String(rawUrl).trim();
   if (!text) return null;
 
-  if (LOCAL_PLATE_PATTERN.test(text)) {
-    if (verifyExists) {
-      const absPlatePath = resolve(REPO_ROOT, text);
-      if (!existsSync(absPlatePath)) {
-        throw new Error(`Local studio plate missing on disk for ${id}: "${text}"`);
-      }
-    }
-    return text;
+  // Self-hosted / relative image paths and insecure http:// URLs are prohibited.
+  const validated = normalizeUrl(text, id, 'image_url');
+  if (!validated.toLowerCase().startsWith('https://')) {
+    throw new Error(`image_url for ${id} must use https://, received "${validated}"`);
   }
+  return validated;
+}
 
-  return normalizeUrl(text, id, 'image_url');
+function normalizeOptionalPackshot(rawValue, id) {
+  if (rawValue === undefined || rawValue === null) return undefined;
+  if (typeof rawValue === 'boolean') return rawValue;
+  const text = String(rawValue).trim().toLowerCase();
+  if (!text) return undefined;
+  if (text === 'true' || text === '1' || text === 'yes') return true;
+  if (text === 'false' || text === '0' || text === 'no') return false;
+  throw new Error(`Invalid is_packshot value for ${id}: "${rawValue}" (expected boolean)`);
+}
+
+function buildCanonicalItem(fields) {
+  const item = {
+    id: fields.id,
+    title: fields.title,
+    brand: fields.brand,
+    category: fields.category,
+    status: fields.status,
+    price_usd: fields.price_usd,
+    specs: fields.specs,
+    url: fields.url,
+    image_url: fields.image_url,
+  };
+  if (typeof fields.is_packshot === 'boolean') {
+    item.is_packshot = fields.is_packshot;
+  }
+  item.source_domain = fields.source_domain;
+  item.added_date = fields.added_date;
+  item.notes = fields.notes;
+  return item;
 }
 
 export function extractSourceDomain(url) {
@@ -967,6 +1016,7 @@ export function normalizeItems(rawObjects) {
     const specs = String(raw.specs ?? '').trim();
     const url = normalizeUrl(raw.url, id, 'url');
     const image_url = normalizeImageUrl(raw.image_url, id);
+    const is_packshot = normalizeOptionalPackshot(raw.is_packshot, id);
     const source_domain = extractSourceDomain(url);
     const brand = inferBrand({
       title,
@@ -980,7 +1030,7 @@ export function normalizeItems(rawObjects) {
       console.warn(`[sync-from-sheet] Duplicate id "${id}" detected; keeping latest occurrence.`);
     }
 
-    const normalized = {
+    const normalized = buildCanonicalItem({
       id,
       title,
       brand,
@@ -990,10 +1040,11 @@ export function normalizeItems(rawObjects) {
       specs,
       url,
       image_url,
+      is_packshot,
       source_domain,
       added_date,
       notes,
-    };
+    });
 
     byId.set(id, normalized);
   }
@@ -1001,20 +1052,9 @@ export function normalizeItems(rawObjects) {
   return [...byId.values()].sort((a, b) => compareIds(a.id, b.id));
 }
 
-function loadPlatesManifest() {
-  const manifestPath = resolve(REPO_ROOT, 'assets/items/manifest.json');
-  if (!existsSync(manifestPath)) return {};
-  try {
-    return JSON.parse(readFileSync(manifestPath, 'utf8')) || {};
-  } catch {
-    return {};
-  }
-}
-
 async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, fetchImages }) {
   const CONCURRENCY = 4;
   const results = new Array(items.length);
-  const platesManifest = loadPlatesManifest();
   let cursor = 0;
 
   async function worker() {
@@ -1029,30 +1069,12 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       }
 
       const cached = existingById.get(item.id);
-      const localPlateRel = `./assets/items/${item.id}.webp`;
-      const localPlateAbs = resolve(REPO_ROOT, localPlateRel);
-      const manifestEntry = platesManifest[item.id];
-      const hasMatchingLocalPlate =
-        existsSync(localPlateAbs) &&
-        (!manifestEntry?.product_url || manifestEntry.product_url === item.url);
-
-      if (!refreshImages && !item.image_url && hasMatchingLocalPlate) {
-        results[idx] = {
-          id: item.id,
-          title: item.title,
-          brand: item.brand || cached?.brand,
-          category: item.category,
-          status: item.status,
-          price_usd: item.price_usd,
-          specs: item.specs,
-          url: item.url,
-          image_url: localPlateRel,
-          source_domain: item.source_domain,
-          added_date: item.added_date,
-          notes: item.notes,
-        };
-        continue;
-      }
+      const cachedPackshot =
+        cached && cached.url === item.url && typeof cached.is_packshot === 'boolean'
+          ? cached.is_packshot
+          : undefined;
+      const resolvedPackshot =
+        typeof item.is_packshot === 'boolean' ? item.is_packshot : cachedPackshot;
 
       if (
         !refreshImages &&
@@ -1060,10 +1082,9 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
         cached &&
         cached.url === item.url &&
         typeof cached.image_url === 'string' &&
-        (cached.image_url.startsWith('https://') ||
-          (LOCAL_PLATE_PATTERN.test(cached.image_url) && existsSync(resolve(REPO_ROOT, cached.image_url))))
+        /^https:\/\//i.test(cached.image_url)
       ) {
-        results[idx] = {
+        results[idx] = buildCanonicalItem({
           id: item.id,
           title: item.title,
           brand: item.brand || cached.brand,
@@ -1073,15 +1094,19 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
           specs: item.specs,
           url: item.url,
           image_url: cached.image_url,
+          is_packshot: resolvedPackshot,
           source_domain: item.source_domain,
           added_date: item.added_date,
           notes: item.notes,
-        };
+        });
         continue;
       }
 
       if (!fetchImages || item.image_url) {
-        results[idx] = item;
+        results[idx] = buildCanonicalItem({
+          ...item,
+          is_packshot: resolvedPackshot,
+        });
         continue;
       }
 
@@ -1093,7 +1118,7 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
         vendorHint,
       });
 
-      results[idx] = {
+      results[idx] = buildCanonicalItem({
         id: item.id,
         title: item.title,
         brand,
@@ -1103,10 +1128,11 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
         specs: item.specs,
         url: item.url,
         image_url,
+        is_packshot: resolvedPackshot,
         source_domain: item.source_domain,
         added_date: item.added_date,
         notes: item.notes,
-      };
+      });
     }
   }
 
@@ -1143,9 +1169,11 @@ export function validateCatalogDocument(doc) {
   const seenIds = new Set();
   for (const item of doc.items) {
     const keys = Object.keys(item);
-    if (JSON.stringify(keys) !== JSON.stringify(ITEM_KEYS)) {
+    const hasPackshotKey = Object.prototype.hasOwnProperty.call(item, 'is_packshot');
+    const expectedKeys = hasPackshotKey ? ITEM_KEYS_WITH_PACKSHOT : ITEM_KEYS;
+    if (JSON.stringify(keys) !== JSON.stringify(expectedKeys)) {
       throw new Error(
-        `Item ${item?.id ?? '<unknown>'} keys must match [${ITEM_KEYS.join(', ')}] in order; got [${keys.join(', ')}]`
+        `Item ${item?.id ?? '<unknown>'} keys must match [${expectedKeys.join(', ')}] in order; got [${keys.join(', ')}]`
       );
     }
     if (seenIds.has(item.id)) {
@@ -1181,7 +1209,10 @@ export function validateCatalogDocument(doc) {
       normalizeUrl(item.url, item.id, 'url');
     }
     if (item.image_url !== null) {
-      normalizeImageUrl(item.image_url, item.id, { verifyExists: true });
+      normalizeImageUrl(item.image_url, item.id);
+    }
+    if (hasPackshotKey && typeof item.is_packshot !== 'boolean') {
+      throw new Error(`Invalid is_packshot for ${item.id}: expected boolean`);
     }
     if (item.source_domain !== null && (typeof item.source_domain !== 'string' || !item.source_domain.trim())) {
       throw new Error(`Invalid source_domain for ${item.id}`);

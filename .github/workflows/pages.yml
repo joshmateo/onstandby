@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -12,8 +15,8 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
-  cancel-in-progress: false
+  group: "pages-${{ github.event_name == 'pull_request' && github.ref || 'main' }}"
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -27,9 +30,10 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Validate sync script and catalog JSON schema
+      - name: Validate sync and image-check scripts & catalog JSON schema
         run: |
           node --check scripts/sync-from-sheet.mjs
+          node --check scripts/check-images.mjs
           node scripts/sync-from-sheet.mjs --verify
 
       - name: Build design system & verify compiler gates and catalog sync
@@ -39,14 +43,17 @@ jobs:
           node --test tests/compiler.test.mjs
 
       - name: Configure Pages
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v5
 
       - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     environment:
       name: github-pages

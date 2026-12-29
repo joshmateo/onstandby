@@ -2,8 +2,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
-import { SRC, PUBLIC, DATA_DIR, ASSETS_DIR, DIST, read, write, copyDirRecursive } from './compiler/utils.mjs';
+import { SRC, PUBLIC, DATA_DIR, DIST, read, write, copyDirRecursive } from './compiler/utils.mjs';
 import { buildCss } from './compiler/tokens.mjs';
 import { renderTemplate, createRegistry } from './compiler/components.mjs';
 import { checkByteBudgets, validateOutput, validateStagedCatalog } from './compiler/gates.mjs';
@@ -32,12 +33,15 @@ export function runBuild() {
   const cssBundle = buildCss(tokens);
   write('styles/main.css', cssBundle.compiled);
 
-  // 2. Stage JS runtime bundles with content hashes
+  // 2. Syntax-check and stage JS runtime bundles with content hashes
   const scriptNames = ['core', 'catalog'];
   const jsBundles = {};
   for (const name of scriptNames) {
     const srcRel = `src/scripts/${name}.js`;
     const content = read(srcRel);
+    // Gate: parse script syntax via V8 vm.Script before staging
+    // eslint-disable-next-line no-new
+    new vm.Script(content, { filename: srcRel });
     const hash = crypto.createHash('sha256').update(content).digest('hex').slice(0, 8);
     const bytes = Buffer.byteLength(content, 'utf8');
     write(`scripts/${name}.js`, content);
@@ -47,10 +51,9 @@ export function runBuild() {
   // 3. Enforce CSS & JS byte budgets
   const budget = checkByteBudgets(cssBundle.bytes, jsBundles);
 
-  // 4. Stage upstream catalog data, RGBA WebP studio plates, and optional public/ static files
+  // 4. Stage upstream catalog JSON and optional public/ static files (zero self-hosted 3P images)
   copyDirRecursive(PUBLIC, DIST);
   copyDirRecursive(DATA_DIR, path.join(DIST, 'data'));
-  copyDirRecursive(path.join(ASSETS_DIR, 'items'), path.join(DIST, 'assets', 'items'));
   write('.nojekyll', '');
 
   // 5. Compile <ui-*> page templates and run HTML / a11y / asset quality gates
@@ -70,7 +73,7 @@ export function runBuild() {
     });
   }
 
-  // 6. Verify staged data/onstandby.json & studio plates inside dist/
+  // 6. Verify staged data/onstandby.json schema & remote HTTPS image policy
   const itemCount = validateStagedCatalog(DIST);
 
   return {

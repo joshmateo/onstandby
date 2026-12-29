@@ -77,8 +77,20 @@
     modalStatus: document.getElementById('modal-search-status'),
     siteMenu: document.getElementById('site-menu'),
     colophon: document.getElementById('colophon'),
-    catalogSection: document.getElementById('catalog'),
   };
+
+  function safeHttpUrl(raw, httpsOnly = false) {
+    if (typeof raw !== 'string' || !raw.trim()) return null;
+    try {
+      const parsed = new URL(raw.trim());
+      if (httpsOnly) {
+        return parsed.protocol === 'https:' ? parsed.href : null;
+      }
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null;
+    } catch (_e) {
+      return null;
+    }
+  }
 
   function formatUsd(amount) {
     return usdFormatter.format(amount);
@@ -129,12 +141,13 @@
   // Safe DOM text highlighter (zero innerHTML usage)
   function appendHighlightedText(target, text, tokens) {
     const str = String(text || '');
-    if (!str || !tokens || tokens.length === 0) {
-      target.textContent = str;
+    const cleanTokens = Array.isArray(tokens) ? tokens.filter(Boolean) : [];
+    if (!str || cleanTokens.length === 0) {
+      target.append(document.createTextNode(str));
       return;
     }
 
-    const escaped = tokens
+    const escaped = cleanTokens
       .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
       .sort((a, b) => b.length - a.length);
     const re = new RegExp(`(${escaped.join('|')})`, 'gi');
@@ -182,6 +195,13 @@
   }
 
   function hydrateStateFromUrl() {
+    state.category = 'all';
+    state.status = 'all';
+    state.query = '';
+    state.sortField = 'id';
+    state.sortDir = 'asc';
+    state.viewMode = 'list';
+
     const params = new URLSearchParams(window.location.search);
     const cat = params.get('category');
     const st = params.get('status');
@@ -215,6 +235,7 @@
   }
 
   function validateHydratedFilters(items) {
+    if (!items || items.length === 0) return;
     const validCategories = new Set(['all', ...items.map((i) => i.category)]);
     const validStatuses = new Set(['all', ...items.map((i) => i.status)]);
     if (!validCategories.has(state.category)) state.category = 'all';
@@ -308,28 +329,55 @@
     }
   }
 
-  function createMediaFallback(item) {
+  function createMediaFallback(item, isLinked) {
     const box = document.createElement('div');
     box.className = 'entry-media-fallback';
-    const top = document.createElement('span');
-    top.className = 'fallback-id';
-    top.textContent = item.id;
-    const bottom = document.createElement('span');
-    bottom.className = 'fallback-brand';
-    bottom.textContent = item.brand || item.category;
-    box.append(top, bottom);
+    if (isLinked) {
+      box.setAttribute('aria-hidden', 'true');
+    }
+
+    const head = document.createElement('div');
+    head.className = 'fallback-head';
+
+    const brand = document.createElement('span');
+    brand.className = 'fallback-brand';
+    brand.textContent = item.brand || 'Unattributed';
+
+    const category = document.createElement('span');
+    category.className = 'fallback-category';
+    category.textContent = item.category;
+
+    head.append(brand, category);
+
+    const title = document.createElement('span');
+    title.className = 'fallback-title';
+    title.textContent = item.title;
+
+    const spec = document.createElement('span');
+    spec.className = 'fallback-spec';
+    spec.textContent = item.specs || item.id;
+
+    box.append(head, title, spec);
     return box;
   }
 
-  function buildCatalogEntry(item, index, tokens) {
+  function buildCatalogEntry(item, _index, tokens) {
     const li = document.createElement('li');
     li.className = 'catalog-entry';
     li.id = `item-${item.id}`;
 
-    const mediaWrapper = item.url ? document.createElement('a') : document.createElement('div');
-    mediaWrapper.className = 'entry-media';
-    if (item.url) {
-      mediaWrapper.href = item.url;
+    const itemUrl = safeHttpUrl(item.url);
+    const imageUrl = safeHttpUrl(item.image_url, true);
+    const isPackshot = item.is_packshot !== false;
+    const isLinked = Boolean(itemUrl);
+
+    const mediaWrapper = isLinked ? document.createElement('a') : document.createElement('div');
+    mediaWrapper.className = isPackshot
+      ? 'entry-media entry-media--packshot'
+      : 'entry-media entry-media--lifestyle';
+
+    if (isLinked) {
+      mediaWrapper.href = itemUrl;
       mediaWrapper.target = '_blank';
       mediaWrapper.rel = 'noopener noreferrer';
       mediaWrapper.setAttribute(
@@ -338,36 +386,28 @@
       );
     }
 
-    if (item.image_url) {
-      const isLocalPlate = item.image_url.startsWith('./');
+    const showFallback = () => {
+      mediaWrapper.classList.remove('entry-media--packshot', 'entry-media--lifestyle');
+      mediaWrapper.classList.add('entry-media--fallback');
+      mediaWrapper.replaceChildren(createMediaFallback(item, isLinked));
+    };
+
+    if (imageUrl) {
       const img = document.createElement('img');
-      img.className = isLocalPlate ? 'entry-img' : 'entry-img entry-img--external';
-      img.src = item.image_url;
-      img.alt = `${item.title} isolated studio cutout courtesy of ${item.brand || item.source_domain}`;
+      img.className = isPackshot
+        ? 'entry-img entry-img--packshot'
+        : 'entry-img entry-img--lifestyle';
+      img.alt = `${item.title} product photograph courtesy of ${item.brand || item.source_domain}`;
       img.width = 960;
       img.height = 768;
+      img.referrerPolicy = 'no-referrer';
+      img.loading = 'lazy';
       img.decoding = 'async';
-      if (!isLocalPlate) {
-        img.referrerPolicy = 'no-referrer';
-      }
-
-      if (index < 2) {
-        img.fetchPriority = 'high';
-      } else if (index >= 24) {
-        img.loading = 'lazy';
-      }
-
-      img.addEventListener(
-        'error',
-        () => {
-          mediaWrapper.replaceChildren(createMediaFallback(item));
-        },
-        { once: true }
-      );
-
+      img.onerror = showFallback;
+      img.src = imageUrl;
       mediaWrapper.append(img);
     } else {
-      mediaWrapper.append(createMediaFallback(item));
+      showFallback();
     }
 
     const body = document.createElement('div');
@@ -396,16 +436,16 @@
 
     const catSpan = document.createElement('span');
     catSpan.className = 'entry-category';
-    catSpan.textContent = item.category;
+    appendHighlightedText(catSpan, item.category, tokens);
 
     kicker.append(idSpan, sep1, brandSpan, sep2, catSpan);
 
     const h3 = document.createElement('h3');
     h3.className = 'entry-title';
-    if (item.url) {
+    if (isLinked) {
       const titleLink = document.createElement('a');
       titleLink.className = 'entry-title-link';
-      titleLink.href = item.url;
+      titleLink.href = itemUrl;
       titleLink.target = '_blank';
       titleLink.rel = 'noopener noreferrer';
       appendHighlightedText(titleLink, item.title, tokens);
@@ -426,21 +466,23 @@
     if (item.notes) {
       const notesP = document.createElement('p');
       notesP.className = 'entry-notes';
-      appendHighlightedText(notesP, `Note — ${item.notes}`, tokens);
+      notesP.append(document.createTextNode('Note — '));
+      appendHighlightedText(notesP, item.notes, tokens);
       body.append(notesP);
     }
 
-    if (item.url && item.source_domain) {
+    if (isLinked && item.source_domain) {
       const prov = document.createElement('p');
       prov.className = 'entry-provenance';
       const provText = document.createElement('span');
       provText.textContent = `Figures & imagery © ${item.brand} · Source:`;
       const provLink = document.createElement('a');
       provLink.className = 'provenance-link';
-      provLink.href = item.url;
+      provLink.href = itemUrl;
       provLink.target = '_blank';
       provLink.rel = 'noopener noreferrer';
-      provLink.textContent = `${item.source_domain} ↗`;
+      appendHighlightedText(provLink, item.source_domain, tokens);
+      provLink.append(document.createTextNode(' ↗'));
       prov.append(provText, provLink);
       body.append(prov);
     }
@@ -492,10 +534,10 @@
 
     aside.append(priceBlock, statusSpan, dateEl);
 
-    if (item.url) {
+    if (isLinked) {
       const cta = document.createElement('a');
       cta.className = 'source-cta';
-      cta.href = item.url;
+      cta.href = itemUrl;
       cta.target = '_blank';
       cta.rel = 'noopener noreferrer';
       cta.textContent = `View at ${item.brand || item.source_domain} ↗`;
@@ -507,41 +549,48 @@
   }
 
   function buildModalResultItem(item, index, tokens) {
+    const isActive = index === state.modalActiveIndex;
     const li = document.createElement('li');
     li.className = 'search-result-item';
-    li.dataset.active = String(index === state.modalActiveIndex);
+    li.id = `modal-hit-${item.id}`;
+    li.setAttribute('role', 'option');
+    li.setAttribute('aria-selected', String(isActive));
+    li.dataset.active = String(isActive);
 
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'search-result-btn';
+    btn.tabIndex = -1;
     btn.dataset.itemId = item.id;
 
+    const isPackshot = item.is_packshot !== false;
+    const imageUrl = safeHttpUrl(item.image_url, true);
     const thumb = document.createElement('div');
-    thumb.className = 'search-result-thumb';
-    if (item.image_url) {
-      const img = document.createElement('img');
-      img.src = item.image_url;
-      img.alt = '';
-      img.width = 96;
-      img.height = 77;
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.addEventListener(
-        'error',
-        () => {
-          const fb = document.createElement('span');
-          fb.className = 'search-result-thumb-fallback';
-          fb.textContent = item.id;
-          thumb.replaceChildren(fb);
-        },
-        { once: true }
-      );
-      thumb.append(img);
-    } else {
+    thumb.className = isPackshot
+      ? 'search-result-thumb search-result-thumb--packshot'
+      : 'search-result-thumb search-result-thumb--lifestyle';
+
+    const showThumbFallback = () => {
+      thumb.classList.remove('search-result-thumb--packshot', 'search-result-thumb--lifestyle');
       const fb = document.createElement('span');
       fb.className = 'search-result-thumb-fallback';
       fb.textContent = item.id;
-      thumb.append(fb);
+      thumb.replaceChildren(fb);
+    };
+
+    if (imageUrl) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.width = 96;
+      img.height = 77;
+      img.referrerPolicy = 'no-referrer';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.onerror = showThumbFallback;
+      img.src = imageUrl;
+      thumb.append(img);
+    } else {
+      showThumbFallback();
     }
 
     const main = document.createElement('div');
@@ -626,8 +675,13 @@
     if (els.modalClearBtn) els.modalClearBtn.hidden = !hasQuery;
 
     if (els.searchTrigger && els.searchTriggerLabel) {
+      const nextLabel = hasQuery ? `“${state.query.trim()}”` : 'Search';
+      const labelChanged = els.searchTriggerLabel.textContent !== nextLabel;
       els.searchTrigger.dataset.hasQuery = String(hasQuery);
-      els.searchTriggerLabel.textContent = hasQuery ? `“${state.query.trim()}”` : 'Search';
+      els.searchTriggerLabel.textContent = nextLabel;
+      if (labelChanged && window.__OS && typeof window.__OS.syncNavLayout === 'function') {
+        window.__OS.syncNavLayout();
+      }
     }
 
     if (els.modalFacetStrip) {
@@ -640,6 +694,16 @@
     }
 
     syncNavCurrentState();
+  }
+
+  function syncModalActiveDescendant(filtered) {
+    if (!els.modalInput) return;
+    const activeItem = filtered[state.modalActiveIndex];
+    if (activeItem) {
+      els.modalInput.setAttribute('aria-activedescendant', `modal-hit-${activeItem.id}`);
+    } else {
+      els.modalInput.removeAttribute('aria-activedescendant');
+    }
   }
 
   function renderModalResults(filtered, tokens) {
@@ -655,6 +719,10 @@
     const hasResults = filtered.length > 0;
     els.modalResults.hidden = !hasResults;
     if (els.modalEmpty) els.modalEmpty.hidden = hasResults;
+    if (els.modalInput) {
+      els.modalInput.setAttribute('aria-expanded', String(hasResults));
+    }
+    syncModalActiveDescendant(filtered);
 
     const sum = filtered.reduce(
       (acc, item) => (typeof item.price_usd === 'number' ? acc + item.price_usd : acc),
@@ -667,9 +735,11 @@
     }
   }
 
-  function updateAllViews() {
+  function updateAllViews(skipUrlSync = false) {
     syncControlStates();
-    syncUrlFromState();
+    if (!skipUrlSync) {
+      syncUrlFromState();
+    }
 
     const tokens = tokenizeQuery(state.query);
     const filtered = getFilteredItems();
@@ -754,7 +824,9 @@
   function spotlightCatalogItem(itemId) {
     const row = document.getElementById(`item-${itemId}`);
     if (!row) return;
-    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const prefersReduced =
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    row.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'center' });
     row.classList.add('is-spotlighted');
     const focusTarget = row.querySelector('.entry-title-link, .entry-media');
     if (focusTarget) {
@@ -779,10 +851,12 @@
     rows.forEach((row, idx) => {
       const isActive = idx === state.modalActiveIndex;
       row.dataset.active = String(isActive);
+      row.setAttribute('aria-selected', String(isActive));
       if (isActive) {
         row.scrollIntoView({ block: 'nearest' });
       }
     });
+    syncModalActiveDescendant(items);
   }
 
   function ensureModalPopulated() {
@@ -804,6 +878,13 @@
     if (els.searchTrigger) {
       els.searchTrigger.addEventListener('click', ensureModalPopulated);
     }
+
+    window.addEventListener('popstate', () => {
+      hydrateStateFromUrl();
+      validateHydratedFilters(state.items);
+      state.modalActiveIndex = 0;
+      updateAllViews(true);
+    });
 
     els.categoryTabs.addEventListener('click', (event) => {
       const btn = event.target.closest('.filter-tab');
@@ -916,8 +997,9 @@
           event.preventDefault();
           const chosen = filtered[state.modalActiveIndex] || filtered[0];
           if (!chosen) return;
-          if ((event.metaKey || event.ctrlKey) && chosen.url) {
-            window.open(chosen.url, '_blank', 'noopener,noreferrer');
+          const externalUrl = safeHttpUrl(chosen.url);
+          if ((event.metaKey || event.ctrlKey) && externalUrl) {
+            window.open(externalUrl, '_blank', 'noopener,noreferrer');
           } else {
             if (els.searchDialog) els.searchDialog.close('select');
             spotlightCatalogItem(chosen.id);
@@ -1075,9 +1157,10 @@
       if (els.footerMetaSheet) els.footerMetaSheet.textContent = sheetLabel;
       if (els.footerMetaSynced) els.footerMetaSynced.textContent = syncedDate;
 
-      if (typeof catalog.source === 'string' && catalog.source.startsWith('http')) {
+      const sourceUrl = safeHttpUrl(catalog.source);
+      if (sourceUrl) {
         const heroLink = document.createElement('a');
-        heroLink.href = catalog.source;
+        heroLink.href = sourceUrl;
         heroLink.target = '_blank';
         heroLink.rel = 'noopener noreferrer';
         heroLink.className = 'masthead-link';
@@ -1085,7 +1168,7 @@
         els.metaSheet.replaceChildren(heroLink);
 
         if (els.footerSheetLink) {
-          els.footerSheetLink.href = catalog.source;
+          els.footerSheetLink.href = sourceUrl;
         }
       }
 
@@ -1093,7 +1176,7 @@
       renderScorecard(state.items);
       renderBrandAttributionList(state.items);
       updateFilterCounts(state.items);
-      updateAllViews();
+      updateAllViews(true);
     } catch (err) {
       els.list.hidden = true;
       els.resultsSummary.textContent = 'Catalog unavailable';

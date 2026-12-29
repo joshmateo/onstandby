@@ -11,7 +11,7 @@ The canonical upstream dataset for this repository (`joshmateo/onstandby`) is th
 - **Catalog Tab & Range:** `'Desk & Tech'!A1:I`
 - **Downstream Artifact:** `data/onstandby.json`
 
-Data flows strictly one-way from the Google Sheet into `data/onstandby.json` via `scripts/sync-from-sheet.mjs`, which enriches each record with verified isolated studio product imagery (`image_url`), manufacturer attribution (`brand`), and source domain (`source_domain`) fetched directly from the row's official `url`. Do **not** hand-edit `data/onstandby.json` without also updating the upstream Sheet and re-running the sync script.
+Data flows strictly one-way from the Google Sheet into `data/onstandby.json` via `scripts/sync-from-sheet.mjs`, which enriches each record with a verified remote manufacturer/dealer product image URL (`image_url`), packshot vs. lifestyle framing (`is_packshot`), manufacturer attribution (`brand`), and source domain (`source_domain`) fetched directly from the row's official `url`. Do **not** hand-edit `data/onstandby.json` without also updating the upstream Sheet and re-running the sync script.
 
 ### Sheet Protection Rules (Mandatory)
 
@@ -25,8 +25,8 @@ Data flows strictly one-way from the Google Sheet into `data/onstandby.json` via
 
 Modeled after `joshmateo/portfolio`, OnStandby uses a zero-dependency Node.js design-system compiler at its core (`build.mjs` + `compiler/`):
 
-- **Source-Only Repo (`dist/` Build Output):** Edit `src/`, `compiler/`, `build.mjs`, `data/`, and `assets/` — never hand-edit or commit `dist/`.
-- **Design Tokens (`src/tokens.json`):** Single source of truth for primitive colors, system sans/mono typography, layout geometry, type scale, spacing, motion curves, `themes.paper` (archival warm paper) and `themes.ink` (dark carbon ledger), plus the `contrast` WCAG 2.2 AA verification matrix.
+- **Source-Only Repo (`dist/` Build Output):** Edit `src/`, `compiler/`, `build.mjs`, `scripts/`, and `data/` — never hand-edit or commit `dist/`.
+- **Design Tokens (`src/tokens.json`):** Single source of truth for primitive colors, system sans/mono typography, layout geometry, type scale, spacing, motion curves, `themes.paper` (archival warm paper) and `themes.ink` (dark carbon ledger), plus the `contrast` WCAG 2.2 AA verification matrix (covering both main surfaces and `--plate-bg` plinth tokens).
 - **Layered Token-Pure CSS (`src/styles/{base,layout,components,utilities}.css`):** Compiled into `@layer tokens, base, layout, components, utilities` (`dist/styles/main.css?v=<hash>`). `compiler/tokens.mjs` enforces zero literal hex/`rgb()`/named colors, zero undefined `var(--*)` properties, and WCAG 2.2 AA contrast across both `Paper` and `Ink` themes.
 - **Build-Time `<ui-*>` Components (`compiler/components/{parser,shell,catalog}.mjs`):** `src/pages/index.html` composes `<ui-layout>`, `<ui-hero>`, `<ui-scorecard>`, and `<ui-controls>`—rendering the fixed 12-column responsive masthead (`<nav aria-label="Primary">` with progressive `popover="auto"` collapse), mechanical `Ink` (`●`) / `Paper` (`○`) theme switch, native `<dialog id="search-dialog" closedby="any">` command-palette search (`⌘K` / `/`) synced with inline filtering & URL query params, and the structured multi-column colophon footer (`#colophon`).
 - **Design System Catalog Skill (`.agents/skills/onstandby-design-system/`):** Auto-generated inventory in `.agents/skills/onstandby-design-system/references/catalog.md`. Run `npm run catalog:sync` whenever tokens, styles, or `<ui-*>` components change (`npm test` enforces zero drift).
@@ -68,26 +68,29 @@ Every item object must preserve this exact key order:
 6. `price_usd` (`number | null`, required): Non-negative finite USD number (rounded to at most 2 decimal places) or `null` when unknown/variable. Currency symbols (`$`) and thousands separators (`,`) are stripped during sync. **Never** store price ranges or text estimates in `price_usd`; leave range estimates (e.g., `"~$65–$110"`) in `notes` and set `price_usd` to `null`.
 7. `specs` (`string`, required): Trimmed technical specification summary (`""` if blank).
 8. `url` (`string | null`, required): Valid `http://` or `https://` official manufacturer or authorized dealer link, or `null` if unset.
-9. `image_url` (`string | null`, required): Relative path to a verified normalized `960×768` (`5:4`) `RGBA` WebP studio plate (`./assets/items/ss-###.webp`, background-stripped and optically balanced by `scripts/build-plates.py`), or a verified `https://` isolated studio packshot fallback URL extracted from `url` for newly synced rows, or `null` if unavailable.
-10. `source_domain` (`string | null`, required): Lowercase hostname of `url` (without `www.`) for transparent per-item source credit, or `null` if `url` is unset.
-11. `added_date` (`string`, required): Valid ISO-8601 calendar date (`YYYY-MM-DD`).
-12. `notes` (`string`, required): Trimmed freeform notes, pricing ranges, or fulfillment annotations (`""` if blank).
+9. `image_url` (`string | null`, required): Valid remote `https://` manufacturer or authorized dealer product image URL resolved from `url`, or `null` if unavailable. Never store relative/local self-hosted paths.
+10. `is_packshot` (`boolean`, optional — defaults to `true` when omitted): Present immediately after `image_url` when set explicitly. `true` (or omitted) renders studio packshots with `object-fit: contain`, internal padding, `mix-blend-mode: multiply`, and subtle contrast/saturation normalization; `false` renders lifestyle or dark-backdrop photos full-bleed with `object-fit: cover` and no blend mode or padding.
+11. `source_domain` (`string | null`, required): Lowercase hostname of `url` (without `www.`) for transparent per-item source credit, or `null` if `url` is unset.
+12. `added_date` (`string`, required): Valid ISO-8601 calendar date (`YYYY-MM-DD`).
+13. `notes` (`string`, required): Trimmed freeform notes, pricing ranges, or fulfillment annotations (`""` if blank).
 
 ---
 
-## 4. Attribution & Studio Plate Normalization Guidelines
+## 4. Attribution & No Self-Hosted Third-Party Imagery Policy
 
-- **Brand & Source Provenance:** Every item displayed in the UI must credit its `brand` and link directly to its `url` (`source_domain`), following an editorial directory model (`Brand · Category` header + *"Figures & imagery © `<brand>` · Source: `<source_domain>`"* provenance link) alongside the editorial rights and non-affiliation disclosure in the page colophon.
-- **Normalized `RGBA` WebP Studio Plates (`assets/items/`):** To ensure uniform optical scale and eliminate mismatched studio backdrops, `scripts/build-plates.py` strips opaque backgrounds (`alpha = 0`), trims to the core hardware silhouette (`alpha >= 52`), applies optical-mass balancing onto a `960×768` (`5:4`) transparent WebP canvas (`./assets/items/ss-###.webp`), and records upstream provenance in `assets/items/manifest.json`.
+- **No Self-Hosted Third-Party Images:** Never download, commit, or re-host manufacturer or dealer product photographs in this repository (do **not** create `assets/items/` or store third-party media files in git). This repository contains only source code and factual catalog metadata under the MIT license.
+- **Direct Hotlinking & CSS Harmonization:** Render remote `image_url` assets directly with `referrerpolicy="no-referrer"`, `loading="lazy"`, and `decoding="async"` inside fixed-aspect tinted containers (`--plate-bg`). Packshots (`is_packshot !== false`) use `object-fit: contain`, uniform padding, `mix-blend-mode: multiply`, and `filter: contrast(1.03) saturate(0.95)`; lifestyle shots (`is_packshot === false`) use full-bleed `object-fit: cover` without `multiply` or padding.
+- **Resilient Typographic Fallback:** Every `<img>` must attach an `onerror` fallback handler before assigning `src` that swaps a failed image (e.g., 403/404) with a minimal typographic fallback card displaying the item's brand, category, title, and specs/ID so the grid never breaks.
+- **Brand & Source Provenance:** Every item displayed in the UI must credit its `brand` and link directly to its `url` (`source_domain`), alongside the editorial rights and non-affiliation disclosure in the page colophon.
 
 ---
 
 ## 5. Sync, Build & Verification Commands
 
-Requires **Node.js >= 20** (zero external `npm` dependencies) for design-system compilation, tests, and Sheet sync/validation, and **Python >= 3.11** (`Pillow`, `rembg[cpu]`, `numpy`, `scipy`) when regenerating `.webp` cutout plates.
+Requires **Node.js >= 20** (zero external `npm` dependencies).
 
 ```bash
-# 1. Compile tokens, @layer CSS, <ui-*> templates, data, and plates into dist/ (runs all 6 gates)
+# 1. Compile tokens, @layer CSS, <ui-*> templates, JS bundles, and data into dist/ (runs all 6 gates)
 node build.mjs
 
 # 2. Sync & check the design-system catalog skill (zero-drift gate)
@@ -104,14 +107,15 @@ node dev.mjs
 node scripts/sync-from-sheet.mjs
 node scripts/sync-from-sheet.mjs --verify
 
-# 6. Generate / refresh isolated 960x768 RGBA WebP studio plates
-python3 scripts/build-plates.py --update-json
+# 6. Check that every remote image_url in data/onstandby.json resolves with HTTP 2xx
+node scripts/check-images.mjs
 ```
 
 ---
 
-## 6. Deployment Guidelines
+## 6. Deployment & Monitoring Guidelines
 
 - **Production URL:** `https://onstandby.design` (custom domain served from root `/` via GitHub Pages).
-- **GitHub Pages (`.github/workflows/pages.yml`):** Validates `scripts/sync-from-sheet.mjs --verify`, compiles `dist/` via `node build.mjs`, verifies zero design-system catalog drift (`sync-catalog.mjs --check`), runs `node --test tests/compiler.test.mjs`, and deploys `dist/` on pushes to `main`.
+- **GitHub Pages (`.github/workflows/pages.yml`):** Validates `scripts/sync-from-sheet.mjs`, `scripts/check-images.mjs`, and `data/onstandby.json`, compiles `dist/` via `node build.mjs`, verifies zero design-system catalog drift (`sync-catalog.mjs --check`), runs `node --test tests/compiler.test.mjs` on PRs and `main`, and deploys `dist/` on pushes to `main`.
+- **Automated Broken-Image Monitoring (`.github/workflows/check-images.yml`):** Runs `node scripts/check-images.mjs` weekly (and on `workflow_dispatch`), failing the workflow if any hotlinked `image_url` returns a non-2xx response so it can be updated in the Google Sheet.
 - **Branch Discipline:** Keep feature and design-system work on a feature branch (e.g. `feat/*`, `fix/*`) and do not push directly to `main` unless explicitly deploying.

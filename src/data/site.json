@@ -68,7 +68,7 @@
       {
         "num": "02",
         "title": "Imagery & Trademark Attribution",
-        "bodyHtml": "All product photography, industrial designs, brand names, and trademarks remain the sole property of their respective owners (<span id=\"attributed-brands-list\">featured manufacturers</span>). Isolated product cutouts are derived from official manufacturer or authorized dealer imagery strictly for editorial identification, with every entry linked directly to its primary source."
+        "bodyHtml": "All product photography, industrial designs, brand names, and trademarks remain the sole property of their respective owners (<span id=\"attributed-brands-list\">featured manufacturers</span>). Product imagery is hotlinked directly from official manufacturer or authorized dealer CDNs strictly for editorial identification (no third-party media is re-hosted in this repository), with every entry linked directly to its primary source."
       },
       {
         "num": "03",

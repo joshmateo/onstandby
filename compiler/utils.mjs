@@ -6,7 +6,6 @@ export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const SRC = path.join(ROOT, 'src');
 export const PUBLIC = path.join(ROOT, 'public');
 export const DATA_DIR = path.join(ROOT, 'data');
-export const ASSETS_DIR = path.join(ROOT, 'assets');
 export const DIST = path.join(ROOT, 'dist');
 
 export const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -34,7 +33,7 @@ export const copyDirRecursive = (srcDir, destDir) => {
 
 export const escapeHtml = (str = '') =>
   String(str)
-    .replace(/&(?!amp;|lt;|gt;|quot;|#)/g, '&amp;')
+    .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
     .replace(/</g, '&lt;')

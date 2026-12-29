@@ -1,16 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { ROOT, DIST, read } from '../compiler/utils.mjs';
 import {
   validateWcagContrast,
   collectLiteralColorErrors,
   collectUndefinedCssVars,
+  minifyCss,
   buildCss,
 } from '../compiler/tokens.mjs';
 import { renderTemplate } from '../compiler/components/parser.mjs';
-import { validateOutput } from '../compiler/gates.mjs';
+import { validateOutput, validateStagedCatalog } from '../compiler/gates.mjs';
 import { runBuild } from '../build.mjs';
 import { buildSystemCatalog } from '../.agents/skills/onstandby-design-system/scripts/sync-catalog.mjs';
 
@@ -23,10 +25,10 @@ test('runBuild compiles dist/ cleanly and passes all 6 design-system gates', () 
   assert.ok(fs.existsSync(path.join(DIST, 'scripts', 'core.js')));
   assert.ok(fs.existsSync(path.join(DIST, 'scripts', 'catalog.js')));
   assert.ok(fs.existsSync(path.join(DIST, 'data', 'onstandby.json')));
-  assert.ok(fs.existsSync(path.join(DIST, 'assets', 'items', 'ss-001.webp')));
+  assert.equal(fs.existsSync(path.join(DIST, 'assets', 'items')), false);
 });
 
-test('WCAG 2.2 AA contrast gate passes current tokens and rejects insufficient contrast', () => {
+test('WCAG 2.2 AA contrast gate passes current tokens (including plate-bg fills) and rejects insufficient contrast', () => {
   const tokens = JSON.parse(read('src/tokens.json'));
   assert.doesNotThrow(() => validateWcagContrast(tokens));
 
@@ -52,17 +54,40 @@ test('token-purity CSS lint catches hardcoded colors and undefined custom proper
   assert.equal(fallbackAllowed.length, 0);
 });
 
-test('<ui-*> balanced parser expands nested and self-closing components and rejects mismatches', () => {
+test('minifyCss preserves descendant combinator spaces before pseudo-classes and pseudo-elements', () => {
+  const minified = minifyCss('.card :focus-visible, .shell ::before { color: var(--ink); }');
+  assert.equal(minified, '.card :focus-visible,.shell ::before{color:var(--ink)}');
+});
+
+test('<ui-*> balanced parser expands nested components, ignores HTML comments, and rejects mismatches', () => {
   const registry = {
     shell: (attrs, slot) => `<div data-page="${attrs.page}">${slot.trim()}</div>`,
     badge: (attrs) => `<span>${attrs.label}</span>`,
   };
 
-  const out = renderTemplate('<ui-shell page="home"><ui-badge label="Ledger" /></ui-shell>', registry);
+  const out = renderTemplate(
+    '<!-- <ui-nonexistent /> --><ui-shell page="home"><ui-badge label="Ledger" /></ui-shell>',
+    registry
+  );
   assert.equal(out, '<div data-page="home"><span>Ledger</span></div>');
 
   assert.throws(() => renderTemplate('<ui-unknown />', registry), /Unknown component <ui-unknown>/);
   assert.throws(() => renderTemplate('<ui-shell page="home">', registry), /Unclosed <ui-shell>/);
+});
+
+test('validateStagedCatalog rejects non-HTTPS self-hosted image_url entries', () => {
+  const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), 'os-gate-test-'));
+  try {
+    fs.mkdirSync(path.join(tmpDist, 'data'), { recursive: true });
+    fs.writeFileSync(
+      path.join(tmpDist, 'data', 'onstandby.json'),
+      JSON.stringify({ items: [{ id: 'ss-001', image_url: './assets/items/ss-001.webp' }] }),
+      'utf8'
+    );
+    assert.throws(() => validateStagedCatalog(tmpDist), /Disallowed non-HTTPS image_url/);
+  } finally {
+    fs.rmSync(tmpDist, { recursive: true, force: true });
+  }
 });
 
 test('HTML output gate enforces single h1, anchor integrity, and required landmarks', () => {

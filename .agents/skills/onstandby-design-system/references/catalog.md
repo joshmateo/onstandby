@@ -15,13 +15,15 @@
 | `{color.carbon-700}` | *(theme-mapped)* | `#32312d` |
 | `{color.carbon-650}` | *(theme-mapped)* | `#43423e` |
 | `{color.carbon-550}` | *(theme-mapped)* | `#5c5a54` |
+| `{color.paper-25}` | *(theme-mapped)* | `#f4f4f2` |
 | `{color.paper-50}` | *(theme-mapped)* | `#f7f6f2` |
 | `{color.paper-100}` | *(theme-mapped)* | `#f2f0e8` |
+| `{color.paper-125}` | *(theme-mapped)* | `#ecece8` |
 | `{color.paper-150}` | *(theme-mapped)* | `#eeece4` |
-| `{color.paper-175}` | *(theme-mapped)* | `#eeece5` |
+| `{color.paper-160}` | *(theme-mapped)* | `#eceae4` |
 | `{color.paper-200}` | *(theme-mapped)* | `#eae8e0` |
+| `{color.paper-210}` | *(theme-mapped)* | `#e5e3dc` |
 | `{color.paper-225}` | *(theme-mapped)* | `#e7e4db` |
-| `{color.paper-250}` | *(theme-mapped)* | `#e2dfd5` |
 | `{color.paper-300}` | *(theme-mapped)* | `#d2cfc5` |
 | `{color.paper-400}` | *(theme-mapped)* | `#c5c2b7` |
 | `{color.paper-500}` | *(theme-mapped)* | `#98958a` |
@@ -94,9 +96,11 @@
 | `--surface-hover` | `{color.paper-225}` → `#e7e4db` | `{color.carbon-800}` → `#1f1f1c` | — |
 | `--surface-nav` | `rgba(247, 246, 242, 0.9)` | `rgba(17, 17, 16, 0.9)` | — |
 | `--surface-backdrop` | `rgba(17, 17, 16, 0.48)` | `rgba(0, 0, 0, 0.68)` | — |
-| `--plate-bg` | `{color.paper-175}` → `#eeece5` | `{color.paper-200}` → `#eae8e0` | — |
-| `--plate-bg-hover` | `{color.paper-225}` → `#e7e4db` | `{color.paper-250}` → `#e2dfd5` | — |
-| `--plate-ink` | `{color.carbon-650}` → `#43423e` | `{color.carbon-650}` → `#43423e` | — |
+| `--plate-bg` | `{color.paper-25}` → `#f4f4f2` | `{color.paper-160}` → `#eceae4` | fill bg w/ `--plate-ink` `>= 4.5:1`, fill bg w/ `--plate-ink-secondary` `>= 4.5:1`, fill bg w/ `--plate-ink-muted` `>= 4.5:1` |
+| `--plate-bg-hover` | `{color.paper-125}` → `#ecece8` | `{color.paper-210}` → `#e5e3dc` | fill bg w/ `--plate-ink` `>= 4.5:1`, fill bg w/ `--plate-ink-muted` `>= 4.5:1` |
+| `--plate-ink` | `{color.carbon-950}` → `#111110` | `{color.carbon-950}` → `#111110` | fill ink on `--plate-bg` `>= 4.5:1`, fill ink on `--plate-bg-hover` `>= 4.5:1` |
+| `--plate-ink-secondary` | `{color.carbon-650}` → `#43423e` | `{color.carbon-650}` → `#43423e` | fill ink on `--plate-bg` `>= 4.5:1` |
+| `--plate-ink-muted` | `{color.carbon-550}` → `#5c5a54` | `{color.carbon-550}` → `#5c5a54` | fill ink on `--plate-bg` `>= 4.5:1`, fill ink on `--plate-bg-hover` `>= 4.5:1` |
 | `--ink` | `{color.carbon-950}` → `#111110` | `{color.paper-100}` → `#f2f0e8` | text `>= 4.5:1` |
 | `--ink-secondary` | `{color.carbon-650}` → `#43423e` | `{color.paper-400}` → `#c5c2b7` | text `>= 4.5:1` |
 | `--ink-muted` | `{color.carbon-550}` → `#5c5a54` | `{color.paper-500}` → `#98958a` | text `>= 4.5:1` |
@@ -135,6 +139,6 @@ Cascade order: `@layer tokens, base, layout, components, utilities;`
 | File | Layer | Lines | Size (Bytes) |
 | :--- | :--- | ---: | ---: |
 | `src/styles/base.css` | `@layer base` | 120 | 2316 |
-| `src/styles/components.css` | `@layer components` | 1593 | 33793 |
+| `src/styles/components.css` | `@layer components` | 1698 | 36400 |
 | `src/styles/layout.css` | `@layer layout` | 262 | 5399 |
-| `src/styles/utilities.css` | `@layer utilities` | 85 | 2131 |
+| `src/styles/utilities.css` | `@layer utilities` | 91 | 2269 |
