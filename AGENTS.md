@@ -55,41 +55,48 @@ Every item object must preserve this exact key order:
 6. `price_usd` (`number | null`, required): Non-negative finite USD number (rounded to at most 2 decimal places) or `null` when unknown/variable. Currency symbols (`$`) and thousands separators (`,`) are stripped during sync. **Never** store price ranges or text estimates in `price_usd`; leave range estimates (e.g., `"~$65–$110"`) in `notes` and set `price_usd` to `null`.
 7. `specs` (`string`, required): Trimmed technical specification summary (`""` if blank).
 8. `url` (`string | null`, required): Valid `http://` or `https://` official manufacturer or authorized dealer link, or `null` if unset.
-9. `image_url` (`string | null`, required): Relative path to a verified normalized `960×768` (`5:4`) `RGBA` WebP studio plate (`./assets/items/ss-###.webp`, background-stripped and optically balanced by `scripts/build-plates.py`), or a verified `https://` isolated studio packshot fallback URL extracted from `url` for newly synced rows, or `null` if unavailable.
-10. `source_domain` (`string | null`, required): Lowercase hostname of `url` (without `www.`) for transparent per-item source credit, or `null` if `url` is unset.
-11. `added_date` (`string`, required): Valid ISO-8601 calendar date (`YYYY-MM-DD`).
-12. `notes` (`string`, required): Trimmed freeform notes, pricing ranges, or fulfillment annotations (`""` if blank).
+9. `image_url` (`string | null`, required): Verified remote `https://` official manufacturer or authorized dealer image URL (hotlinked directly — **never** a local/relative self-hosted path), or `null` if unavailable.
+10. `is_packshot` (`boolean`, optional — defaults to `true` when omitted): Present immediately after `image_url` when set explicitly. `true` (or omitted) renders studio packshots with `object-fit: contain`, internal padding, `mix-blend-mode: multiply`, and subtle contrast/saturation normalization; `false` renders lifestyle or dark-backdrop photos full-bleed with `object-fit: cover` and no blend mode or padding.
+11. `source_domain` (`string | null`, required): Lowercase hostname of `url` (without `www.`) for transparent per-item source credit, or `null` if `url` is unset.
+12. `added_date` (`string`, required): Valid ISO-8601 calendar date (`YYYY-MM-DD`).
+13. `notes` (`string`, required): Trimmed freeform notes, pricing ranges, or fulfillment annotations (`""` if blank).
 
 ---
 
-## Attribution & Studio Plate Normalization Guidelines
+## Attribution & No Self-Hosted Third-Party Imagery Policy
 
-- **Brand & Source Provenance:** Every item displayed in the UI must credit its `brand` and link directly to its `url` (`source_domain`), following an editorial directory model (similar to Curated Supply: `Brand · Category` header + *"Figures & imagery © `<brand>` · Source: `<source_domain>`"* provenance link) alongside the editorial rights and non-affiliation disclosure in the page colophon.
-- **Normalized `RGBA` WebP Studio Plates (`assets/items/`):** To ensure uniform optical scale and eliminate mismatched studio backdrops, `scripts/build-plates.py` strips opaque backgrounds (`alpha = 0`), trims to the core hardware silhouette (`alpha >= 52`), applies optical-mass balancing onto a `960×768` (`5:4`) transparent WebP canvas (`./assets/items/ss-###.webp`), and records upstream provenance in `assets/items/manifest.json`.
+- **No Self-Hosted Third-Party Images:** Never download, commit, or re-host manufacturer or dealer product photographs in this repository (do **not** create `assets/items/` or store third-party media files in git). This repository contains only source code and factual catalog metadata under the MIT license.
+- **Direct Hotlinking & CSS Harmonization:** Render remote `image_url` assets directly with `referrerpolicy="no-referrer"`, `loading="lazy"`, and `decoding="async"` inside fixed-aspect tinted containers (`--plate-bg`). Packshots (`is_packshot !== false`) use `object-fit: contain`, uniform padding, `mix-blend-mode: multiply`, and `filter: contrast(1.03) saturate(0.95)`; lifestyle shots (`is_packshot === false`) use full-bleed `object-fit: cover` without `multiply` or padding.
+- **Resilient Typographic Fallback:** Every `<img>` must attach an `onerror` fallback handler that swaps a failed image (e.g., 403/404) with a minimal typographic fallback card displaying the item's brand, title, and category/specs so the grid never breaks.
+- **Brand & Source Provenance:** Every item displayed in the UI must credit its `brand` and link directly to its `url` (`source_domain`), alongside the editorial rights and non-affiliation disclosure in the page colophon.
 
 ---
 
 ## Sync, Build & Verification Commands
 
-Requires **Node.js >= 20** (zero external `npm` dependencies) for Sheet sync/validation, and **Python >= 3.11** (`Pillow`, `rembg[cpu]`, `numpy`, `scipy`) when regenerating `.webp` cutout plates.
+Requires **Node.js >= 20** (zero external `npm` dependencies).
 
 ```bash
-# 1. Syntax-check the sync script
+# 1. Syntax-check scripts
 node --check scripts/sync-from-sheet.mjs
+node --check scripts/check-images.mjs
 
-# 2. Sync directly from Google Sheets (preserves existing ./assets/items/ss-###.webp plates, fetches new URLs)
+# 2. Sync directly from Google Sheets (reuses cached remote image_url & is_packshot for unchanged URLs, fetches new ones)
 node scripts/sync-from-sheet.mjs
 
-# 3. Generate / refresh isolated 960x768 RGBA WebP studio plates and update data/onstandby.json
-python3 scripts/build-plates.py --update-json
+# 3. Force re-fetching remote product image URLs across all items
+node scripts/sync-from-sheet.mjs --refresh-images
 
 # 4. Sync from an exported CSV or Sheets API v4 JSON file
 node scripts/sync-from-sheet.mjs --input /path/to/export.csv
 
-# 5. Validate data/onstandby.json against all schema, key-order, and local-plate existence rules
+# 5. Validate data/onstandby.json against all schema, key-order, and remote-URL rules
 node scripts/sync-from-sheet.mjs --verify
 
-# 6. Preview the static catalog locally
+# 6. Check that every remote image_url in data/onstandby.json resolves with HTTP 2xx
+node scripts/check-images.mjs
+
+# 7. Preview the static catalog locally
 python3 -m http.server 8000
 ```
 
@@ -98,6 +105,7 @@ python3 -m http.server 8000
 ## Static Frontend & Deployment Guidelines
 
 - **Production URL:** `https://onstandby.design` (custom domain served from root `/` via GitHub Pages).
-- **Zero frontend build step:** `index.html`, `styles.css`, `assets/items/*.webp`, and `data/onstandby.json` are served directly as static assets using relative paths (`./styles.css`, `./data/onstandby.json`, `./assets/items/ss-###.webp`) so the site works cleanly at the custom root domain (`https://onstandby.design/`) and in local static previews.
-- **Visual direction:** Image-forward Swiss-editorial, high-contrast typographic layout with transparent `RGBA` product cutouts rendered at balanced optical scale over a shared warm-neutral studio plinth (`--plate-bg`), sharp hairline rules, tabular numerals, accessible contrast, and zero card-chrome or neon clutter.
-- **GitHub Pages:** `.github/workflows/pages.yml` validates `scripts/sync-from-sheet.mjs` and `data/onstandby.json` (including on-disk verification of every `./assets/items/ss-###.webp` plate), stages `index.html`, `styles.css`, `assets/items/`, and `data/onstandby.json`, and deploys on pushes to `main` to `https://onstandby.design`.
+- **Zero frontend build step:** `index.html`, `styles.css`, and `data/onstandby.json` are served directly as static assets using relative paths (`./styles.css`, `./data/onstandby.json`) so the site works cleanly at the custom root domain (`https://onstandby.design/`) and in local static previews.
+- **Visual direction:** Image-forward Swiss-editorial, high-contrast typographic layout with remote manufacturer photography unified on a softly tinted studio surface (`--plate-bg`), sharp hairline rules, tabular numerals, accessible contrast, and zero card-chrome or neon clutter.
+- **GitHub Pages:** `.github/workflows/pages.yml` validates `scripts/sync-from-sheet.mjs`, `scripts/check-images.mjs`, and `data/onstandby.json`, stages `index.html`, `styles.css`, and `data/onstandby.json`, and deploys on pushes to `main` to `https://onstandby.design`.
+- **Automated Broken-Image Monitoring:** `.github/workflows/check-images.yml` runs `node scripts/check-images.mjs` weekly (and on `workflow_dispatch`), failing the workflow if any hotlinked `image_url` returns a non-2xx response so it can be swapped in the Google Sheet.
