@@ -97,6 +97,7 @@ python3 -m http.server 8000
 
 ## Static Frontend & Deployment Guidelines
 
-- **Zero build step:** `index.html` and `styles.css` are served directly as static assets alongside `data/onstandby.json` using relative paths (`./styles.css`, `./data/onstandby.json`) so the site works identically at root `/` and under a GitHub Pages project path.
+- **Production URL:** `https://onstandby.design` (custom domain served from root `/` via GitHub Pages).
+- **Zero build step:** `index.html` and `styles.css` are served directly as static assets alongside `data/onstandby.json` using relative paths (`./styles.css`, `./data/onstandby.json`) so the site works cleanly at the custom root domain (`https://onstandby.design/`) and in local static previews.
 - **Visual direction:** Image-forward Swiss-editorial, high-contrast typographic layout with isolated uncropped studio product plates (`object-fit: contain`), sharp hairline rules, tabular numerals, accessible contrast, and zero card-chrome or neon clutter.
-- **GitHub Pages:** `.github/workflows/pages.yml` validates `scripts/sync-from-sheet.mjs` and `data/onstandby.json`, stages `index.html`, `styles.css`, and `data/onstandby.json`, and deploys on pushes to `main`.
+- **GitHub Pages:** `.github/workflows/pages.yml` validates `scripts/sync-from-sheet.mjs` and `data/onstandby.json`, stages `index.html`, `styles.css`, and `data/onstandby.json`, and deploys on pushes to `main` to `https://onstandby.design`.
