@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Studio Stock — Desk, Peripherals &amp; Hi-Fi Index</title>
+  <meta name="description" content="Swiss-editorial hardware, desk peripherals, Hi-Fi audio, and office equipment catalog synced from the Studio Stock ledger.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111110'/%3E%3Crect x='5' y='6' width='22' height='3' fill='%23f6f5f0'/%3E%3Crect x='5' y='14' width='14' height='2' fill='%23f6f5f0'/%3E%3Crect x='5' y='21' width='18' height='2' fill='%23f6f5f0'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="page-shell">
+    <header class="masthead">
+      <div>
+        <p class="masthead-kicker">Equipment &amp; Procurement Ledger</p>
+        <h1 class="masthead-title">Studio Stock</h1>
+        <p class="masthead-subtitle">Canonical inventory and specification index for studio desk hardware, Hi-Fi audio chain components, and architectural fixtures.</p>
+      </div>
+      <dl class="masthead-meta">
+        <div>
+          <dt>Source Tab</dt>
+          <dd id="meta-sheet">Desk &amp; Tech</dd>
+        </div>
+        <div>
+          <dt>Last Synced</dt>
+          <dd id="meta-synced">—</dd>
+        </div>
+      </dl>
+    </header>
+
+    <main id="main-content">
+      <section class="scorecard" aria-label="Catalog summary scorecard">
+        <div class="scorecard-cell">
+          <span class="scorecard-label">Total Items</span>
+          <span class="scorecard-value" id="score-total">—</span>
+          <span class="scorecard-note">Cataloged records</span>
+        </div>
+        <div class="scorecard-cell">
+          <span class="scorecard-label">Open</span>
+          <span class="scorecard-value" id="score-open">—</span>
+          <span class="scorecard-note">Pending acquisition</span>
+        </div>
+        <div class="scorecard-cell">
+          <span class="scorecard-label">Owned</span>
+          <span class="scorecard-value" id="score-owned">—</span>
+          <span class="scorecard-note">In studio / on order</span>
+        </div>
+        <div class="scorecard-cell">
+          <span class="scorecard-label">Est. Open Cost</span>
+          <span class="scorecard-value" id="score-open-cost">—</span>
+          <span class="scorecard-note" id="score-open-priced-note">Known open prices</span>
+        </div>
+        <div class="scorecard-cell">
+          <span class="scorecard-label">Total Known Cost</span>
+          <span class="scorecard-value" id="score-total-cost">—</span>
+          <span class="scorecard-note" id="score-total-priced-note">Across priced entries</span>
+        </div>
+      </section>
+
+      <search class="controls-bar" aria-label="Filter studio catalog">
+        <div class="controls-row-primary">
+          <div class="filter-group">
+            <span class="filter-group-label" id="category-filter-label">Category</span>
+            <div class="tab-strip" id="category-tabs" role="group" aria-labelledby="category-filter-label">
+              <button type="button" class="filter-tab" data-category="all" id="cat-tab-all" aria-pressed="true">
+                <span>All</span>
+                <span class="filter-count" data-count-for="cat:all"></span>
+              </button>
+              <button type="button" class="filter-tab" data-category="Desk &amp; Peripherals" id="cat-tab-desk" aria-pressed="false">
+                <span>Desk &amp; Peripherals</span>
+                <span class="filter-count" data-count-for="cat:Desk &amp; Peripherals"></span>
+              </button>
+              <button type="button" class="filter-tab" data-category="Hi-Fi Audio" id="cat-tab-hifi" aria-pressed="false">
+                <span>Hi-Fi Audio</span>
+                <span class="filter-count" data-count-for="cat:Hi-Fi Audio"></span>
+              </button>
+              <button type="button" class="filter-tab" data-category="Office &amp; Home" id="cat-tab-office" aria-pressed="false">
+                <span>Office &amp; Home</span>
+                <span class="filter-count" data-count-for="cat:Office &amp; Home"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="filter-group">
+            <span class="filter-group-label" id="status-filter-label">Status</span>
+            <div class="tab-strip" id="status-tabs" role="group" aria-labelledby="status-filter-label">
+              <button type="button" class="filter-tab" data-status="all" id="status-tab-all" aria-pressed="true">
+                <span>All</span>
+                <span class="filter-count" data-count-for="status:all"></span>
+              </button>
+              <button type="button" class="filter-tab" data-status="open" id="status-tab-open" aria-pressed="false">
+                <span>Open</span>
+                <span class="filter-count" data-count-for="status:open"></span>
+              </button>
+              <button type="button" class="filter-tab" data-status="owned" id="status-tab-owned" aria-pressed="false">
+                <span>Owned</span>
+                <span class="filter-count" data-count-for="status:owned"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls-row-secondary">
+          <div class="query-box">
+            <label class="query-label" for="catalog-query">Find</label>
+            <input
+              type="search"
+              id="catalog-query"
+              class="query-input"
+              placeholder="ID, title, or specification…"
+              autocomplete="off"
+            >
+          </div>
+          <div class="results-meta" id="results-summary" aria-live="polite">Loading catalog…</div>
+        </div>
+      </search>
+
+      <div class="table-wrapper" role="region" aria-labelledby="catalog-table-caption" tabindex="0">
+        <table class="catalog-table" id="catalog-table">
+          <caption id="catalog-table-caption" class="visually-hidden">Studio Stock equipment specifications and pricing</caption>
+          <thead>
+            <tr>
+              <th scope="col" aria-sort="ascending" id="th-id">
+                <button type="button" class="sort-btn" data-sort="id" id="sort-by-id">
+                  <span>ID</span>
+                  <span class="sort-indicator" aria-hidden="true">↑</span>
+                </button>
+              </th>
+              <th scope="col" aria-sort="none" id="th-title">
+                <button type="button" class="sort-btn" data-sort="title" id="sort-by-title">
+                  <span>Item &amp; Specifications</span>
+                  <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col">Category</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="col-price" aria-sort="none" id="th-price">
+                <button type="button" class="sort-btn" data-sort="price_usd" id="sort-by-price">
+                  <span>Price (USD)</span>
+                  <span class="sort-indicator" aria-hidden="true"></span>
+                </button>
+              </th>
+              <th scope="col">Added</th>
+            </tr>
+          </thead>
+          <tbody id="catalog-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="ledger-status-box" id="empty-state" hidden>
+        <p class="ledger-status-text">No catalog records match the active filter combination.</p>
+        <button type="button" class="reset-btn" id="reset-filters-btn">Reset Filters</button>
+      </div>
+
+      <div class="ledger-status-box ledger-error-box" id="error-state" role="alert" hidden>
+        <p class="ledger-status-text" id="error-message">Unable to load catalog data from <code>./data/studio-stock.json</code>.</p>
+      </div>
+    </main>
+  </div>
+
+  <footer class="colophon">
+    <p>Single source of truth: <code>Studio Stock</code> → <code>Desk &amp; Tech</code> → <code>data/studio-stock.json</code></p>
+    <p id="footer-source-ref">Schema contract: <code>AGENTS.md</code></p>
+  </footer>
+
+  <script type="module">
+    const DATA_URL = './data/studio-stock.json';
+
+    const usdFormatter = new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
+    const state = {
+      items: [],
+      category: 'all',
+      status: 'all',
+      query: '',
+      sortField: 'id',
+      sortDir: 'asc',
+    };
+
+    const STATUS_META = {
+      open: { label: 'Open', glyph: '○', className: 'status-open' },
+      owned: { label: 'Owned', glyph: '●', className: 'status-owned' },
+      archived: { label: 'Archived', glyph: '×', className: 'status-archived' },
+    };
+
+    const els = {
+      metaSheet: document.getElementById('meta-sheet'),
+      metaSynced: document.getElementById('meta-synced'),
+      scoreTotal: document.getElementById('score-total'),
+      scoreOpen: document.getElementById('score-open'),
+      scoreOwned: document.getElementById('score-owned'),
+      scoreOpenCost: document.getElementById('score-open-cost'),
+      scoreTotalCost: document.getElementById('score-total-cost'),
+      scoreOpenPricedNote: document.getElementById('score-open-priced-note'),
+      scoreTotalPricedNote: document.getElementById('score-total-priced-note'),
+      categoryTabs: document.getElementById('category-tabs'),
+      statusTabs: document.getElementById('status-tabs'),
+      queryInput: document.getElementById('catalog-query'),
+      resultsSummary: document.getElementById('results-summary'),
+      tbody: document.getElementById('catalog-tbody'),
+      table: document.getElementById('catalog-table'),
+      emptyState: document.getElementById('empty-state'),
+      errorState: document.getElementById('error-state'),
+      errorMessage: document.getElementById('error-message'),
+      resetBtn: document.getElementById('reset-filters-btn'),
+    };
+
+    function formatUsd(amount) {
+      return usdFormatter.format(amount);
+    }
+
+    function formatSyncedAt(iso) {
+      if (!iso) return '—';
+      const date = new Date(iso);
+      if (Number.isNaN(date.getTime())) return iso;
+      return date.toISOString().slice(0, 10);
+    }
+
+    function extractRangeHint(notes) {
+      if (!notes) return '';
+      const rangeMatch = notes.match(/~\$[\d,]+(?:\.\d+)?(?:[–-]\$?[\d,]+(?:\.\d+)?)?/);
+      return rangeMatch ? rangeMatch[0] : '';
+    }
+
+    function compareItems(a, b) {
+      const dir = state.sortDir === 'asc' ? 1 : -1;
+
+      if (state.sortField === 'price_usd') {
+        const aNull = a.price_usd === null;
+        const bNull = b.price_usd === null;
+        if (aNull && bNull) return a.id.localeCompare(b.id);
+        if (aNull) return 1; // Keep unpriced items at bottom regardless of sort direction
+        if (bNull) return -1;
+        if (a.price_usd !== b.price_usd) {
+          return (a.price_usd - b.price_usd) * dir;
+        }
+        return a.id.localeCompare(b.id);
+      }
+
+      if (state.sortField === 'title') {
+        const cmp = a.title.localeCompare(b.title, 'en', { sensitivity: 'base' });
+        return cmp !== 0 ? cmp * dir : a.id.localeCompare(b.id);
+      }
+
+      const numA = Number.parseInt(a.id.slice(3), 10);
+      const numB = Number.parseInt(b.id.slice(3), 10);
+      return (numA - numB) * dir;
+    }
+
+    function renderScorecard(items) {
+      const total = items.length;
+      let openCount = 0;
+      let ownedCount = 0;
+      let openCost = 0;
+      let totalCost = 0;
+      let openPricedCount = 0;
+      let totalPricedCount = 0;
+
+      for (const item of items) {
+        const hasPrice = typeof item.price_usd === 'number' && Number.isFinite(item.price_usd);
+        if (item.status === 'open') {
+          openCount += 1;
+          if (hasPrice) {
+            openCost += item.price_usd;
+            openPricedCount += 1;
+          }
+        } else if (item.status === 'owned') {
+          ownedCount += 1;
+        }
+        if (hasPrice) {
+          totalCost += item.price_usd;
+          totalPricedCount += 1;
+        }
+      }
+
+      els.scoreTotal.textContent = String(total);
+      els.scoreOpen.textContent = String(openCount);
+      els.scoreOwned.textContent = String(ownedCount);
+      els.scoreOpenCost.textContent = formatUsd(openCost);
+      els.scoreTotalCost.textContent = formatUsd(totalCost);
+      els.scoreOpenPricedNote.textContent = `${openPricedCount} of ${openCount} open priced`;
+      els.scoreTotalPricedNote.textContent = `${totalPricedCount} of ${total} items priced`;
+    }
+
+    function ensureDynamicTabs(items) {
+      // Surface Archived status tab automatically if any archived records appear in data
+      const hasArchived = items.some((item) => item.status === 'archived');
+      if (hasArchived && !els.statusTabs.querySelector('[data-status="archived"]')) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'filter-tab';
+        btn.dataset.status = 'archived';
+        btn.id = 'status-tab-archived';
+        btn.setAttribute('aria-pressed', 'false');
+        const label = document.createElement('span');
+        label.textContent = 'Archived';
+        const count = document.createElement('span');
+        count.className = 'filter-count';
+        count.dataset.countFor = 'status:archived';
+        btn.append(label, count);
+        els.statusTabs.append(btn);
+      }
+    }
+
+    function updateFilterCounts(items) {
+      const catCounts = new Map();
+      const statusCounts = new Map();
+
+      for (const item of items) {
+        catCounts.set(item.category, (catCounts.get(item.category) || 0) + 1);
+        statusCounts.set(item.status, (statusCounts.get(item.status) || 0) + 1);
+      }
+
+      for (const badge of document.querySelectorAll('[data-count-for]')) {
+        const key = badge.dataset.countFor;
+        if (key === 'cat:all') {
+          badge.textContent = `(${items.length})`;
+        } else if (key.startsWith('cat:')) {
+          const cat = key.slice(4);
+          badge.textContent = `(${catCounts.get(cat) || 0})`;
+        } else if (key === 'status:all') {
+          badge.textContent = `(${items.length})`;
+        } else if (key.startsWith('status:')) {
+          const st = key.slice(7);
+          badge.textContent = `(${statusCounts.get(st) || 0})`;
+        }
+      }
+    }
+
+    function buildRow(item) {
+      const tr = document.createElement('tr');
+
+      // 1. ID (row header)
+      const thId = document.createElement('th');
+      thId.scope = 'row';
+      thId.className = 'cell-id';
+      thId.textContent = item.id;
+
+      // 2. Title + Specs + Notes
+      const tdItem = document.createElement('td');
+      tdItem.className = 'cell-item';
+
+      const titleDiv = document.createElement('div');
+      titleDiv.className = 'item-title-row';
+
+      if (item.url) {
+        const link = document.createElement('a');
+        link.className = 'item-link';
+        link.href = item.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = item.title;
+
+        const arrow = document.createElement('span');
+        arrow.className = 'item-link-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '↗';
+        link.append(arrow);
+        titleDiv.append(link);
+      } else {
+        titleDiv.textContent = item.title;
+      }
+      tdItem.append(titleDiv);
+
+      if (item.specs) {
+        const specsP = document.createElement('p');
+        specsP.className = 'item-specs';
+        specsP.textContent = item.specs;
+        tdItem.append(specsP);
+      }
+
+      if (item.notes) {
+        const notesP = document.createElement('p');
+        notesP.className = 'item-notes';
+        notesP.textContent = `Note — ${item.notes}`;
+        tdItem.append(notesP);
+      }
+
+      // 3. Category
+      const tdCategory = document.createElement('td');
+      tdCategory.className = 'cell-category';
+      tdCategory.textContent = item.category;
+
+      // 4. Status (shape glyph + text label, never color alone)
+      const tdStatus = document.createElement('td');
+      tdStatus.className = 'cell-status';
+      const meta = STATUS_META[item.status] || {
+        label: item.status,
+        glyph: '·',
+        className: 'status-open',
+      };
+      const statusSpan = document.createElement('span');
+      statusSpan.className = `status-mark ${meta.className}`;
+      const glyphSpan = document.createElement('span');
+      glyphSpan.className = 'status-glyph';
+      glyphSpan.setAttribute('aria-hidden', 'true');
+      glyphSpan.textContent = meta.glyph;
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = meta.label;
+      statusSpan.append(glyphSpan, labelSpan);
+      tdStatus.append(statusSpan);
+
+      // 5. Price (USD)
+      const tdPrice = document.createElement('td');
+      tdPrice.className = 'cell-price';
+      if (typeof item.price_usd === 'number' && Number.isFinite(item.price_usd)) {
+        const priceSpan = document.createElement('span');
+        priceSpan.className = 'price-figure';
+        priceSpan.textContent = formatUsd(item.price_usd);
+        tdPrice.append(priceSpan);
+      } else {
+        const unsetSpan = document.createElement('span');
+        unsetSpan.className = 'price-unset';
+        unsetSpan.textContent = '—';
+        unsetSpan.setAttribute('aria-label', 'Price unquoted');
+        tdPrice.append(unsetSpan);
+
+        const rangeHint = extractRangeHint(item.notes);
+        if (rangeHint) {
+          const hintSpan = document.createElement('span');
+          hintSpan.className = 'price-subnote';
+          hintSpan.textContent = `${rangeHint} est.`;
+          tdPrice.append(hintSpan);
+        }
+      }
+
+      // 6. Added Date
+      const tdDate = document.createElement('td');
+      tdDate.className = 'cell-date';
+      const timeEl = document.createElement('time');
+      timeEl.dateTime = item.added_date;
+      timeEl.textContent = item.added_date;
+      tdDate.append(timeEl);
+
+      tr.append(thId, tdItem, tdCategory, tdStatus, tdPrice, tdDate);
+      return tr;
+    }
+
+    function renderCatalog() {
+      const q = state.query.trim().toLowerCase();
+
+      const filtered = state.items
+        .filter((item) => {
+          if (state.category !== 'all' && item.category !== state.category) return false;
+          if (state.status !== 'all' && item.status !== state.status) return false;
+          if (q) {
+            const haystack = `${item.id} ${item.title} ${item.category} ${item.specs} ${item.notes}`.toLowerCase();
+            if (!haystack.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort(compareItems);
+
+      els.tbody.replaceChildren(...filtered.map(buildRow));
+
+      const hasResults = filtered.length > 0;
+      els.table.hidden = !hasResults;
+      els.emptyState.hidden = hasResults;
+
+      const filteredSum = filtered.reduce(
+        (acc, item) => (typeof item.price_usd === 'number' ? acc + item.price_usd : acc),
+        0
+      );
+
+      if (filtered.length === state.items.length) {
+        els.resultsSummary.textContent = `Showing all ${state.items.length} records`;
+      } else {
+        els.resultsSummary.textContent = `Showing ${filtered.length} of ${state.items.length} records · ${formatUsd(filteredSum)} known`;
+      }
+    }
+
+    function syncPressedButtons(container, attrName, activeValue) {
+      for (const btn of container.querySelectorAll('.filter-tab')) {
+        const isSelected = btn.dataset[attrName] === activeValue;
+        btn.setAttribute('aria-pressed', String(isSelected));
+      }
+    }
+
+    function syncSortHeaders() {
+      const headers = [
+        { th: document.getElementById('th-id'), btn: document.getElementById('sort-by-id'), field: 'id' },
+        { th: document.getElementById('th-title'), btn: document.getElementById('sort-by-title'), field: 'title' },
+        { th: document.getElementById('th-price'), btn: document.getElementById('sort-by-price'), field: 'price_usd' },
+      ];
+
+      for (const { th, btn, field } of headers) {
+        const indicator = btn.querySelector('.sort-indicator');
+        if (state.sortField === field) {
+          th.setAttribute('aria-sort', state.sortDir === 'asc' ? 'ascending' : 'descending');
+          indicator.textContent = state.sortDir === 'asc' ? '↑' : '↓';
+        } else {
+          th.setAttribute('aria-sort', 'none');
+          indicator.textContent = '';
+        }
+      }
+    }
+
+    function enableArrowKeyNavigation(strip) {
+      strip.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== 'Home' && event.key !== 'End') {
+          return;
+        }
+        const buttons = [...strip.querySelectorAll('.filter-tab')];
+        const idx = buttons.indexOf(document.activeElement);
+        if (idx === -1) return;
+
+        event.preventDefault();
+        let nextIdx = idx;
+        if (event.key === 'ArrowRight') nextIdx = (idx + 1) % buttons.length;
+        if (event.key === 'ArrowLeft') nextIdx = (idx - 1 + buttons.length) % buttons.length;
+        if (event.key === 'Home') nextIdx = 0;
+        if (event.key === 'End') nextIdx = buttons.length - 1;
+
+        buttons[nextIdx].focus();
+        buttons[nextIdx].click();
+      });
+    }
+
+    function bindEvents() {
+      els.categoryTabs.addEventListener('click', (event) => {
+        const btn = event.target.closest('.filter-tab');
+        if (!btn) return;
+        state.category = btn.dataset.category;
+        syncPressedButtons(els.categoryTabs, 'category', state.category);
+        btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        renderCatalog();
+      });
+
+      els.statusTabs.addEventListener('click', (event) => {
+        const btn = event.target.closest('.filter-tab');
+        if (!btn) return;
+        state.status = btn.dataset.status;
+        syncPressedButtons(els.statusTabs, 'status', state.status);
+        btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        renderCatalog();
+      });
+
+      enableArrowKeyNavigation(els.categoryTabs);
+      enableArrowKeyNavigation(els.statusTabs);
+
+      els.queryInput.addEventListener('input', () => {
+        state.query = els.queryInput.value;
+        renderCatalog();
+      });
+
+      document.querySelectorAll('.sort-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const field = btn.dataset.sort;
+          if (state.sortField === field) {
+            state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            state.sortField = field;
+            state.sortDir = 'asc';
+          }
+          syncSortHeaders();
+          renderCatalog();
+        });
+      });
+
+      els.resetBtn.addEventListener('click', () => {
+        state.category = 'all';
+        state.status = 'all';
+        state.query = '';
+        els.queryInput.value = '';
+        syncPressedButtons(els.categoryTabs, 'category', 'all');
+        syncPressedButtons(els.statusTabs, 'status', 'all');
+        renderCatalog();
+      });
+    }
+
+    async function init() {
+      bindEvents();
+
+      try {
+        const response = await fetch(DATA_URL, { headers: { Accept: 'application/json' } });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} ${response.statusText}`);
+        }
+        const catalog = await response.json();
+        if (!catalog || !Array.isArray(catalog.items)) {
+          throw new Error('Malformed catalog payload');
+        }
+
+        state.items = catalog.items;
+
+        if (catalog.sheet) {
+          els.metaSheet.textContent = catalog.sheet;
+        }
+        els.metaSynced.textContent = formatSyncedAt(catalog.synced_at);
+
+        if (typeof catalog.source === 'string' && catalog.source.startsWith('http')) {
+          const link = document.createElement('a');
+          link.href = catalog.source;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.className = 'masthead-link';
+          link.textContent = catalog.sheet || 'Google Sheet';
+          els.metaSheet.replaceChildren(link);
+        }
+
+        ensureDynamicTabs(state.items);
+        renderScorecard(state.items);
+        updateFilterCounts(state.items);
+        renderCatalog();
+      } catch (err) {
+        els.table.hidden = true;
+        els.resultsSummary.textContent = 'Catalog unavailable';
+        els.errorMessage.textContent = `Unable to load ./data/studio-stock.json (${err.message}).`;
+        els.errorState.hidden = false;
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

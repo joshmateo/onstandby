@@ -1,0 +1,194 @@
+{
+  "source": "https://docs.google.com/spreadsheets/d/1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o/edit",
+  "sheet": "Desk & Tech",
+  "synced_at": "2026-12-29T16:43:50Z",
+  "items": [
+    {
+      "id": "ss-001",
+      "title": "Work Louder Creator Micro 2 Pro — Agent Bundle (Black, Silent)",
+      "category": "Desk & Peripherals",
+      "status": "open",
+      "price_usd": 232,
+      "specs": "13 low-profile silent switches, CNC aluminum top/bottom frame, rotary dial, planar joystick, touch sensor, USB-C + Bluetooth, wrk. MX Agent icon keyset",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": ""
+    },
+    {
+      "id": "ss-002",
+      "title": "WoodUpp Embrace Room Divider — Basic Module 1 (BM1, 236–252 cm)",
+      "category": "Office & Home",
+      "status": "open",
+      "price_usd": 439,
+      "specs": "Natural oak veneer slats + brushed stainless steel, floor-to-ceiling tension/screw mount, compatible with Nell/Alva shelves & hooks",
+      "url": "https://woodupp.com/products/embrace-room-divider-basic-module-1-bm1-236-252-cm",
+      "added_date": "2026-12-29",
+      "notes": ""
+    },
+    {
+      "id": "ss-003",
+      "title": "Custom LEMO / FEMO Coiled USB-C to USB-C Keyboard Cable",
+      "category": "Desk & Peripherals",
+      "status": "open",
+      "price_usd": null,
+      "specs": "Mechcables / DogeMods / Space Cables — reverse-wound coil, slim-profile USB-C connector shell for Work Louder Knob1",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": "~$65–$110"
+    },
+    {
+      "id": "ss-004",
+      "title": "o-ii studio \"The Incense Burner\" - Edition 01",
+      "category": "Office & Home",
+      "status": "open",
+      "price_usd": 150,
+      "specs": "Bent anodized aluminum, numbered run of 150, fits sticks, cones, Hibi matches, and Palo Santo",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": ""
+    },
+    {
+      "id": "ss-005",
+      "title": "KUXIU X36 Magnetic Flexible Stand for iPad",
+      "category": "Desk & Peripherals",
+      "status": "open",
+      "price_usd": null,
+      "specs": "CNC aluminum articulating clamp arm, native magnetic mount for iPad Air M4 11\"/13\"",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": "~$78–$120 depending on Standard/Hub/Pro MAX"
+    },
+    {
+      "id": "ss-006",
+      "title": "Work Louder Knob1 (k•no•b•1)",
+      "category": "Desk & Peripherals",
+      "status": "open",
+      "price_usd": 439,
+      "specs": "Low-profile 75% CNC aluminum mechanical keyboard with dual rotary dials, 100×310 px LCD, USB-C + Bluetooth, 55g linear switches",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": ""
+    },
+    {
+      "id": "ss-007",
+      "title": "KEF S3 Floor Stands (1 Pair / 2 Stands)",
+      "category": "Hi-Fi Audio",
+      "status": "open",
+      "price_usd": null,
+      "specs": "24\" aluminum speaker stands with integrated cable management for KEF R3 Meta",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": ""
+    },
+    {
+      "id": "ss-008",
+      "title": "GEARit 14 AWG Braided OFC Speaker Wire with Banana Plugs (1 Pair / 2 Cables)",
+      "category": "Hi-Fi Audio",
+      "status": "open",
+      "price_usd": null,
+      "specs": "For Evo 150 to KEF R3 Meta",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": ""
+    },
+    {
+      "id": "ss-009",
+      "title": "DH Labs Silver Sonic D-750 Digital Coaxial Cable (1 Cable)",
+      "category": "Hi-Fi Audio",
+      "status": "open",
+      "price_usd": null,
+      "specs": "75-ohm S/PDIF cable for Audiolab 6000CDT to Evo 150",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": ""
+    },
+    {
+      "id": "ss-010",
+      "title": "Shielded Single RCA Subwoofer Cable (1 Cable)",
+      "category": "Hi-Fi Audio",
+      "status": "open",
+      "price_usd": null,
+      "specs": "e.g., SVS SoundPath or AudioQuest Black Lab, for Evo 150 to KEF KC62",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": ""
+    },
+    {
+      "id": "ss-011",
+      "title": "KEF KC62 Subwoofer (1 Unit)",
+      "category": "Hi-Fi Audio",
+      "status": "open",
+      "price_usd": null,
+      "specs": "Compact dual force-cancelling 6.5\" drivers, 1,000W RMS",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": "~$1,299–$1,699"
+    },
+    {
+      "id": "ss-012",
+      "title": "KEF R3 Meta (Walnut) (1 Pair / 2 Speakers)",
+      "category": "Hi-Fi Audio",
+      "status": "open",
+      "price_usd": 2499.99,
+      "specs": "Three-way bookshelf loudspeakers with 12th-gen Uni-Q driver and MAT",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": "Approximate (~$2,499.99)"
+    },
+    {
+      "id": "ss-013",
+      "title": "Teenage Engineering CM-15",
+      "category": "Desk & Peripherals",
+      "status": "open",
+      "price_usd": 1199,
+      "specs": "Portable battery-powered super-cardioid condenser mic, USB-C / mini-XLR / 3.5 mm",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": ""
+    },
+    {
+      "id": "ss-014",
+      "title": "Audiolab 6000CDT (1 Unit)",
+      "category": "Hi-Fi Audio",
+      "status": "open",
+      "price_usd": 599,
+      "specs": "Dedicated slot-loading CD transport with read-ahead buffer, no built-in DAC",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": "Approximate (~$599)"
+    },
+    {
+      "id": "ss-015",
+      "title": "BenQ ScreenBar Halo 2",
+      "category": "Desk & Peripherals",
+      "status": "owned",
+      "price_usd": null,
+      "specs": "Monitor light bar",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": "Checked in Google Keep"
+    },
+    {
+      "id": "ss-016",
+      "title": "Apple HomeView",
+      "category": "Office & Home",
+      "status": "open",
+      "price_usd": null,
+      "specs": "Smart home display",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": ""
+    },
+    {
+      "id": "ss-017",
+      "title": "Electronic Materials Office Altar II",
+      "category": "Desk & Peripherals",
+      "status": "owned",
+      "price_usd": 329,
+      "specs": "Ultra-thin low-profile Mac mechanical keyboard",
+      "url": null,
+      "added_date": "2026-12-29",
+      "notes": "Pre-order, ships Summer 2027 (checked in Google Keep)"
+    }
+  ]
+}

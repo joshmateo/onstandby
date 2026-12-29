@@ -1,0 +1,784 @@
+/* ==========================================================================
+   Studio Stock — Swiss-Editorial Hardware & Audio Ledger
+   High-contrast typographic grid. Zero card chrome, pills, or neon accents.
+   ========================================================================== */
+
+:root {
+  color-scheme: light dark;
+
+  /* Light archival paper & carbon ink palette */
+  --paper: #f6f5f0;
+  --paper-elevated: #efede6;
+  --paper-hover: #eae7de;
+  --ink: #111110;
+  --ink-secondary: #454440;
+  --ink-muted: #66645e;
+  --rule-strong: #111110;
+  --rule-subtle: #cbc8be;
+  --accent: #b8251b;
+
+  /* Typography */
+  --font-sans: "Inter", "Helvetica Neue", Helvetica, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+
+  /* Spacing & Grid */
+  --page-max: 78rem;
+  --gutter: clamp(1rem, 3vw, 2.5rem);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111110;
+    --paper-elevated: #191917;
+    --paper-hover: #20201d;
+    --ink: #f2f0e8;
+    --ink-secondary: #c2bfb4;
+    --ink-muted: #969388;
+    --rule-strong: #f2f0e8;
+    --rule-subtle: #33322e;
+    --accent: #ff6559;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-family: var(--font-sans);
+  font-size: 100%;
+  line-height: 1.5;
+  background-color: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-shell {
+  inline-size: 100%;
+  max-inline-size: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  padding-block: clamp(1.5rem, 4vw, 3rem) 4rem;
+  flex: 1;
+}
+
+/* Accessibility utilities */
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   1. Masthead
+   ========================================================================== */
+
+.masthead {
+  border-block-start: 3px solid var(--rule-strong);
+  border-block-end: 1px solid var(--rule-strong);
+  padding-block: 1.25rem 1.5rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (width >= 48rem) {
+  .masthead {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: end;
+    gap: 2rem;
+  }
+}
+
+.masthead-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  margin: 0 0 0.375rem;
+}
+
+.masthead-title {
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  margin: 0;
+}
+
+.masthead-subtitle {
+  margin: 0.625rem 0 0;
+  font-size: 0.9375rem;
+  color: var(--ink-secondary);
+  max-inline-size: 46ch;
+}
+
+.masthead-meta {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1.5rem;
+  border-block-start: 1px solid var(--rule-subtle);
+  padding-block-start: 0.875rem;
+}
+
+@media (width >= 48rem) {
+  .masthead-meta {
+    border-block-start: 0;
+    padding-block-start: 0;
+    justify-self: end;
+    text-align: right;
+  }
+}
+
+.masthead-meta dt {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.masthead-meta dd {
+  margin: 0.125rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.masthead-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
+.masthead-link:hover {
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   2. Scorecard Summary Bar
+   ========================================================================== */
+
+.scorecard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block-end: 1.5px solid var(--rule-strong);
+}
+
+@media (width >= 40rem) {
+  .scorecard {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 60rem) {
+  .scorecard {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.scorecard-cell {
+  padding-block: 1rem 1.125rem;
+  padding-inline: 0 1rem;
+  border-block-end: 1px solid var(--rule-subtle);
+}
+
+@media (width >= 60rem) {
+  .scorecard-cell {
+    border-block-end: 0;
+    padding-inline: 1.25rem;
+    border-inline-start: 1px solid var(--rule-subtle);
+  }
+
+  .scorecard-cell:first-child {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+
+  .scorecard-cell:last-child {
+    padding-inline-end: 0;
+  }
+}
+
+.scorecard-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+
+.scorecard-value {
+  display: block;
+  margin-block-start: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: clamp(1.375rem, 2.2vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.scorecard-note {
+  display: block;
+  margin-block-start: 0.2rem;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+/* ==========================================================================
+   3. Filter Controls (Category Tabs + Status Filter + Query)
+   ========================================================================== */
+
+.controls-bar {
+  border-block-end: 1px solid var(--rule-strong);
+  padding-block: 0.75rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.controls-row-primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-inline-size: 0;
+}
+
+.filter-group-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.tab-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 1.25rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scroll-snap-type: inline proximity;
+}
+
+.filter-tab {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding-block: 0.5rem 0.75rem;
+  padding-inline: 0;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  white-space: nowrap;
+  transition: color 120ms ease;
+}
+
+.filter-tab:hover {
+  color: var(--ink);
+}
+
+/* Selected indicator uses border on pseudo-element so dimensions never shift
+   and Windows High Contrast / Forced Colors Mode preserves the active bar. */
+.filter-tab[aria-pressed="true"] {
+  color: var(--ink);
+}
+
+.filter-tab[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  border-block-end: 2.5px solid var(--rule-strong);
+}
+
+.filter-count {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.filter-tab[aria-pressed="true"] .filter-count {
+  color: var(--ink);
+}
+
+.controls-row-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  border-block-start: 1px solid var(--rule-subtle);
+  padding-block: 0.5rem;
+}
+
+.query-box {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1 1 14rem;
+  max-inline-size: 22rem;
+}
+
+.query-label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  flex: none;
+}
+
+.query-input {
+  inline-size: 100%;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-block-end: 1px solid var(--rule-subtle);
+  border-radius: 0;
+  padding-block: 0.25rem;
+  padding-inline: 0.125rem;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+.query-input::placeholder {
+  color: var(--ink-muted);
+}
+
+.query-input:focus {
+  outline: none;
+  border-block-end-color: var(--rule-strong);
+}
+
+.results-meta {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: auto;
+}
+
+/* ==========================================================================
+   4. Catalog Ledger Table (Container-Query Responsive)
+   ========================================================================== */
+
+.table-wrapper {
+  container-type: inline-size;
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+.catalog-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+  --label-id: "ID";
+  --label-category: "Category";
+  --label-status: "Status";
+  --label-price: "Price (USD)";
+  --label-added: "Added";
+}
+
+.catalog-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background-color: var(--paper);
+  border-block-end: 1.5px solid var(--rule-strong);
+  padding-block: 0.75rem;
+  padding-inline: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.catalog-table thead th:first-child,
+.catalog-table tbody th:first-child,
+.catalog-table tbody td:first-child {
+  padding-inline-start: 0;
+}
+
+.catalog-table thead th:last-child,
+.catalog-table tbody td:last-child {
+  padding-inline-end: 0;
+}
+
+.sort-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.sort-btn:hover {
+  color: var(--ink);
+}
+
+.sort-indicator {
+  font-size: 0.75rem;
+  color: var(--ink);
+}
+
+.catalog-table tbody tr {
+  transition: background-color 100ms ease;
+}
+
+.catalog-table tbody tr:hover {
+  background-color: var(--paper-hover);
+}
+
+.catalog-table tbody th,
+.catalog-table tbody td {
+  padding-block: 1rem;
+  padding-inline: 0.75rem;
+  border-block-end: 1px solid var(--rule-subtle);
+  vertical-align: top;
+}
+
+.cell-id {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  inline-size: 5.5rem;
+}
+
+.cell-item {
+  min-inline-size: 18rem;
+  max-inline-size: 38rem;
+}
+
+.item-title-row {
+  font-size: 0.96875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.item-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.item-link:hover {
+  color: var(--accent);
+}
+
+.item-link-arrow {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  margin-inline-start: 0.25rem;
+}
+
+.item-specs {
+  margin: 0.3rem 0 0;
+  font-size: 0.84375rem;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.item-notes {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+
+.cell-category {
+  font-size: 0.84375rem;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.cell-status {
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.status-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 500;
+}
+
+.status-glyph {
+  font-size: 0.6875rem;
+  line-height: 1;
+}
+
+.status-owned {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.status-open {
+  color: var(--ink-secondary);
+}
+
+.status-archived {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+.cell-price,
+.catalog-table thead th.col-price {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.catalog-table thead th.col-price .sort-btn {
+  margin-inline-start: auto;
+}
+
+.price-figure {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.price-unset {
+  font-size: 0.84375rem;
+  color: var(--ink-muted);
+}
+
+.price-subnote {
+  display: block;
+  margin-block-start: 0.15rem;
+  font-size: 0.6875rem;
+  color: var(--ink-muted);
+}
+
+.cell-date {
+  font-family: var(--font-mono);
+  font-size: 0.78125rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Stacked responsive ledger below 720px container width */
+@container (width < 45rem) {
+  .catalog-table,
+  .catalog-table tbody,
+  .catalog-table tr,
+  .catalog-table th,
+  .catalog-table td {
+    display: block;
+  }
+
+  .catalog-table thead {
+    display: none;
+  }
+
+  .catalog-table tbody tr {
+    padding-block: 1.125rem;
+    border-block-end: 1px solid var(--rule-strong);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 1rem;
+  }
+
+  .catalog-table tbody th,
+  .catalog-table tbody td {
+    padding: 0;
+    border-block-end: 0;
+    inline-size: auto;
+    min-inline-size: 0;
+    max-inline-size: none;
+  }
+
+  .cell-id {
+    grid-column: 1 / 2;
+  }
+
+  .cell-status {
+    grid-column: 2 / 3;
+    justify-self: end;
+  }
+
+  .cell-item {
+    grid-column: 1 / -1;
+    margin-block: 0.15rem 0.35rem;
+  }
+
+  .cell-category {
+    grid-column: 1 / 2;
+  }
+
+  .cell-price {
+    grid-column: 2 / 3;
+    text-align: right;
+  }
+
+  .cell-date {
+    grid-column: 1 / -1;
+    padding-block-start: 0.25rem;
+    border-block-start: 1px dotted var(--rule-subtle);
+  }
+
+  .cell-category::before {
+    content: var(--label-category) ": ";
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-muted);
+  }
+
+  .cell-date::before {
+    content: var(--label-added) ": ";
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+}
+
+/* ==========================================================================
+   5. Empty / Error States & Footer
+   ========================================================================== */
+
+.ledger-status-box {
+  padding-block: 3rem;
+  border-block-end: 1px solid var(--rule-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.ledger-status-box[hidden] {
+  display: none;
+}
+
+.ledger-status-text {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--ink-secondary);
+}
+
+.ledger-error-box {
+  border-block-start: 2px solid var(--accent);
+}
+
+.reset-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--rule-strong);
+  border-radius: 0;
+  padding: 0.45rem 0.875rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.reset-btn:hover {
+  background-color: var(--ink);
+  color: var(--paper);
+}
+
+.colophon {
+  max-inline-size: var(--page-max);
+  inline-size: 100%;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  padding-block: 1.5rem 2.5rem;
+  border-block-start: 1px solid var(--rule-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+.colophon p {
+  margin: 0;
+}
+
+/* ==========================================================================
+   6. Forced Colors / High Contrast Mode Support
+   ========================================================================== */
+
+@media (forced-colors: active) {
+  .filter-tab[aria-pressed="true"]::after {
+    border-block-end-color: Highlight;
+  }
+
+  .reset-btn {
+    border-color: ButtonText;
+  }
+}
