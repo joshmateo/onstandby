@@ -1,16 +1,17 @@
-# AGENTS.md — Studio Stock Repository Contract
+# AGENTS.md — OnStandby Repository Contract
 
 ## Single Source of Truth
 
-The canonical upstream dataset for this repository is the **`Desk & Tech`** tab of the **`Studio Stock`** Google Sheet:
+The canonical upstream dataset for this repository (`joshmateo/onstandby`) is the **`Desk & Tech`** tab of the **`OnStandby`** Google Sheet:
 
-- **Spreadsheet Title:** `Studio Stock`
+- **Repository:** `joshmateo/onstandby`
+- **Spreadsheet Title:** `OnStandby`
 - **Spreadsheet ID:** `1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o`
 - **Spreadsheet URL:** `https://docs.google.com/spreadsheets/d/1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o/edit`
 - **Catalog Tab & Range:** `'Desk & Tech'!A1:I`
-- **Downstream Artifact:** `data/studio-stock.json`
+- **Downstream Artifact:** `data/onstandby.json`
 
-Data flows strictly one-way from the Google Sheet into `data/studio-stock.json` via `scripts/sync-from-sheet.mjs`, which in turn powers the static catalog UI (`index.html` + `styles.css`). Do **not** hand-edit `data/studio-stock.json` without also updating the upstream Sheet and re-running the sync script.
+Data flows strictly one-way from the Google Sheet into `data/onstandby.json` via `scripts/sync-from-sheet.mjs`, which in turn powers the static catalog UI (`index.html` + `styles.css`). Do **not** hand-edit `data/onstandby.json` without also updating the upstream Sheet and re-running the sync script.
 
 ### Sheet Protection Rules (Mandatory)
 
@@ -20,7 +21,7 @@ Data flows strictly one-way from the Google Sheet into `data/studio-stock.json` 
 
 ---
 
-## Schema Contract (`data/studio-stock.json`)
+## Schema Contract (`data/onstandby.json`)
 
 ### Top-Level Envelope
 
@@ -29,8 +30,8 @@ Keys must appear in this exact deterministic order:
 ```json
 {
   "source": "https://docs.google.com/spreadsheets/d/1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o/edit",
-  "sheet": "Desk & Tech",
-  "synced_at": "2026-12-29T16:43:50Z",
+  "sheet": "OnStandby",
+  "synced_at": "2026-12-29T18:05:45Z",
   "items": []
 }
 ```
@@ -38,7 +39,7 @@ Keys must appear in this exact deterministic order:
 | Field | Type | Rule |
 | :--- | :--- | :--- |
 | `source` | `string` | Non-empty canonical Google Sheet URL. |
-| `sheet` | `string` | Source tab name (`"Desk & Tech"`). |
+| `sheet` | `string` | Source sheet name (`"OnStandby"`). |
 | `synced_at` | `string` | UTC ISO-8601 timestamp (`YYYY-MM-DDTHH:mm:ssZ`). Preserved across runs if normalized `items` are unchanged. |
 | `items` | `Array<Item>` | Deduplicated by `id` and sorted ascending by numeric `id` suffix (`ss-001`, `ss-002`, …). |
 
@@ -72,7 +73,7 @@ node scripts/sync-from-sheet.mjs
 # 3. Sync from an exported CSV or Sheets API v4 JSON file
 node scripts/sync-from-sheet.mjs --input /path/to/export.csv
 
-# 4. Validate data/studio-stock.json against all schema & key-order rules
+# 4. Validate data/onstandby.json against all schema & key-order rules
 node scripts/sync-from-sheet.mjs --verify
 
 # 5. Preview the static catalog locally
@@ -83,6 +84,6 @@ python3 -m http.server 8000
 
 ## Static Frontend & Deployment Guidelines
 
-- **Zero build step:** `index.html` and `styles.css` are served directly as static assets alongside `data/studio-stock.json` using relative paths (`./styles.css`, `./data/studio-stock.json`) so the site works identically at root `/` and under a GitHub Pages project path `/studio-stock/`.
+- **Zero build step:** `index.html` and `styles.css` are served directly as static assets alongside `data/onstandby.json` using relative paths (`./styles.css`, `./data/onstandby.json`) so the site works identically at root `/` and under a GitHub Pages project path `/onstandby/`.
 - **Visual direction:** Swiss-editorial, high-contrast typographic layout with sharp hairline rules, tabular numerals, accessible contrast, and zero card-chrome or neon clutter.
-- **GitHub Pages:** `.github/workflows/pages.yml` validates `scripts/sync-from-sheet.mjs` and `data/studio-stock.json`, stages `index.html`, `styles.css`, and `data/studio-stock.json`, and deploys on pushes to `main`.
+- **GitHub Pages:** `.github/workflows/pages.yml` validates `scripts/sync-from-sheet.mjs` and `data/onstandby.json`, stages `index.html`, `styles.css`, and `data/onstandby.json`, and deploys on pushes to `main`.

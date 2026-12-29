@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Sync pipeline: Google Sheet "Studio Stock" (tab: "Desk & Tech") -> data/studio-stock.json
+ * Sync pipeline: Google Sheet "OnStandby" (tab: "Desk & Tech") -> data/onstandby.json
  *
  * Node >= 20, zero external dependencies.
  * Read-only against Google Sheets: NEVER mutates cells or touches scorecard formulas in K1:L10.
@@ -9,7 +9,7 @@
  *   node scripts/sync-from-sheet.mjs                         # Sync via authenticated `gsheets` CLI
  *   node scripts/sync-from-sheet.mjs --input export.csv      # Sync from exported CSV or API JSON file
  *   node scripts/sync-from-sheet.mjs --api-key $SHEETS_KEY   # Sync via Sheets REST API v4
- *   node scripts/sync-from-sheet.mjs --verify                # Validate data/studio-stock.json schema
+ *   node scripts/sync-from-sheet.mjs --verify                # Validate data/onstandby.json schema
  */
 
 import { execFileSync } from 'node:child_process';
@@ -21,8 +21,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '..');
 
 export const DEFAULT_SPREADSHEET_ID = '1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o';
+export const DEFAULT_SHEET_NAME = 'OnStandby';
 export const DEFAULT_SHEET_TAB = 'Desk & Tech';
-export const DEFAULT_OUTPUT_PATH = resolve(REPO_ROOT, 'data/studio-stock.json');
+export const DEFAULT_OUTPUT_PATH = resolve(REPO_ROOT, 'data/onstandby.json');
 
 export const ITEM_KEYS = Object.freeze([
   'id',
@@ -43,10 +44,11 @@ const NUMERIC_PRICE_PATTERN = /^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?\s*$/;
 
 function parseArgs(argv) {
   const options = {
-    sheetId: process.env.STUDIO_STOCK_SHEET_ID || DEFAULT_SPREADSHEET_ID,
-    sheet: process.env.STUDIO_STOCK_SHEET_TAB || DEFAULT_SHEET_TAB,
+    sheetId: process.env.ONSTANDBY_SHEET_ID || DEFAULT_SPREADSHEET_ID,
+    sheetName: process.env.ONSTANDBY_SHEET_NAME || DEFAULT_SHEET_NAME,
+    sheet: process.env.ONSTANDBY_SHEET_TAB || DEFAULT_SHEET_TAB,
     input: null,
-    csvUrl: process.env.STUDIO_STOCK_CSV_URL || null,
+    csvUrl: process.env.ONSTANDBY_CSV_URL || null,
     apiKey: process.env.GOOGLE_SHEETS_API_KEY || null,
     output: DEFAULT_OUTPUT_PATH,
     syncedAt: null,
@@ -68,6 +70,9 @@ function parseArgs(argv) {
     switch (arg) {
       case '--sheet-id':
         options.sheetId = next();
+        break;
+      case '--sheet-name':
+        options.sheetName = next();
         break;
       case '--sheet':
         options.sheet = next();
@@ -112,11 +117,12 @@ function printHelp() {
 
 Options:
   --sheet-id <id>     Google Spreadsheet ID (default: ${DEFAULT_SPREADSHEET_ID})
+  --sheet-name <name> Spreadsheet name recorded in metadata (default: "${DEFAULT_SHEET_NAME}")
   --sheet <name>      Tab name to read (default: "${DEFAULT_SHEET_TAB}")
   --input, -i <path>  Read from local CSV export or JSON payload ("-" for stdin)
   --csv-url <url>     Fetch CSV export URL directly
   --api-key <key>     Fetch via Google Sheets API v4 (or set GOOGLE_SHEETS_API_KEY)
-  --output, -o <path> Output JSON path (default: data/studio-stock.json)
+  --output, -o <path> Output JSON path (default: data/onstandby.json)
   --synced-at <iso>   Override synced_at ISO-8601 timestamp
   --dry-run           Print normalized JSON to stdout without writing
   --verify            Validate existing output file against schema rules
@@ -565,7 +571,7 @@ async function main() {
         existing &&
         typeof existing.synced_at === 'string' &&
         JSON.stringify(existing.items) === JSON.stringify(items) &&
-        existing.sheet === options.sheet
+        existing.sheet === options.sheetName
       ) {
         syncedAt = existing.synced_at;
       }
@@ -576,7 +582,7 @@ async function main() {
 
   const document = {
     source: `https://docs.google.com/spreadsheets/d/${options.sheetId}/edit`,
-    sheet: options.sheet,
+    sheet: options.sheetName,
     synced_at: syncedAt,
     items,
   };
@@ -591,7 +597,7 @@ async function main() {
 
   mkdirSync(dirname(options.output), { recursive: true });
   writeFileSync(options.output, serialized, 'utf8');
-  console.log(`Synced ${items.length} items from "${options.sheet}" -> ${options.output}`);
+  console.log(`Synced ${items.length} items from "${options.sheetName}" (${options.sheet}) -> ${options.output}`);
 }
 
 const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);

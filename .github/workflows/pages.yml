@@ -39,7 +39,7 @@ jobs:
         run: |
           mkdir -p _site/data
           cp index.html styles.css _site/
-          cp data/studio-stock.json _site/data/studio-stock.json
+          cp data/onstandby.json _site/data/onstandby.json
           touch _site/.nojekyll
 
       - name: Configure Pages
