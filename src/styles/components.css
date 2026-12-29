@@ -774,7 +774,7 @@
 .entry-img--packshot {
   object-fit: contain;
   mix-blend-mode: multiply;
-  filter: contrast(1.03) saturate(0.95);
+  filter: brightness(1.05) contrast(1.06) saturate(0.95);
 }
 
 .entry-img--lifestyle {
@@ -1393,7 +1393,7 @@
 .search-result-thumb--packshot img {
   object-fit: contain;
   mix-blend-mode: multiply;
-  filter: contrast(1.03) saturate(0.95);
+  filter: brightness(1.05) contrast(1.06) saturate(0.95);
 }
 
 .search-result-thumb--lifestyle img {
