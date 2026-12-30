@@ -250,11 +250,17 @@
   }
 }
 
-/* 2b. Filter-Reactive Cost Breakdown Strip */
+/* 2b. Filter-Reactive Sticky Owner Cost Summary HUD (hidden by default) */
 .cost-strip {
+  position: sticky;
+  inset-block-start: var(--nav-h);
+  z-index: 30;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
+  background-color: var(--surface-nav);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-block-end: 1px solid var(--line);
 }
 

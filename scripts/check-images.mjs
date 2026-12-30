@@ -17,6 +17,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { extractImageUrlAndFrame, parseInsetTuple } from '../compiler/image-frame.mjs';
+import { inspectProductUrlHygiene } from './verify-catalog.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '..');
@@ -189,11 +190,9 @@ const BOT_WALL_STATUSES = new Set([401, 403, 429, 999]);
 
 async function checkProductUrl(item, timeoutMs) {
   const base = { id: item.id, title: item.title, url: item.url };
-  if (typeof item.url !== 'string' || !item.url.trim()) {
-    return { ...base, level: 'fail', reason: 'empty url' };
-  }
-  if (!/^https?:\/\//i.test(item.url)) {
-    return { ...base, level: 'fail', reason: 'url must be http(s)' };
+  const hygieneError = inspectProductUrlHygiene(item.url);
+  if (hygieneError) {
+    return { ...base, level: 'fail', reason: hygieneError };
   }
   const headers = { 'User-Agent': USER_AGENT, Accept: 'text/html,*/*;q=0.8' };
   try {

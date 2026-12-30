@@ -248,7 +248,7 @@ ${statusPillsHtml}
 ${accessoryToggleHtml}
         </search>
 
-        <dl class="cost-strip" id="cost-breakdown" aria-label="Cost breakdown">
+        <dl class="cost-strip" id="cost-breakdown" aria-label="Cost breakdown" hidden aria-hidden="true">
 ${costCellsHtml}
         </dl>
 

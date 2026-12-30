@@ -21,6 +21,11 @@ import {
 } from '../compiler/image-frame.mjs';
 import { computeImageFocus } from '../scripts/calibrate-focus.mjs';
 import { extractRawObjects, normalizeItems } from '../scripts/sync-from-sheet.mjs';
+import {
+  verifyCatalogAndDist,
+  inspectProductUrlHygiene,
+  findCssWellGuardrailViolations,
+} from '../scripts/verify-catalog.mjs';
 import { runBuild } from '../build.mjs';
 import { buildSystemCatalog } from '../.agents/skills/onstandby-design-system/scripts/sync-catalog.mjs';
 
@@ -288,6 +293,30 @@ test('image_frame and #os-* URL fragments parse from JSON and Sheet Column J whi
   assert.ok(html.includes('object-media-stage--blend-multiply'), 'packshot/cutout levels must blend on stage wrapper');
   assert.ok(html.includes('object-img--cutout'), 'os-005 and os-017 must render with .object-img--cutout');
   assert.ok(html.includes('--os-inset:15.58% 7.14% 39.66% 6.7%'), 'os-017 cutout inset must be pre-rendered');
+});
+
+test('Tier 1 verify-catalog gate enforces link hygiene, 3+ specs, default-hidden Owner Cost HUD, and CSS well guardrails', () => {
+  const result = verifyCatalogAndDist();
+  assert.equal(result.itemCount, 27);
+
+  // URL hygiene checks
+  assert.equal(inspectProductUrlHygiene('https://us.kef.com/products/r3-meta'), null);
+  assert.equal(inspectProductUrlHygiene('https://mogamicable.com/category/products/gold-RCA-RCA_6_12.php'), null);
+  assert.match(inspectProductUrlHygiene('http://us.kef.com/products/r3-meta'), /https:\/\//);
+  assert.match(inspectProductUrlHygiene('https://kuxiu.co/collections/ipad-stands'), /collection/);
+  assert.match(inspectProductUrlHygiene('https://www.apple.com/shop/buy-home/apple-homeview'), /checkout\/buy funnel/);
+  assert.match(inspectProductUrlHygiene('https://us.kef.com/products/r3-meta?variant=12345'), /variant/);
+  assert.match(inspectProductUrlHygiene('https://us.kef.com/products/r3-meta?utm_source=ig'), /utm_source/);
+
+  // Outer well CSS guardrail checks
+  assert.ok(findCssWellGuardrailViolations('.object-well { padding: 0; }').length > 0);
+  assert.ok(findCssWellGuardrailViolations('.object-well--fallback { --well-pad: 0px; }').length > 0);
+  assert.ok(findCssWellGuardrailViolations('.object-img--lifestyle { object-fit: cover; }').length > 0);
+  assert.deepEqual(findCssWellGuardrailViolations('.object-img--mat { object-fit: cover; }'), []);
+
+  // Static HTML renders #cost-breakdown hidden and aria-hidden="true" by default
+  const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  assert.match(html, /<dl class="cost-strip" id="cost-breakdown"[^>]*\bhidden\b[^>]*aria-hidden="true">/);
 });
 
 test('design system catalog skill has zero drift against src/tokens.json, src/styles, and components', () => {

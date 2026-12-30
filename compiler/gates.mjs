@@ -122,11 +122,20 @@ export function validateOutput(html, fileName, { cssHash, jsHashes = {}, compile
   if (htmlNoScripts.includes('\u2014')) {
     errors.push(`${fileName}: em-dash (—) detected in rendered HTML copy`);
   }
+  if (/\b(?:Source\s+Sheet|Last\s+Synced|Schema\s+Contract)\b/i.test(htmlNoScripts)) {
+    errors.push(`${fileName}: pipeline/provenance banner text detected in rendered HTML copy`);
+  }
   if (/Loading catalog/i.test(htmlNoScripts)) {
     errors.push(`${fileName}: found "Loading catalog" placeholder; gallery cards must be pre-rendered at build time`);
   }
   if (!htmlNoScripts.includes('class="object-card"')) {
     errors.push(`${fileName}: missing pre-rendered .object-card elements in compiled HTML`);
+  }
+  const costTagMatch = htmlNoScripts.match(/<dl\b[^>]*\bid="cost-breakdown"[^>]*>/i);
+  if (!costTagMatch) {
+    errors.push(`${fileName}: missing <dl id="cost-breakdown"> Owner Cost HUD strip`);
+  } else if (!/\bhidden\b/i.test(costTagMatch[0]) || !/\baria-hidden="true"/i.test(costTagMatch[0])) {
+    errors.push(`${fileName}: #cost-breakdown must render with hidden and aria-hidden="true" by default`);
   }
 
   // 8. Same-page #fragment anchor integrity

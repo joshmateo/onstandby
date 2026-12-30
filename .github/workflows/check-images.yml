@@ -21,10 +21,9 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Check catalog remote image URLs & optical centering
+      - name: Check catalog remote image URLs, Tier 1 guardrails & optical centering
         run: |
-          node --check scripts/check-images.mjs
-          node --check scripts/calibrate-focus.mjs
-          node scripts/check-images.mjs
           python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow
+          npm run check
+          node scripts/check-images.mjs
           node scripts/calibrate-focus.mjs --check

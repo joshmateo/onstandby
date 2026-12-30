@@ -73,9 +73,13 @@ export const ITEM_KEYS = Object.freeze([
 export const VALID_IMAGE_BACKDROPS = new Set(['white', 'cool-white', 'light-grey', 'mid-grey']);
 
 export const VALID_STATUSES = new Set(['open', 'owned', 'archived']);
-const ID_PATTERN = /^(?:os|ss)-\d{3,}$/;
+const ID_PATTERN = /^os-\d{3,}$/;
+const LEGACY_ID_PATTERN = /^ss-(\d{3,})$/;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const NUMERIC_PRICE_PATTERN = /^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?\s*$/;
+const TRACKING_URL_PARAMS = ['utm_', 'fbclid', 'gclid', 'mc_cid', 'mc_eid', 'ref', 'ref_', 'variant', 'srsltid'];
+const QUANTITY_TITLE_PAREN_RE =
+  /\s*\((?:(?:1\s+(?:pair|unit|cable|set))|(?:\d+\s*(?:x|pack|pcs|speakers|stands|cables|units))|(?:x\s*\d+)|(?:pair|set\s+of\s+\d+|qty\s*\d+))[^)]*\)/gi;
 
 const USER_AGENT =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -134,7 +138,7 @@ const DOMAIN_BRAND_MAP = new Map([
 ]);
 
 const NON_PRODUCT_ASSET_RE =
-  /(?:favicon|apple-touch-icon|\/cursors?\/|echo\.png|fc-free-badge|designaward|award|chevron|close\.svg|\.svg(?:\?|$)|sticker-\d|wrk_?mat|wrk_cable|accessories-thumb|accessories-(?:mat|case|cap|booster)|m-dial-pack|desk-mat|rigid-case|typical-contents|in-the-box|native-app-|logo\.png|\/u_file\/[^/]+\/[^/]+\/\d+\/(?:\d+\/)?photo\/)/i;
+  /(?:favicon|apple-touch-icon|\/cursors?\/|echo\.png|fc-free-badge|designaward|award|chevron|close\.svg|\.svg(?:\?|$)|sticker-\d|wrk_?mat|wrk_cable|accessories-thumb|accessories-(?:mat|case|cap|booster)|m-dial-pack|desk-mat|rigid-case|typical-contents|in-the-box|native-app-|logo\.png|\/u_file\/[^/]+\/[^/]+\/\d+\/(?:\d+\/)?photo\/|(?:[-_./]views|lineup|line-up|all[-_]?colou?rs|family|comparison|exploded|diagram|bundle)(?:[-_./?]|$))/i;
 
 const LIFESTYLE_OR_BANNER_RE =
   /(?:lifestyle|in[_-]?context|in[_-]?situ|insitu|environmental|open-graph|og-card|og[_-]image|film-poster|framerusercontent\.com\/assets\/|framerusercontent\.com\/images\/|unselect-gallery|stakes|monitor-lighting|comprehensive-lighting)/i;
@@ -465,6 +469,33 @@ function normalizeAddedDate(rawDate, id) {
   throw new Error(`added_date for ${id} must be ISO YYYY-MM-DD, received "${text}"`);
 }
 
+function cleanEditorialText(raw, emDashReplacement = ', ') {
+  return String(raw ?? '')
+    .replace(/\s*\u2014\s*/g, emDashReplacement)
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+function normalizeIngestTitle(rawTitle) {
+  let title = cleanEditorialText(rawTitle, ' · ');
+  title = title.replace(QUANTITY_TITLE_PAREN_RE, '').replace(/\s{2,}/g, ' ').trim();
+  return title;
+}
+
+function normalizeIngestSpecs(rawSpecs) {
+  let specs = cleanEditorialText(rawSpecs, ', ');
+  if (!specs) return '';
+  let parts = specs.split(',').map((s) => s.trim()).filter(Boolean);
+  if (parts.length < 3) {
+    // Split dense 2-clause compound technical descriptions cleanly at " with " or "battery-powered "
+    specs = specs
+      .replace(/\bbattery-powered\s+(?=super-cardioid|large-diaphragm|condenser)/i, 'battery-powered, ')
+      .replace(/\s+with\s+(?=[a-z0-9-]+(?:\s+[a-z0-9-]+){1,5},)/i, ', ');
+    parts = specs.split(',').map((s) => s.trim()).filter(Boolean);
+  }
+  return parts.join(', ');
+}
+
 function normalizeUrl(rawUrl, id, fieldName = 'url') {
   if (rawUrl === null || rawUrl === undefined) return null;
   const text = String(rawUrl).trim();
@@ -479,6 +510,29 @@ function normalizeUrl(rawUrl, id, fieldName = 'url') {
 
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new Error(`Unsupported ${fieldName} protocol for ${id}: "${parsed.protocol}"`);
+  }
+
+  if (fieldName === 'url') {
+    if (parsed.protocol === 'http:') {
+      parsed.protocol = 'https:';
+    }
+    for (const key of [...parsed.searchParams.keys()]) {
+      const lower = key.toLowerCase();
+      if (TRACKING_URL_PARAMS.some((p) => lower === p || lower.startsWith(p))) {
+        parsed.searchParams.delete(key);
+      }
+    }
+    parsed.pathname = parsed.pathname.replace(/^\/collections\/[^/]+\/products\//i, '/products/');
+    if (/\/buy\.html$/i.test(parsed.pathname)) {
+      parsed.pathname = parsed.pathname.replace(/\/buy\.html$/i, '.html');
+    } else if (
+      parsed.hostname.toLowerCase().endsWith('apple.com') &&
+      /^\/shop\/buy-[^/]+\/([^/]+)(?:\/.*)?$/i.test(parsed.pathname)
+    ) {
+      const match = parsed.pathname.match(/^\/shop\/buy-[^/]+\/([^/]+)(?:\/.*)?$/i);
+      if (match && match[1]) parsed.pathname = `/${match[1]}/`;
+    }
+    return parsed.toString();
   }
 
   return text;
@@ -1118,17 +1172,21 @@ export function normalizeItems(rawObjects) {
   const byId = new Map();
 
   for (const raw of rawObjects) {
-    const id = String(raw.id ?? '').trim().toLowerCase();
+    let id = String(raw.id ?? '').trim().toLowerCase();
+    const legacyMatch = id.match(LEGACY_ID_PATTERN);
+    if (legacyMatch) {
+      id = `os-${legacyMatch[1]}`;
+    }
     if (!ID_PATTERN.test(id)) {
       throw new Error(`Invalid item id "${raw.id ?? ''}" (expected pattern os-###)`);
     }
 
-    const title = String(raw.title ?? '').trim();
+    const title = normalizeIngestTitle(raw.title);
     if (!title) {
       throw new Error(`Missing title for ${id}`);
     }
 
-    const category = String(raw.category ?? '').trim();
+    const category = cleanEditorialText(raw.category);
     if (!category) {
       throw new Error(`Missing category for ${id}`);
     }
@@ -1140,8 +1198,9 @@ export function normalizeItems(rawObjects) {
       );
     }
 
-    const { price_usd, notes } = normalizePriceAndNotes(raw.price_usd, raw.notes, id);
-    const specs = String(raw.specs ?? '').trim();
+    const { price_usd, notes: rawNotes } = normalizePriceAndNotes(raw.price_usd, raw.notes, id);
+    const notes = cleanEditorialText(rawNotes, ' - ');
+    const specs = normalizeIngestSpecs(raw.specs);
     const url = normalizeUrl(raw.url, id, 'url');
     const { imageUrl: rawCleanImageUrl, imageFrame: parsedFrame } = extractImageUrlAndFrame(
       raw.image_url,

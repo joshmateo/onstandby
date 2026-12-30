@@ -4,6 +4,8 @@
   const VALID_CATEGORIES = new Set(['all', 'desk', 'hifi', 'office']);
   const VALID_STATUSES = new Set(['all', 'standby', 'rotation']);
   const VALID_IMAGE_BACKDROPS = new Set(['white', 'cool-white', 'light-grey', 'mid-grey']);
+  const COST_HUD_STORAGE_KEY = 'os_show_costs';
+  const COST_COMMAND_RE = /^(?:\$|costs?|budget)$/i;
 
   const state = {
     items: [],
@@ -12,6 +14,7 @@
     category: 'all',
     status: 'all',
     showAccessories: false,
+    showCosts: false,
     activeInspectId: null,
     modalQuery: '',
     modalCategory: 'all',
@@ -210,6 +213,44 @@
     return null;
   }
 
+  function readStoredCostsPref() {
+    try {
+      return window.localStorage.getItem(COST_HUD_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function writeStoredCostsPref(enabled) {
+    try {
+      if (enabled) {
+        window.localStorage.setItem(COST_HUD_STORAGE_KEY, '1');
+      } else {
+        window.localStorage.removeItem(COST_HUD_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore private-mode storage restrictions
+    }
+  }
+
+  function setCostsHudVisible(visible, { persist = true } = {}) {
+    state.showCosts = Boolean(visible);
+    if (dom.costBreakdown) {
+      dom.costBreakdown.hidden = !state.showCosts;
+      if (state.showCosts) {
+        dom.costBreakdown.removeAttribute('aria-hidden');
+      } else {
+        dom.costBreakdown.setAttribute('aria-hidden', 'true');
+      }
+    }
+    if (persist) {
+      writeStoredCostsPref(state.showCosts);
+    }
+    if (state.showCosts) {
+      updateCostBreakdown();
+    }
+  }
+
   function readStateFromUrl() {
     const params = new URLSearchParams(window.location.search);
     const cat = String(params.get('category') || 'all').toLowerCase();
@@ -220,11 +261,26 @@
     state.status = VALID_STATUSES.has(st) ? st : 'all';
     state.showAccessories = acc === '1' || acc === 'true';
 
+    let hadCostsParam = false;
+    if (params.has('costs')) {
+      hadCostsParam = true;
+      const rawCosts = String(params.get('costs') || '').trim().toLowerCase();
+      if (rawCosts === '1' || rawCosts === 'true') {
+        setCostsHudVisible(true, { persist: true });
+      } else if (rawCosts === '0' || rawCosts === 'false') {
+        setCostsHudVisible(false, { persist: true });
+      } else {
+        setCostsHudVisible(readStoredCostsPref(), { persist: false });
+      }
+    } else {
+      setCostsHudVisible(readStoredCostsPref(), { persist: false });
+    }
+
     const rawHash = window.location.hash;
     const resolvedOsId = resolveHashToOsId(rawHash);
-    if (resolvedOsId && rawHash.toLowerCase() !== `#${resolvedOsId}`) {
-      // Backward-compatible redirect from legacy #ss-XXX to #os-XXX
-      writeStateToUrl(resolvedOsId);
+    if (hadCostsParam || (resolvedOsId && rawHash.toLowerCase() !== `#${resolvedOsId}`)) {
+      // Immediately scrub ?costs=1/?costs=0 from URL bar (and redirect legacy #ss-XXX -> #os-XXX)
+      writeStateToUrl(resolvedOsId || null);
     }
     return resolvedOsId;
   }
@@ -232,6 +288,9 @@
   function writeStateToUrl(inspectIdOverride) {
     if (typeof window.history?.replaceState !== 'function') return;
     const url = new URL(window.location.href);
+
+    // Never persist ?costs=* in the shareable URL bar
+    url.searchParams.delete('costs');
 
     if (state.category !== 'all') url.searchParams.set('category', state.category);
     else url.searchParams.delete('category');
@@ -728,6 +787,16 @@
     }
   }
 
+  function shouldShowCostCommand(query) {
+    const raw = String(query || '').trim().toLowerCase();
+    if (!raw) return false;
+    if (COST_COMMAND_RE.test(raw) || raw === 'toggle cost' || raw === 'toggle costs' || raw === 'toggle cost summary') {
+      return true;
+    }
+    const tokens = tokenizeQuery(raw);
+    return tokens.some((tok) => COST_COMMAND_RE.test(tok));
+  }
+
   function getModalMatches() {
     const tokens = tokenizeQuery(state.modalQuery);
     return state.items.filter((item) => {
@@ -736,6 +805,14 @@
       if (tokens.length > 0 && !tokens.every((tok) => item.searchIndex.includes(tok))) return false;
       return true;
     });
+  }
+
+  function getModalEntries() {
+    const matches = getModalMatches();
+    if (shouldShowCostCommand(state.modalQuery)) {
+      return [{ isAction: true, action: 'toggle-costs' }, ...matches];
+    }
+    return matches;
   }
 
   function syncModalFacets() {
@@ -762,13 +839,23 @@
     });
   }
 
+  function executeModalAction(actionName) {
+    if (actionName === 'toggle-costs') {
+      setCostsHudVisible(!state.showCosts, { persist: true });
+      if (dom.searchDialog && dom.searchDialog.open) {
+        dom.searchDialog.close();
+      }
+    }
+  }
+
   function renderModalResults() {
     if (!dom.modalResults) return;
     const matches = getModalMatches();
+    const entries = getModalEntries();
     const tokens = tokenizeQuery(state.modalQuery);
 
-    if (state.modalActiveIndex >= matches.length) {
-      state.modalActiveIndex = Math.max(0, matches.length - 1);
+    if (state.modalActiveIndex >= entries.length) {
+      state.modalActiveIndex = Math.max(0, entries.length - 1);
     }
 
     if (dom.modalClear) {
@@ -777,7 +864,7 @@
 
     dom.modalResults.replaceChildren();
 
-    if (matches.length === 0) {
+    if (entries.length === 0) {
       if (dom.modalEmpty) dom.modalEmpty.hidden = false;
       if (dom.modalStatus) dom.modalStatus.textContent = '0 matches';
       if (dom.modalInput) dom.modalInput.removeAttribute('aria-activedescendant');
@@ -787,18 +874,61 @@
 
     if (dom.modalEmpty) dom.modalEmpty.hidden = true;
     if (dom.modalStatus) {
-      dom.modalStatus.textContent = `${matches.length} ${matches.length === 1 ? 'object' : 'objects'}`;
+      if (matches.length === 0 && entries.length === 1) {
+        dom.modalStatus.textContent = '1 action';
+      } else {
+        dom.modalStatus.textContent = `${matches.length} ${matches.length === 1 ? 'object' : 'objects'}`;
+      }
     }
 
     const frag = document.createDocumentFragment();
-    matches.forEach((item, idx) => {
+    entries.forEach((entry, idx) => {
       const li = document.createElement('li');
       li.className = 'search-result-item';
-      li.id = `modal-hit-${item.osId}`;
       li.setAttribute('role', 'option');
       const isActive = idx === state.modalActiveIndex;
       li.setAttribute('aria-selected', String(isActive));
       li.dataset.active = String(isActive);
+
+      if (entry.isAction && entry.action === 'toggle-costs') {
+        li.id = 'modal-hit-action-toggle-costs';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'search-result-btn';
+        btn.tabIndex = -1;
+        btn.dataset.modalAction = 'toggle-costs';
+
+        const thumb = document.createElement('div');
+        thumb.className = 'search-result-thumb';
+        const icon = document.createElement('span');
+        icon.className = 'search-result-thumb-fallback';
+        icon.textContent = '$';
+        thumb.append(icon);
+
+        const main = document.createElement('div');
+        main.className = 'search-result-main';
+        const title = document.createElement('span');
+        title.className = 'search-result-title';
+        title.textContent = 'Toggle Cost Summary';
+        const kicker = document.createElement('span');
+        kicker.className = 'search-result-kicker';
+        kicker.textContent = state.showCosts
+          ? 'Owner HUD · Currently visible (Shift+4)'
+          : 'Owner HUD · Currently hidden (Shift+4)';
+        main.append(title, kicker);
+
+        const badge = document.createElement('span');
+        badge.className = 'search-result-price';
+        badge.textContent = state.showCosts ? 'Hide' : 'Show';
+
+        btn.append(thumb, main, badge);
+        li.append(btn);
+        frag.append(li);
+        return;
+      }
+
+      const item = entry;
+      li.id = `modal-hit-${item.osId}`;
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -965,24 +1095,28 @@
       });
 
       dom.modalInput.addEventListener('keydown', (event) => {
-        const matches = getModalMatches();
+        const entries = getModalEntries();
         if (event.key === 'ArrowDown') {
           event.preventDefault();
-          if (matches.length > 0) {
-            state.modalActiveIndex = (state.modalActiveIndex + 1) % matches.length;
+          if (entries.length > 0) {
+            state.modalActiveIndex = (state.modalActiveIndex + 1) % entries.length;
             updateActiveModalRow();
           }
         } else if (event.key === 'ArrowUp') {
           event.preventDefault();
-          if (matches.length > 0) {
-            state.modalActiveIndex = (state.modalActiveIndex - 1 + matches.length) % matches.length;
+          if (entries.length > 0) {
+            state.modalActiveIndex = (state.modalActiveIndex - 1 + entries.length) % entries.length;
             updateActiveModalRow();
           }
         } else if (event.key === 'Enter') {
-          const active = matches[state.modalActiveIndex];
+          const active = entries[state.modalActiveIndex];
           if (active) {
             event.preventDefault();
-            selectModalItem(active.osId);
+            if (active.isAction) {
+              executeModalAction(active.action);
+            } else {
+              selectModalItem(active.osId);
+            }
           }
         }
       });
@@ -1035,13 +1169,18 @@
 
     if (dom.modalResults) {
       dom.modalResults.addEventListener('click', (event) => {
+        const actionBtn = event.target.closest('[data-modal-action]');
+        if (actionBtn) {
+          executeModalAction(actionBtn.dataset.modalAction);
+          return;
+        }
         const btn = event.target.closest('[data-inspect-id]');
         if (!btn) return;
         selectModalItem(btn.dataset.inspectId);
       });
     }
 
-    // Global keyboard shortcuts: ⌘K / Ctrl+K and / open command-palette search
+    // Global keyboard shortcuts: ⌘K / Ctrl+K, / for search, and $ (Shift+4) for Owner Cost HUD
     document.addEventListener('keydown', (event) => {
       const target = event.target;
       const isEditable =
@@ -1063,12 +1202,20 @@
         return;
       }
 
-      if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && !isEditable) {
-        if (dom.searchDialog && !dom.searchDialog.open && (!dom.inspectDialog || !dom.inspectDialog.open)) {
+      if (!event.metaKey && !event.ctrlKey && !event.altKey && !isEditable) {
+        if (event.key === '$' || (event.shiftKey && event.code === 'Digit4')) {
           event.preventDefault();
-          if (window.__OS && typeof window.__OS.openSearchModal === 'function') {
-            window.__OS.openSearchModal();
-            renderModalResults();
+          setCostsHudVisible(!state.showCosts, { persist: true });
+          return;
+        }
+
+        if (event.key === '/') {
+          if (dom.searchDialog && !dom.searchDialog.open && (!dom.inspectDialog || !dom.inspectDialog.open)) {
+            event.preventDefault();
+            if (window.__OS && typeof window.__OS.openSearchModal === 'function') {
+              window.__OS.openSearchModal();
+              renderModalResults();
+            }
           }
         }
       }

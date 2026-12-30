@@ -144,7 +144,7 @@ Cascade order: `@layer tokens, base, layout, components, utilities;`
 
 | File | Layer | Lines | Size (Bytes) |
 | :--- | :--- | ---: | ---: |
-| `src/styles/base.css` | `@layer base` | 120 | 2316 |
-| `src/styles/components.css` | `@layer components` | 1343 | 29084 |
+| `src/styles/base.css` | `@layer base` | 124 | 2358 |
+| `src/styles/components.css` | `@layer components` | 1349 | 29293 |
 | `src/styles/layout.css` | `@layer layout` | 92 | 1858 |
-| `src/styles/utilities.css` | `@layer utilities` | 61 | 1576 |
+| `src/styles/utilities.css` | `@layer utilities` | 62 | 1615 |

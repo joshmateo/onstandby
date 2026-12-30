@@ -30,9 +30,10 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Validate sync, image-check, and optical focus scripts & schema
+      - name: Validate sync, catalog, image-check, and optical focus scripts & schema
         run: |
           node --check scripts/sync-from-sheet.mjs
+          node --check scripts/verify-catalog.mjs
           node --check scripts/check-images.mjs
           node --check scripts/calibrate-focus.mjs
           node scripts/sync-from-sheet.mjs --verify
@@ -42,11 +43,9 @@ jobs:
           python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow
           node scripts/calibrate-focus.mjs --check
 
-      - name: Build design system & verify compiler gates and catalog sync
+      - name: Build design system & run Tier 1 catalog, HUD, and compiler gates
         run: |
-          node build.mjs
-          node .agents/skills/onstandby-design-system/scripts/sync-catalog.mjs --check
-          node --test tests/compiler.test.mjs
+          npm run check
 
       - name: Configure Pages
         if: github.event_name != 'pull_request'

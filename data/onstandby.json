@@ -1,7 +1,7 @@
 {
   "source": "https://docs.google.com/spreadsheets/d/1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o/edit",
   "sheet": "OnStandby",
-  "synced_at": "2026-12-30T04:13:49Z",
+  "synced_at": "2026-12-30T15:03:55Z",
   "items": [
     {
       "id": "os-001",
@@ -224,7 +224,7 @@
       "category": "Hi-Fi Audio",
       "status": "open",
       "price_usd": 1699.99,
-      "specs": "Extruded curved aluminum cabinet, dual 6.5\" Uni-Core force-cancelling drivers, 1,000W RMS Class D amplification",
+      "specs": "Extruded curved aluminum cabinet, dual 6.5\" Uni-Core force-cancelling drivers, 1, 000W RMS Class D amplification",
       "url": "https://us.kef.com/products/kc62-subwoofer",
       "image_url": "https://us.kef.com/cdn/shop/files/kc62-subwoofer_sp3949h_product__front-side.png?v=1787120376&width=1000",
       "image_focus": {
@@ -260,7 +260,7 @@
       "category": "Desk & Peripherals",
       "status": "open",
       "price_usd": 1199,
-      "specs": "Portable battery-powered super-cardioid large-diaphragm condenser microphone, USB-C / mini-XLR / 3.5 mm",
+      "specs": "Portable battery-powered, super-cardioid large-diaphragm condenser microphone, USB-C / mini-XLR / 3.5 mm",
       "url": "https://teenage.engineering/products/cm-15",
       "image_url": "https://assets.teenage.engineering/_img/store/03ad3fb8a49ffe7842272c95290e91e7a8872824e9e5fcabca88f674f8c76033.webp",
       "image_focus": {
@@ -278,7 +278,7 @@
       "category": "Hi-Fi Audio",
       "status": "open",
       "price_usd": 599,
-      "specs": "Dedicated slot-loading CD transport with read-ahead digital buffer, optical and coaxial S/PDIF outputs (no internal DAC)",
+      "specs": "Dedicated slot-loading CD transport, read-ahead digital buffer, optical and coaxial S/PDIF outputs (no internal DAC)",
       "url": "https://www.audiolab.co.uk/products/6000cdt",
       "image_url": "https://www.audiolab.co.uk/cdn/shop/files/6000CDTBlack2048x2048jpg_2.jpg?v=1691045935&width=1400",
       "image_focus": {
