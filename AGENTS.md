@@ -1,6 +1,6 @@
-# AGENTS.md — OnStandby Repository Contract
+# AGENTS.md — OnStandby Repository & Design System Contract
 
-## Single Source of Truth
+## 1. Single Source of Truth (Catalog Data)
 
 The canonical upstream dataset for this repository (`joshmateo/onstandby`) is the **`Desk & Tech`** tab of the **`OnStandby`** Google Sheet:
 
@@ -11,7 +11,7 @@ The canonical upstream dataset for this repository (`joshmateo/onstandby`) is th
 - **Catalog Tab & Range:** `'Desk & Tech'!A1:I`
 - **Downstream Artifact:** `data/onstandby.json`
 
-Data flows strictly one-way from the Google Sheet into `data/onstandby.json` via `scripts/sync-from-sheet.mjs`, which enriches each record with verified isolated studio product imagery (`image_url`), manufacturer attribution (`brand`), and source domain (`source_domain`) fetched directly from the row's official `url`, powering the static catalog UI (`index.html` + `styles.css`). Do **not** hand-edit `data/onstandby.json` without also updating the upstream Sheet and re-running the sync script.
+Data flows strictly one-way from the Google Sheet into `data/onstandby.json` via `scripts/sync-from-sheet.mjs`, which enriches each record with a verified remote manufacturer/dealer product image URL (`image_url`), packshot vs. lifestyle framing (`is_packshot`), manufacturer attribution (`brand`), and source domain (`source_domain`) fetched directly from the row's official `url`. Do **not** hand-edit `data/onstandby.json` without also updating the upstream Sheet and re-running the sync script.
 
 ### Sheet Protection Rules (Mandatory)
 
@@ -21,7 +21,20 @@ Data flows strictly one-way from the Google Sheet into `data/onstandby.json` via
 
 ---
 
-## Schema Contract (`data/onstandby.json`)
+## 2. Design System & Compiler Architecture (`src/` → `dist/`)
+
+Modeled after `joshmateo/portfolio`, OnStandby uses a zero-dependency Node.js design-system compiler at its core (`build.mjs` + `compiler/`):
+
+- **Source-Only Repo (`dist/` Build Output):** Edit `src/`, `compiler/`, `build.mjs`, `scripts/`, and `data/` — never hand-edit or commit `dist/`.
+- **Design Tokens (`src/tokens.json`):** Single source of truth for primitive colors, system sans/mono typography, layout geometry, type scale, spacing, motion curves, `themes.paper` (archival warm paper) and `themes.ink` (dark carbon ledger), plus the `contrast` WCAG 2.2 AA verification matrix (covering both main surfaces and `--plate-bg` plinth tokens).
+- **Layered Token-Pure CSS (`src/styles/{base,layout,components,utilities}.css`):** Compiled into `@layer tokens, base, layout, components, utilities` (`dist/styles/main.css?v=<hash>`). `compiler/tokens.mjs` enforces zero literal hex/`rgb()`/named colors, zero undefined `var(--*)` properties, and WCAG 2.2 AA contrast across both `Paper` and `Ink` themes.
+- **Build-Time `<ui-*>` Components (`compiler/components/{parser,shell,catalog}.mjs`):** `src/pages/index.html` composes `<ui-layout>`, `<ui-hero>`, `<ui-scorecard>`, and `<ui-controls>`—rendering the fixed 12-column responsive masthead (`<nav aria-label="Primary">` with progressive `popover="auto"` collapse), mechanical `Ink` (`●`) / `Paper` (`○`) theme switch, native `<dialog id="search-dialog" closedby="any">` command-palette search (`⌘K` / `/`) synced with inline filtering & URL query params, and the structured multi-column colophon footer (`#colophon`).
+- **Design System Catalog Skill (`.agents/skills/onstandby-design-system/`):** Auto-generated inventory in `.agents/skills/onstandby-design-system/references/catalog.md`. Run `npm run catalog:sync` whenever tokens, styles, or `<ui-*>` components change (`npm test` enforces zero drift).
+- **See also:** [`.agents/rules/design-system.md`](./.agents/rules/design-system.md) for detailed UI, motion, and accessibility guardrails.
+
+---
+
+## 3. Schema Contract (`data/onstandby.json`)
 
 ### Top-Level Envelope
 
@@ -55,7 +68,7 @@ Every item object must preserve this exact key order:
 6. `price_usd` (`number | null`, required): Non-negative finite USD number (rounded to at most 2 decimal places) or `null` when unknown/variable. Currency symbols (`$`) and thousands separators (`,`) are stripped during sync. **Never** store price ranges or text estimates in `price_usd`; leave range estimates (e.g., `"~$65–$110"`) in `notes` and set `price_usd` to `null`.
 7. `specs` (`string`, required): Trimmed technical specification summary (`""` if blank).
 8. `url` (`string | null`, required): Valid `http://` or `https://` official manufacturer or authorized dealer link, or `null` if unset.
-9. `image_url` (`string | null`, required): Verified remote `https://` official manufacturer or authorized dealer image URL (hotlinked directly — **never** a local/relative self-hosted path), or `null` if unavailable.
+9. `image_url` (`string | null`, required): Valid remote `https://` official manufacturer or authorized dealer product image URL resolved from `url`, or `null` if unavailable. Never store relative/local self-hosted paths.
 10. `is_packshot` (`boolean`, optional — defaults to `true` when omitted): Present immediately after `image_url` when set explicitly. `true` (or omitted) renders studio packshots with `object-fit: contain` and uniform internal padding; `false` renders edge-to-edge full-bleed with `object-fit: cover` and no padding.
 11. `image_backdrop` (`"white" | "cool-white" | "light-grey" | "mid-grey"`, optional): Present after `image_url` / `is_packshot` for studio photographs needing explicit backdrop harmonization. `"white"` applies `mix-blend-mode: multiply` with `filter: none` to full-bleed white-sweep shots (`is_packshot: false`). `"cool-white"`, `"light-grey"`, and `"mid-grey"` apply `mix-blend-mode: normal` with a calibrated brightness/warmth filter matched to `--plate-bg` (`#f4f4f2`) for uniform off-white or grey sweeps (e.g., `#f5f5f7`, `#efefef`, `#e0e0e0`), avoiding the iOS/iPadOS 26 WebKit bug where combining `filter` + `mix-blend-mode: multiply` drops blending and renders opaque white boxes.
 12. `source_domain` (`string | null`, required): Lowercase hostname of `url` (without `www.`) for transparent per-item source credit, or `null` if `url` is unset.
@@ -64,49 +77,46 @@ Every item object must preserve this exact key order:
 
 ---
 
-## Attribution & No Self-Hosted Third-Party Imagery Policy
+## 4. Attribution & No Self-Hosted Third-Party Imagery Policy
 
 - **No Self-Hosted Third-Party Images:** Never download, commit, or re-host manufacturer or dealer product photographs in this repository (do **not** create `assets/items/` or store third-party media files in git). This repository contains only source code and factual catalog metadata under the MIT license.
-- **Direct Hotlinking & WebKit-Safe CSS Harmonization:** Render remote `image_url` assets directly with `referrerpolicy="no-referrer"`, `loading="lazy"`, and `decoding="async"` inside fixed-aspect tinted containers (`--plate-bg: #f4f4f2`). Pure white or transparent packshots (`is_packshot !== false`, no `image_backdrop`) use `object-fit: contain`, uniform padding, and `mix-blend-mode: multiply` with **no `filter`** (never combine `filter` and `mix-blend-mode` on the same element due to the iOS/iPadOS 26 WebKit compositor bug). Studio-sweep photos with `image_backdrop` (`cool-white`, `light-grey`, `mid-grey`) use `mix-blend-mode: normal` with a calibrated tone filter matched to `--plate-bg`.
-- **Resilient Typographic Fallback:** Every `<img>` must attach an `onerror` fallback handler that swaps a failed image (e.g., 403/404) with a minimal typographic fallback card displaying the item's brand, title, and category/specs so the grid never breaks.
+- **Direct Hotlinking & WebKit-Safe CSS Harmonization:** Render remote `image_url` assets directly with `referrerpolicy="no-referrer"`, `loading="lazy"`, and `decoding="async"` inside fixed-aspect tinted containers (`--plate-bg: #f4f4f2`). Pure white or transparent packshots (`is_packshot !== false`, no `image_backdrop`) use `object-fit: contain`, uniform padding, and `mix-blend-mode: multiply` with **no `filter`** (never combine `filter` and `mix-blend-mode` on the same element due to the iOS/iPadOS 26 WebKit compositor bug). Studio-sweep photos with `image_backdrop` (`cool-white`, `light-grey`, `mid-grey`) use `mix-blend-mode: normal` with a calibrated tone filter matched to `--plate-bg`; full-bleed white sweeps (`image_backdrop: "white"`) use `mix-blend-mode: multiply` with `filter: none`.
+- **Resilient Typographic Fallback:** Every `<img>` must attach an `onerror` fallback handler before assigning `src` that swaps a failed image (e.g., 403/404) with a minimal typographic fallback card displaying the item's brand, category, title, and specs/ID so the grid never breaks.
 - **Brand & Source Provenance:** Every item displayed in the UI must credit its `brand` and link directly to its `url` (`source_domain`), alongside the editorial rights and non-affiliation disclosure in the page colophon.
 
 ---
 
-## Sync, Build & Verification Commands
+## 5. Sync, Build & Verification Commands
 
 Requires **Node.js >= 20** (zero external `npm` dependencies).
 
 ```bash
-# 1. Syntax-check scripts
-node --check scripts/sync-from-sheet.mjs
-node --check scripts/check-images.mjs
+# 1. Compile tokens, @layer CSS, <ui-*> templates, JS bundles, and data into dist/ (runs all 6 gates)
+node build.mjs
 
-# 2. Sync directly from Google Sheets (reuses cached remote image_url & is_packshot for unchanged URLs, fetches new ones)
+# 2. Sync & check the design-system catalog skill (zero-drift gate)
+node .agents/skills/onstandby-design-system/scripts/sync-catalog.mjs
+node .agents/skills/onstandby-design-system/scripts/sync-catalog.mjs --check
+
+# 3. Run design-system compiler & gate unit tests
+node --test tests/compiler.test.mjs
+
+# 4. Start local dev server + watcher on dist/ (default http://127.0.0.1:8000)
+node dev.mjs
+
+# 5. Sync catalog data directly from Google Sheets & validate schema
 node scripts/sync-from-sheet.mjs
-
-# 3. Force re-fetching remote product image URLs across all items
-node scripts/sync-from-sheet.mjs --refresh-images
-
-# 4. Sync from an exported CSV or Sheets API v4 JSON file
-node scripts/sync-from-sheet.mjs --input /path/to/export.csv
-
-# 5. Validate data/onstandby.json against all schema, key-order, and remote-URL rules
 node scripts/sync-from-sheet.mjs --verify
 
 # 6. Check that every remote image_url in data/onstandby.json resolves with HTTP 2xx
 node scripts/check-images.mjs
-
-# 7. Preview the static catalog locally
-python3 -m http.server 8000
 ```
 
 ---
 
-## Static Frontend & Deployment Guidelines
+## 6. Deployment & Monitoring Guidelines
 
 - **Production URL:** `https://onstandby.design` (custom domain served from root `/` via GitHub Pages).
-- **Zero frontend build step:** `index.html`, `styles.css`, and `data/onstandby.json` are served directly as static assets using relative paths (`./styles.css`, `./data/onstandby.json`) so the site works cleanly at the custom root domain (`https://onstandby.design/`) and in local static previews.
-- **Visual direction:** Image-forward Swiss-editorial, high-contrast typographic layout with remote manufacturer photography unified on a softly tinted studio surface (`--plate-bg`), sharp hairline rules, tabular numerals, accessible contrast, and zero card-chrome or neon clutter.
-- **GitHub Pages:** `.github/workflows/pages.yml` validates `scripts/sync-from-sheet.mjs`, `scripts/check-images.mjs`, and `data/onstandby.json`, stages `index.html`, `styles.css`, and `data/onstandby.json`, and deploys on pushes to `main` to `https://onstandby.design`.
-- **Automated Broken-Image Monitoring:** `.github/workflows/check-images.yml` runs `node scripts/check-images.mjs` weekly (and on `workflow_dispatch`), failing the workflow if any hotlinked `image_url` returns a non-2xx response so it can be swapped in the Google Sheet.
+- **GitHub Pages (`.github/workflows/pages.yml`):** Validates `scripts/sync-from-sheet.mjs`, `scripts/check-images.mjs`, and `data/onstandby.json`, compiles `dist/` via `node build.mjs`, verifies zero design-system catalog drift (`sync-catalog.mjs --check`), runs `node --test tests/compiler.test.mjs` on PRs and `main`, and deploys `dist/` on pushes to `main`.
+- **Automated Broken-Image Monitoring (`.github/workflows/check-images.yml`):** Runs `node scripts/check-images.mjs` weekly (and on `workflow_dispatch`), failing the workflow if any hotlinked `image_url` returns a non-2xx response so it can be updated in the Google Sheet.
+- **Branch Discipline:** Keep feature and design-system work on a feature branch (e.g. `feat/*`, `fix/*`) and do not push directly to `main` unless explicitly deploying.

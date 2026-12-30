@@ -1,0 +1,145 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { DIST } from './utils.mjs';
+
+export const MAIN_CSS_BUDGET_BYTES = 64 * 1024;
+export const TOTAL_JS_BUDGET_BYTES = 64 * 1024;
+
+function findRootScrollbarRules(css) {
+  const hits = [];
+  const cleaned = (css || '').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of cleaned.matchAll(/([^{}@][^{}]*)\{([^{}]*)\}/g)) {
+    const selectors = m[1].split(',').map((s) => s.trim());
+    const rootSel = selectors.some((s) => /^(?:html|body|:root)(?:::-webkit-scrollbar[\w-]*)?$/i.test(s));
+    const hasProp = /(?:^|[;\s])scrollbar-(?:width|color|gutter)\s*:/i.test(m[2]);
+    const webkitRoot = selectors.some((s) => /^(?:html|body|:root)?\s*::-webkit-scrollbar/i.test(s));
+    if ((rootSel && hasProp) || webkitRoot) hits.push(selectors.join(', '));
+  }
+  return hits;
+}
+
+export function checkByteBudgets(cssBytes, jsBundles = {}) {
+  const fmtKb = (b) => `${(b / 1024).toFixed(1)} KB`;
+  if (cssBytes > MAIN_CSS_BUDGET_BYTES) {
+    throw new Error(
+      `CSS byte budget exceeded: dist/styles/main.css is ${fmtKb(cssBytes)} (limit ${fmtKb(MAIN_CSS_BUDGET_BYTES)})`
+    );
+  }
+  const totalJsBytes = Object.values(jsBundles).reduce((acc, b) => acc + (b?.bytes || 0), 0);
+  if (totalJsBytes > TOTAL_JS_BUDGET_BYTES) {
+    throw new Error(
+      `JS byte budget exceeded: compiled scripts total ${fmtKb(totalJsBytes)} (limit ${fmtKb(TOTAL_JS_BUDGET_BYTES)})`
+    );
+  }
+  return { cssBytes, totalJsBytes, cssLimit: MAIN_CSS_BUDGET_BYTES, jsLimit: TOTAL_JS_BUDGET_BYTES, fmtKb };
+}
+
+export function validateOutput(html, fileName, { cssHash, jsHashes = {}, compiledCss = '', distDir = DIST } = {}) {
+  const errors = [];
+
+  // 1. Unresolved <ui-*> tags must never leak into compiled HTML
+  const leakedUi = html.match(/<\/?ui-[a-z0-9-]+\b/i);
+  if (leakedUi) {
+    errors.push(`${fileName}: unresolved component tag "${leakedUi[0]}" in compiled output`);
+  }
+
+  // 2. Root scrollbar flicker guard (same as joshmateo/portfolio)
+  for (const sel of findRootScrollbarRules(compiledCss)) {
+    errors.push(`${fileName}: root-level custom scrollbar styling (${sel}) flickers in macOS Chrome; scope it to a rail`);
+  }
+
+  // 3. Single <h1> per page (excluding modal <dialog> scopes, which per Modern Web Guidance may use h2 or visually-hidden headings; we keep one <h1> in document flow)
+  const htmlWithoutDialogs = html.replace(/<dialog\b[\s\S]*?<\/dialog>/gi, '');
+  const h1Count = (htmlWithoutDialogs.match(/<h1\b/gi) || []).length;
+  if (h1Count !== 1) {
+    errors.push(`${fileName}: document flow must have exactly one <h1> (found ${h1Count})`);
+  }
+
+  // 4. Heading hierarchy check (no skips in document flow)
+  const headingLevels = [...htmlWithoutDialogs.matchAll(/<h([1-6])\b/gi)].map((m) => Number(m[1]));
+  for (let i = 1; i < headingLevels.length; i++) {
+    if (headingLevels[i] > headingLevels[i - 1] + 1) {
+      errors.push(`${fileName}: heading level skip h${headingLevels[i - 1]} -> h${headingLevels[i]}`);
+    }
+  }
+
+  // 5. target="_blank" security check
+  for (const m of html.matchAll(/<a\b([^>]*target="_blank"[^>]*)>/gi)) {
+    if (!m[1].includes('rel="noopener noreferrer"')) {
+      errors.push(`${fileName}: target="_blank" missing rel="noopener noreferrer"`);
+    }
+  }
+
+  // 6. Required landmarks & Modern Web Guidance contracts
+  if (!/<meta\s+name="color-scheme"\s+content="light dark"/i.test(html)) {
+    errors.push(`${fileName}: missing <meta name="color-scheme" content="light dark">`);
+  }
+  if (!/<nav\b[^>]*aria-label="Primary"/i.test(html)) {
+    errors.push(`${fileName}: missing <nav aria-label="Primary"> landmark`);
+  }
+  if (!/<dialog\b[^>]*id="search-dialog"[^>]*closedby="any"/i.test(html)) {
+    errors.push(`${fileName}: missing <dialog id="search-dialog" closedby="any"> modal search surface`);
+  }
+  if (/<dialog\b[^>]*(?:role="dialog"|aria-modal=)/i.test(html)) {
+    errors.push(`${fileName}: native <dialog> must not declare redundant role="dialog" or aria-modal`);
+  }
+  if (!/<footer\b[^>]*id="colophon"/i.test(html)) {
+    errors.push(`${fileName}: missing <footer id="colophon"> landmark`);
+  }
+
+  // 7. Same-page #fragment anchor integrity
+  const pageIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+  const htmlNoScripts = html
+    .replace(/<script\b[\s\S]*?<\/script>/gi, '')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, '');
+
+  for (const m of htmlNoScripts.matchAll(/\bhref="#([^"]+)"/g)) {
+    if (!pageIds.has(m[1])) {
+      errors.push(`${fileName}: broken same-page anchor #${m[1]}`);
+    }
+  }
+
+  // 8. Local relative asset verification in dist/
+  for (const m of htmlNoScripts.matchAll(/\b(?:src|href)="(\.\/[^"?#]+)(?:\?[^"#]*)?"/g)) {
+    const relTarget = m[1].slice(2);
+    if (!fs.existsSync(path.join(distDir, relTarget))) {
+      errors.push(`${fileName}: missing staged asset in dist/ for ${m[1]}`);
+    }
+  }
+
+  // 9. Compiled CSS & JS cache-busted asset links
+  if (cssHash && !html.includes(`./styles/main.css?v=${cssHash}`)) {
+    errors.push(`${fileName}: missing compiled stylesheet "./styles/main.css?v=${cssHash}"`);
+  }
+  for (const [bundleName, info] of Object.entries(jsHashes)) {
+    const expected = `./scripts/${bundleName}.js?v=${info.hash}`;
+    if (!html.includes(expected)) {
+      errors.push(`${fileName}: missing script bundle "${expected}"`);
+    }
+  }
+
+  if (errors.length > 0) {
+    throw new Error(`HTML quality gate failed:\n- ${errors.join('\n- ')}`);
+  }
+}
+
+export function validateStagedCatalog(distDir = DIST) {
+  const catalogPath = path.join(distDir, 'data', 'onstandby.json');
+  if (!fs.existsSync(catalogPath)) {
+    throw new Error('Missing staged dist/data/onstandby.json');
+  }
+  const payload = JSON.parse(fs.readFileSync(catalogPath, 'utf8'));
+  if (!payload || !Array.isArray(payload.items)) {
+    throw new Error('Malformed dist/data/onstandby.json payload');
+  }
+  const disallowedLocalImages = [];
+  for (const item of payload.items) {
+    if (item.image_url !== null && typeof item.image_url === 'string' && !/^https:\/\//i.test(item.image_url)) {
+      disallowedLocalImages.push(`${item.id}: ${item.image_url} (must be remote https:// URL or null)`);
+    }
+  }
+  if (disallowedLocalImages.length > 0) {
+    throw new Error(`Disallowed non-HTTPS image_url entries in dist/data/onstandby.json:\n- ${disallowedLocalImages.join('\n- ')}`);
+  }
+  return payload.items.length;
+}
