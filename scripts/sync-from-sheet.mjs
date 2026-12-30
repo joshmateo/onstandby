@@ -92,6 +92,12 @@ const KNOWN_BRAND_RULES = [
   { test: /^camvate\b/i, brand: 'CAMVATE' },
   { test: /^svs\b/i, brand: 'SVS' },
   { test: /^mechcables\b/i, brand: 'Mechcables' },
+  { test: /^cambridge audio\b/i, brand: 'Cambridge Audio' },
+  { test: /^ergotron\b/i, brand: 'Ergotron' },
+  { test: /^herman miller\b/i, brand: 'Herman Miller' },
+  { test: /^victrola\b/i, brand: 'Victrola' },
+  { test: /^mogami\b/i, brand: 'Mogami' },
+  { test: /^symbol audio\b/i, brand: 'Symbol Audio' },
 ];
 
 const DOMAIN_BRAND_MAP = new Map([
@@ -114,6 +120,12 @@ const DOMAIN_BRAND_MAP = new Map([
   ['electronicmaterialsoffice.com', 'Electronic Materials Office'],
   ['brighttangerine.com', 'Bright Tangerine'],
   ['camvate.com', 'CAMVATE'],
+  ['cambridgeaudio.com', 'Cambridge Audio'],
+  ['ergotron.com', 'Ergotron'],
+  ['hermanmiller.com', 'Herman Miller'],
+  ['victrola.com', 'Victrola'],
+  ['mogamicable.com', 'Mogami'],
+  ['symbolaudio.com', 'Symbol Audio'],
 ]);
 
 const NON_PRODUCT_ASSET_RE =

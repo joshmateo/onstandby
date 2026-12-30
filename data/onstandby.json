@@ -1,7 +1,7 @@
 {
   "source": "https://docs.google.com/spreadsheets/d/1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o/edit",
   "sheet": "OnStandby",
-  "synced_at": "2026-12-30T03:34:53Z",
+  "synced_at": "2026-12-30T04:01:12Z",
   "items": [
     {
       "id": "os-001",
@@ -42,17 +42,21 @@
     },
     {
       "id": "os-003",
-      "title": "Custom Coiled LEMO USB-C Keyboard Cable",
-      "brand": "Various makers",
+      "title": "Mechcables Black & Silver CNC Push-Pull Cable",
+      "brand": "Mechcables",
       "category": "Desk & Peripherals",
       "status": "open",
-      "price_usd": null,
-      "specs": "Reverse-wound coil, push-pull LEMO/FEMO connector, slim-profile USB-C shell",
-      "url": null,
-      "image_url": null,
-      "source_domain": null,
+      "price_usd": 90,
+      "specs": "Shielded 22 AWG reverse-wound coiled cable, black paracord with silver/black sleeving, CNC aluminum USB-C to USB-A, detachable 1B push-pull connector",
+      "url": "https://mechcables.com/products/22awg-black-silver-cnc-push-pull-cable",
+      "image_url": "https://mechcables.com/cdn/shop/products/DSC_0457.jpg?v=1668727625&width=1000",
+      "image_focus": {
+        "x": 49.9,
+        "y": 49.9
+      },
+      "source_domain": "mechcables.com",
       "added_date": "2026-12-29",
-      "notes": "Comparing Mechcables, DogeMods, and Space Cables (~$65–$110). Pairs with Work Louder Knob1."
+      "notes": "Frontrunner; also comparing DogeMods and Space Cables (~$65-$110). Pairs with Work Louder Knob1."
     },
     {
       "id": "os-004",
@@ -81,19 +85,17 @@
       "brand": "KUXIU",
       "category": "Desk & Peripherals",
       "status": "open",
-      "price_usd": null,
-      "specs": "CNC aluminum articulating clamp arm, native magnetic mount for iPad Air M4 (11\" / 13\")",
-      "url": "https://kuxiu.co/products/x36-stand",
-      "image_url": "https://kuxiu.co/cdn/shop/files/3_b8ab915c-0ca3-4487-990f-d98ef1bd21de.png?v=1752062987&width=1000",
-      "is_packshot": false,
+      "price_usd": 79.99,
+      "specs": "CNC aluminum articulating clamp arm, foldable 360-degree swivel joints, native magnetic mount for iPad Air M4 (11\" / 13\")",
+      "url": "https://kuxiu.com/products/x36-stand",
+      "image_url": "https://kuxiu.com/cdn/shop/files/2_b348edb9-e75b-4d28-b30e-abda5a1aa899.png?v=1752062987&width=1000",
       "image_focus": {
-        "x": 53,
-        "y": 55.8,
-        "position": "50% 68.6%"
+        "x": 50.4,
+        "y": 57.9
       },
-      "source_domain": "kuxiu.co",
+      "source_domain": "kuxiu.com",
       "added_date": "2026-12-29",
-      "notes": "~$78–$120 depending on Standard, Hub, or Pro MAX configuration."
+      "notes": "Base price ($119.99 list); up to $120 depending on Hub or Pro MAX configuration."
     },
     {
       "id": "os-006",
@@ -119,8 +121,8 @@
       "brand": "KEF",
       "category": "Hi-Fi Audio",
       "status": "open",
-      "price_usd": null,
-      "specs": "24\" aluminum speaker stands (pair), integrated cable management, fillable pillar",
+      "price_usd": 799.99,
+      "specs": "24\" aluminum speaker stands (pair), integrated cable management, fillable pillar, top-plate mounting system",
       "url": "https://us.kef.com/products/s3-floor-stand",
       "image_url": "https://us.kef.com/cdn/shop/files/s3-floor-stand_sp4062m_product_accessory_front-side_primary.png?v=1786950051&width=1000",
       "image_focus": {
@@ -137,8 +139,8 @@
       "brand": "GEARit",
       "category": "Hi-Fi Audio",
       "status": "open",
-      "price_usd": null,
-      "specs": "14 AWG oxygen-free copper speaker cables (pair), braided jacket, dual gold-plated banana plugs",
+      "price_usd": 28.95,
+      "specs": "14 AWG oxygen-free copper speaker cables (pair), braided nylon jacket, dual gold-plated banana plugs",
       "url": "https://www.gearit.com/products/gearit-14-gauge-premium-heavy-duty-braided-speaker-wire-dual-gold-plated-banana-plug-tips-ofc-oxygen-free-copper-cable-14awg",
       "image_url": "https://www.gearit.com/cdn/shop/files/GI-SPKRY-14AWG-BK-3FT.jpg?v=1793554658&width=1000",
       "image_focus": {
@@ -147,7 +149,7 @@
       },
       "source_domain": "gearit.com",
       "added_date": "2026-12-29",
-      "notes": "System cabling for Cambridge Audio Evo 150 to KEF R3 Meta."
+      "notes": "Base 6.6 ft pair price; varies by length. System cabling for Cambridge Audio Evo 150 to KEF R3 Meta."
     },
     {
       "id": "os-009",
@@ -155,8 +157,8 @@
       "brand": "DH Labs Silver Sonic",
       "category": "Hi-Fi Audio",
       "status": "open",
-      "price_usd": null,
-      "specs": "75-ohm S/PDIF silver-plated OFC digital coaxial interconnect",
+      "price_usd": 250,
+      "specs": "Solid silver-coated OFC center conductor, 75-ohm S/PDIF digital coaxial interconnect, RCA-to-RCA termination",
       "url": "https://silversonic.com/products/digital-cables/d-750/",
       "image_url": "https://tienda.lyricaudio.com/wp-content/uploads/2025/06/D-750-02.jpg",
       "is_packshot": false,
@@ -168,21 +170,25 @@
       },
       "source_domain": "silversonic.com",
       "added_date": "2026-12-29",
-      "notes": "System cabling for Audiolab 6000CDT to Cambridge Audio Evo 150."
+      "notes": "Base 0.5m MSRP ($300 for 1.0m). System cabling for Audiolab 6000CDT to Cambridge Audio Evo 150."
     },
     {
       "id": "os-010",
-      "title": "Shielded Single RCA Subwoofer Cable",
-      "brand": "Various makers",
+      "title": "SVS SoundPath RCA Subwoofer Cable",
+      "brand": "SVS",
       "category": "Hi-Fi Audio",
       "status": "open",
-      "price_usd": null,
-      "specs": "75-ohm shielded single RCA LFE subwoofer interconnect",
-      "url": null,
-      "image_url": null,
-      "source_domain": null,
+      "price_usd": 34.99,
+      "specs": "99.99% OFC dual-balanced conductors, five-layer dielectric shielding, braided cotton jacket, 24K gold-plated RCA connectors with anodized aluminum shells",
+      "url": "https://www.svsound.com/products/svs-soundpath-subwoofer-cable",
+      "image_url": "https://www.svsound.com/cdn/shop/products/soundpath_rca_single.jpg?v=1587659123&width=1000",
+      "image_focus": {
+        "x": 50,
+        "y": 50
+      },
+      "source_domain": "svsound.com",
       "added_date": "2026-12-29",
-      "notes": "Comparing SVS SoundPath and AudioQuest Black Lab. System cabling for Cambridge Audio Evo 150 to KEF KC62."
+      "notes": "Frontrunner (base 1.0m MSRP; up to $79.99 by length); also comparing AudioQuest Black Lab. System cabling for Cambridge Audio Evo 150 to KEF KC62."
     },
     {
       "id": "os-011",
@@ -190,8 +196,8 @@
       "brand": "KEF",
       "category": "Hi-Fi Audio",
       "status": "open",
-      "price_usd": null,
-      "specs": "Compact dual force-cancelling 6.5\" drivers, 1,000W RMS amplification",
+      "price_usd": 1699.99,
+      "specs": "Extruded curved aluminum cabinet, dual 6.5\" Uni-Core force-cancelling drivers, 1,000W RMS Class D amplification",
       "url": "https://us.kef.com/products/kc62-subwoofer",
       "image_url": "https://us.kef.com/cdn/shop/files/kc62-subwoofer_sp3949h_product__front-side.png?v=1787120376&width=1000",
       "image_focus": {
@@ -200,7 +206,7 @@
       },
       "source_domain": "us.kef.com",
       "added_date": "2026-12-29",
-      "notes": "~$1,299–$1,699 depending on finish."
+      "notes": "Current US MSRP across standard finishes."
     },
     {
       "id": "os-012",
@@ -266,8 +272,8 @@
       "brand": "BenQ",
       "category": "Desk & Peripherals",
       "status": "owned",
-      "price_usd": null,
-      "specs": "Asymmetric optical monitor light bar, wireless rotary puck controller, adjustable color temperature and bias backlight",
+      "price_usd": 199,
+      "specs": "Anodized aluminum housing, asymmetric optical monitor light bar with bias backlight, wireless rotary puck controller, adjustable color temperature",
       "url": "https://www.benq.com/en-us/lighting/monitor-light/screenbar-halo-2.html",
       "image_url": "https://image.benq.com/is/image/benqco/together-45?$ResponsivePreset$&fmt=png-alpha",
       "image_focus": {
@@ -306,7 +312,7 @@
       "category": "Desk & Peripherals",
       "status": "owned",
       "price_usd": 329,
-      "specs": "Ultra-thin low-profile machined aluminum mechanical keyboard for Mac",
+      "specs": "4.75 mm ultra-thin 75% machined aluminum mechanical keyboard for Mac, configurable haptic feedback, swappable M-Dial, USB-C + Bluetooth",
       "url": "https://electronicmaterialsoffice.com/",
       "image_url": "https://electronicmaterialsoffice.com/assets/images/checkout-modal-altar-ii-us-layout.webp",
       "is_packshot": false,
@@ -327,7 +333,7 @@
       "status": "open",
       "price_usd": 199,
       "specs": "Matte black anodized aluminum and stainless steel articulating arm, 11\" reach, 11 lb load capacity, gradient friction clutch, interchangeable 3/8\"-16 and 1/4\"-20 adapters",
-      "url": "https://brighttangerine.com/collections/titan-arm-2",
+      "url": "https://brighttangerine.com/products/titan-arm-2-ti-3-8-at-1-4-at-london-fog",
       "image_url": "https://brighttangerine.com/cdn/shop/files/B3000_0034-Titan-Arm-2-Ti-3-8-AT-1-4-AT-London-Fog_00_web.png?v=1772900147&width=1000",
       "image_focus": {
         "x": 49.7,
@@ -348,16 +354,166 @@
       "category": "Desk & Peripherals",
       "status": "open",
       "price_usd": 59.94,
-      "specs": "Black anodized aluminum, 75x75 / 100x100 / 200x100 mm VESA patterns, 1/4\"-20 and 3/8\"-16 ARRI anti-twist threads (removable handle)",
-      "url": "https://www.camvate.com/products/camvate-multipurpose-cheese-plate-with-vesa-mount-75-x-75mm,-100-x-100mm,-200-x-100mm,-300-x-100mm-3875",
-      "image_url": "https://ueeshop.ly200-cdn.com/u_file/UPBE/UPBE188/2507/31/products/C3875-1.jpg",
+      "specs": "Black anodized aluminum, 75x75 / 100x100 / 200x100 mm VESA patterns, 1/4\"-20 and 3/8\"-16 ARRI anti-twist threads, removable D-style handle",
+      "url": "https://www.camvate.com/products/camvate-multipurpose-cheese-plate-with-vesa-mount-handle-75-x-75mm,-100-x-100mm,-200-x-100mm,-black-4064",
+      "image_url": "https://ueeshop.ly200-cdn.com/u_file/UPBE/UPBE188/2610/07/products/C4064-6-142529f2c4.jpg",
       "image_focus": {
-        "x": 50,
-        "y": 49.9
+        "x": 46.2,
+        "y": 38.7
       },
       "source_domain": "camvate.com",
       "added_date": "2026-12-29",
       "notes": "Sandwich behind Studio Display VESA mount with M4 x 16 mm black oxide socket screws for Bright Tangerine Titan Arm 2."
+    },
+    {
+      "id": "os-020",
+      "title": "Cambridge Audio Evo 150",
+      "brand": "Cambridge Audio",
+      "category": "Hi-Fi Audio",
+      "status": "owned",
+      "price_usd": 3299,
+      "specs": "Anodized black aluminum chassis with interchangeable walnut side panels, 317 mm compact width with 6.8\" color LCD and dual-concentric dial, 150W per channel Class D Hypex Ncore amplification, ESS Sabre ES9018K2M DAC, MM phono stage, XLR / RCA / coaxial / optical / HDMI ARC + StreamMagic",
+      "url": "https://www.cambridgeaudio.com/usa/en/products/evo/evo-150",
+      "image_url": null,
+      "source_domain": "cambridgeaudio.com",
+      "added_date": "2026-12-29",
+      "notes": "Pairs with Audiolab 6000CDT, KEF R3 Meta, and KEF KC62."
+    },
+    {
+      "id": "os-021",
+      "title": "Apple Studio Display",
+      "brand": "Apple",
+      "category": "Desk & Peripherals",
+      "status": "owned",
+      "price_usd": 1599,
+      "specs": "Machined aluminum enclosure with 100x100 mm VESA mount adapter, 27\" 5K Retina IPS panel (5120x2880 at 218 ppi, 600 nits, P3 wide color), 12MP Ultra Wide Center Stage camera, six-speaker Spatial Audio array, Thunderbolt host port (96W charging) + three USB-C ports",
+      "url": "https://www.apple.com/studio-display/",
+      "image_url": "https://www.apple.com/v/studio-display/f/images/meta/studio-display_overview__cc7vair07fjm_og.png",
+      "is_packshot": false,
+      "image_backdrop": "white",
+      "image_focus": {
+        "x": 49.9,
+        "y": 50.8
+      },
+      "source_domain": "apple.com",
+      "added_date": "2026-12-29",
+      "notes": "Pairs with Ergotron LX Pro Desk Monitor Arm (Tall Pole), BenQ ScreenBar Halo 2, and CAMVATE VESA Monitor Cheese Plate."
+    },
+    {
+      "id": "os-022",
+      "title": "Ergotron LX Pro Desk Monitor Arm (Tall Pole)",
+      "brand": "Ergotron",
+      "category": "Desk & Peripherals",
+      "status": "owned",
+      "price_usd": 283,
+      "specs": "Matte black aluminum construction (part 45-695-292), 12\" tall pole with 13\" vertical lift and up to 25\" extension, 4-22 lb load capacity, 100x100 / 75x75 mm VESA pivot with integrated cable management and rotation stop",
+      "url": "https://www.ergotron.com/en-us/products/product-details/45-695",
+      "image_url": null,
+      "source_domain": "ergotron.com",
+      "added_date": "2026-12-29",
+      "notes": "Ergotron direct price ($335 MSRP). Replaces Herman Miller Ollin arm for extra vertical clearance with Apple Studio Display."
+    },
+    {
+      "id": "os-023",
+      "title": "Herman Miller Embody Chair (Black)",
+      "brand": "Herman Miller",
+      "category": "Office & Home",
+      "status": "owned",
+      "price_usd": 2395,
+      "specs": "Die-cast aluminum Graphite frame and five-star base with Black Sync upholstery, 29.5\" W x 29\" D x 42-43.5\" H (300 lb capacity), Backfit spinal adjustment with dynamic Pixelated Support matrix, four-layer breathable seat with adjustable depth and fully adjustable arms",
+      "url": "https://store.hermanmiller.com/office-chairs-ergonomic-chairs/embody-chair/4737.html",
+      "image_url": "https://images.hermanmiller.group/asset/4d76a7ed-7326-42ee-8924-67dee6f3f248/W/HM_4737_100147356_graphite_graphite_black_a.png",
+      "image_focus": {
+        "x": 51.5,
+        "y": 55.2,
+        "shift": [
+          0,
+          -5.2
+        ]
+      },
+      "source_domain": "store.hermanmiller.com",
+      "added_date": "2026-12-29",
+      "notes": ""
+    },
+    {
+      "id": "os-024",
+      "title": "Herman Miller Renew Sit-To-Stand Desk (Walnut)",
+      "brand": "Herman Miller",
+      "category": "Office & Home",
+      "status": "owned",
+      "price_usd": 3170,
+      "specs": "Walnut veneer work surface with White powder-coated steel T-legs, 58\" W x 29\" D footprint (27-46\" motorized height range, 250 lb load capacity), paddle height switch with Hidden Power through-leg routing",
+      "url": "https://store.hermanmiller.com/standing-desks/renew-sit-to-stand-desk/100532104.html",
+      "image_url": "https://images.hermanmiller.group/asset/9b9b80fd-90ca-4479-866a-5a09f4e2ff61/W/HM_7093_100532104_29x58_veneer_walnut_white_white_hidden_power_f.png",
+      "image_focus": {
+        "x": 38.9,
+        "y": 62.8,
+        "shift": [
+          0,
+          -12
+        ]
+      },
+      "source_domain": "store.hermanmiller.com",
+      "added_date": "2026-12-29",
+      "notes": "29\" x 58\" Walnut / White Hidden Power configuration ($3,115 with White / Polished Aluminum Standard Power)."
+    },
+    {
+      "id": "os-025",
+      "title": "Victrola Stream Carbon",
+      "brand": "Victrola",
+      "category": "Hi-Fi Audio",
+      "status": "owned",
+      "price_usd": 999.99,
+      "specs": "Low-resonance veneered MDF plinth with machined aluminum platter and illuminated control knob, 2-speed belt-drive semi-automatic turntable, carbon fiber tonearm with removable headshell and Ortofon 2M Red cartridge, Works with Sonos Wi-Fi / Roon Ready / UPnP / Bluetooth / line-level RCA output",
+      "url": "https://www.victrola.com/products/victrola-stream-carbon-works-with-sonos-turntable",
+      "image_url": "https://www.victrola.com/cdn/shop/products/VPT-3000-BSL-1.jpg?v=1661985813&width=1000",
+      "image_focus": {
+        "x": 49.1,
+        "y": 51.9
+      },
+      "source_domain": "victrola.com",
+      "added_date": "2026-12-29",
+      "notes": "Pairs with Cambridge Audio Evo 150 via Mogami Gold RCA-RCA Cables and Sonos Era 300 over Wi-Fi."
+    },
+    {
+      "id": "os-026",
+      "title": "Mogami Gold RCA-RCA Cables",
+      "brand": "Mogami",
+      "category": "Hi-Fi Audio",
+      "status": "owned",
+      "price_usd": 117.9,
+      "specs": "Unbalanced 75-ohm miniature coaxial copper conductors with 100% coverage Ultra High Density Spiral Shield, 3 ft stereo pair (two GOLD RCA-RCA-03 mono cables), dual gold-contact straight male RCA plugs",
+      "url": "https://mogamicable.com/category/products/gold-RCA-RCA_6_12.php",
+      "image_url": "https://mogamicable.com/category/images/large/GOLD_RCA-RCA.jpg",
+      "image_focus": {
+        "x": 50.8,
+        "y": 49.1
+      },
+      "source_domain": "mogamicable.com",
+      "added_date": "2026-12-29",
+      "notes": "Pair price (2 x $58.95 for 3 ft). System cabling for Victrola Stream Carbon to Cambridge Audio Evo 150."
+    },
+    {
+      "id": "os-027",
+      "title": "Symbol Audio MAX Turntable Stand",
+      "brand": "Symbol Audio",
+      "category": "Office & Home",
+      "status": "open",
+      "price_usd": 995,
+      "specs": "1\" thick 17-ply Baltic Birch plywood (Black Laminate or Natural Birch), 28\" W x 15.5\" D x 31\" H footprint (up to 175 LPs), vibration-isolated 19.5\" x 15\" turntable platform and passive-ventilated 18.5\" x 15\" x 7\" amplifier shelf, tool-free Tension Lock joinery with removable headphone hook and leveling feet",
+      "url": "https://www.symbolaudio.com/products/max-turntable-stand",
+      "image_url": "https://symbol-audio-store.myshopify.com/cdn/shop/products/bd02307a61478097badc96d958a44a44b877ee4b-2400x2400_46d79221-c80f-4a53-a82a-f2d55f9ad8a3.png?v=1659013103&width=1000",
+      "image_focus": {
+        "x": 49.7,
+        "y": 53.6,
+        "shift": [
+          0,
+          -3.6
+        ]
+      },
+      "source_domain": "symbolaudio.com",
+      "added_date": "2026-12-29",
+      "notes": "Pairs with Victrola Stream Carbon and Cambridge Audio Evo 150."
     }
   ]
 }

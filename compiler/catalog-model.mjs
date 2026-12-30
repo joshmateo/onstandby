@@ -182,6 +182,7 @@ export function normalizeOutboundLink(item) {
 export function detectAccessory(item) {
   if (typeof item.is_accessory === 'boolean') return item.is_accessory;
   const text = `${item.title || ''} ${item.specs || ''} ${item.notes || ''}`.toLowerCase();
+  if (/\b(push-pull cable|rca-rca cables?)\b/i.test(String(item.title || ''))) return true;
   return /\b(speaker wire|speaker cables?|subwoofer cable|coaxial cable|keyboard cable|coiled usb-c|rca subwoofer|system cabling)\b/.test(
     text
   );
