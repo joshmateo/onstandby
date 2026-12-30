@@ -1,159 +1,160 @@
 import { escapeHtml } from '../utils.mjs';
 
-export function createCatalogComponents({ siteData }) {
+function renderArchitecturalFallback(item) {
+  return `<div class="well-fallback" aria-hidden="true">
+                <span class="well-fallback-monogram">${escapeHtml(item.monogram)}</span>
+                <span class="well-fallback-meta">${escapeHtml(item.brand)} · ${escapeHtml(item.categoryShort)}</span>
+              </div>`;
+}
+
+function renderObjectCard(item, visibleHeroIndex) {
+  const wellClasses = ['object-well'];
+  if (!item.imageUrl) {
+    wellClasses.push('object-well--fallback');
+  } else if (item.isPackshot) {
+    wellClasses.push('object-well--packshot');
+  } else {
+    wellClasses.push('object-well--lifestyle');
+  }
+
+  let mediaMarkup = '';
+  if (item.imageUrl) {
+    const imgClasses = ['object-img', item.isPackshot ? 'object-img--packshot' : 'object-img--lifestyle'];
+    if (item.imageBackdrop) {
+      imgClasses.push(`object-img--backdrop-${item.imageBackdrop}`);
+    }
+    const isPriority = !item.isAccessory && visibleHeroIndex >= 0 && visibleHeroIndex < 2;
+    const priorityAttrs = isPriority ? ' fetchpriority="high"' : ' loading="lazy"';
+    const altText = `${item.fullTitle} by ${item.brand}`;
+    mediaMarkup = `<img class="${escapeHtml(imgClasses.join(' '))}" src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(altText)}" width="960" height="720" referrerpolicy="no-referrer" decoding="async"${priorityAttrs}>`;
+  } else {
+    mediaMarkup = renderArchitecturalFallback(item);
+  }
+
+  const rotationBadge = item.isInRotation
+    ? `\n              <span class="rotation-badge"><span class="status-led" aria-hidden="true"></span>In Rotation</span>`
+    : '';
+
+  const priceHtml = item.displayPrice
+    ? `\n                <span class="object-price">${escapeHtml(item.displayPrice)}</span>`
+    : '';
+
+  const domainHtml =
+    item.outboundUrl && item.outboundDomain
+      ? `\n                <a class="object-domain-link" href="${escapeHtml(item.outboundUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(item.fullTitle)} on ${escapeHtml(item.outboundDomain)}">${escapeHtml(item.outboundDomain)} <span aria-hidden="true">↗</span></a>`
+      : '';
+
+  const hiddenAttr = item.isAccessory ? ' hidden' : '';
+
+  return `          <li class="object-grid-item" id="${escapeHtml(item.osId)}" data-os-id="${escapeHtml(item.osId)}" data-legacy-id="${escapeHtml(item.legacyId)}" data-category="${escapeHtml(item.categorySlug)}" data-status="${escapeHtml(item.statusSlug)}" data-accessory="${item.isAccessory ? 'true' : 'false'}"${hiddenAttr}>
+            <article class="object-card">
+              <div class="${escapeHtml(wellClasses.join(' '))}">${rotationBadge}
+                ${mediaMarkup}
+              </div>
+              <div class="object-caption">
+                <div class="object-row-primary">
+                  <h2 class="object-title">
+                    <button type="button" class="object-card-trigger" data-inspect-id="${escapeHtml(item.osId)}" aria-haspopup="dialog">${escapeHtml(item.displayTitle)}</button>
+                  </h2>${priceHtml}
+                </div>
+                <div class="object-row-secondary">
+                  <span class="object-brand">${escapeHtml(item.brand)}</span>${domainHtml}
+                </div>
+              </div>
+            </article>
+          </li>`;
+}
+
+export function createCatalogComponents({ siteData, catalogItems = [] }) {
   return {
     hero(attrs) {
-      const kicker = attrs.kicker || '00 / Equipment & Procurement Ledger';
-      const title = attrs.title || siteData.site.name;
+      const title = attrs.title || siteData.hero?.title || siteData.site.name;
       const subtitle =
         attrs.subtitle ||
-        'Canonical inventory and technical specification index for studio desk hardware, Hi-Fi audio chain components, and architectural fixtures.';
+        siteData.hero?.subtitle ||
+        'Hardware, audio gear, and home objects on my radar or in daily rotation.';
 
-      return `    <section class="ledger-hero" aria-label="Ledger overview">
-      <div class="frame">
-        <div class="ledger-hero-grid grid-12">
-          <div class="ledger-hero-copy">
-            <p class="t-eyebrow ledger-hero-kicker">${escapeHtml(kicker)}</p>
-            <h1 class="ledger-hero-title">${escapeHtml(title)}</h1>
-            <p class="ledger-hero-subtitle">${escapeHtml(subtitle)}</p>
-          </div>
-
-          <dl class="ledger-hero-meta">
-            <div>
-              <dt>Source Sheet</dt>
-              <dd id="meta-sheet">OnStandby</dd>
-            </div>
-            <div>
-              <dt>Last Synced</dt>
-              <dd id="meta-synced">—</dd>
-            </div>
-            <div>
-              <dt>Provenance</dt>
-              <dd><a class="masthead-link" href="#attribution-notice">Sources &amp; Rights ↓</a></dd>
-            </div>
-          </dl>
-        </div>
+      return `    <section class="gallery-hero" aria-label="Introduction">
+      <div class="frame gallery-hero-inner">
+        <h1 class="gallery-title">${escapeHtml(title)}</h1>
+        <p class="gallery-subtitle">${escapeHtml(subtitle)}</p>
       </div>
     </section>`;
     },
 
-    scorecard() {
-      const cells = [
-        { label: 'Total Items', id: 'score-total', noteId: '', note: 'Cataloged records' },
-        { label: 'On Standby', id: 'score-open', noteId: '', note: 'Pending acquisition' },
-        { label: 'In Rotation', id: 'score-owned', noteId: '', note: 'In studio / on order' },
-        { label: 'Est. Standby Cost', id: 'score-open-cost', noteId: 'score-open-priced-note', note: 'Known standby prices' },
-        { label: 'Total Known Cost', id: 'score-total-cost', noteId: 'score-total-priced-note', note: 'Across priced entries' },
-      ];
+    gallery() {
+      const { categories = [], statuses = [] } = siteData;
+      const heroItems = catalogItems.filter((item) => !item.isAccessory);
+      const accessoryCount = catalogItems.length - heroItems.length;
 
-      const cellsHtml = cells
-        .map((c) => {
-          const noteIdAttr = c.noteId ? ` id="${escapeHtml(c.noteId)}"` : '';
-          return `          <div class="scorecard-cell">
-            <span class="scorecard-label">${escapeHtml(c.label)}</span>
-            <span class="scorecard-value" id="${escapeHtml(c.id)}">—</span>
-            <span class="scorecard-note"${noteIdAttr}>${escapeHtml(c.note)}</span>
-          </div>`;
+      const catCount = (slug) =>
+        slug === 'all' ? heroItems.length : heroItems.filter((item) => item.categorySlug === slug).length;
+
+      const statusCount = (slug) =>
+        slug === 'all' ? heroItems.length : heroItems.filter((item) => item.statusSlug === slug).length;
+
+      const catPillsHtml = categories
+        .map(
+          (cat, i) => `            <button type="button" class="filter-pill" data-category="${escapeHtml(cat.slug)}" id="${escapeHtml(cat.id)}" aria-pressed="${i === 0 ? 'true' : 'false'}">
+              <span>${escapeHtml(cat.label)}</span>
+              <span class="pill-count" data-count-for="cat:${escapeHtml(cat.slug)}">${catCount(cat.slug)}</span>
+            </button>`
+        )
+        .join('\n');
+
+      const statusPillsHtml = statuses
+        .map(
+          (st, i) => `            <button type="button" class="filter-pill" data-status="${escapeHtml(st.slug)}" id="${escapeHtml(st.id)}" aria-pressed="${i === 0 ? 'true' : 'false'}">
+              <span>${escapeHtml(st.label)}</span>
+              <span class="pill-count" data-count-for="status:${escapeHtml(st.slug)}">${statusCount(st.slug)}</span>
+            </button>`
+        )
+        .join('\n');
+
+      let visibleHeroIdx = 0;
+      const cardsHtml = catalogItems
+        .map((item) => {
+          const idx = item.isAccessory ? -1 : visibleHeroIdx++;
+          return renderObjectCard(item, idx);
         })
         .join('\n');
 
-      return `    <section class="scorecard-band" id="scorecard" aria-label="Catalog summary scorecard">
+      const accessoryToggleHtml =
+        accessoryCount > 0
+          ? `          <button type="button" class="accessory-toggle" id="accessory-toggle" aria-pressed="false">
+            <span class="accessory-toggle-label">Show cabling &amp; accessories</span>
+            <span class="pill-count" id="accessory-count">+${accessoryCount}</span>
+          </button>`
+          : '';
+
+      const embeddedJson = JSON.stringify(catalogItems).replace(/</g, '\\u003c');
+
+      return `    <section class="gallery-section" id="catalog" aria-label="Object gallery">
       <div class="frame">
-        <div class="scorecard">
-${cellsHtml}
-        </div>
-      </div>
-    </section>`;
-    },
-
-    controls() {
-      const { categories = [], statuses = [] } = siteData;
-
-      const catTabsHtml = categories
-        .map(
-          (cat, i) => `                <button type="button" class="filter-tab" data-category="${escapeHtml(cat.value)}" id="${escapeHtml(cat.id)}" aria-pressed="${i === 0 ? 'true' : 'false'}">
-                  <span>${escapeHtml(cat.label)}</span>
-                  <span class="filter-count" data-count-for="cat:${escapeHtml(cat.value)}"></span>
-                </button>`
-        )
-        .join('\n');
-
-      const statusTabsHtml = statuses
-        .map(
-          (st, i) => `                <button type="button" class="filter-tab" data-status="${escapeHtml(st.value)}" id="${escapeHtml(st.id)}" aria-pressed="${i === 0 ? 'true' : 'false'}">
-                  <span>${escapeHtml(st.label)}</span>
-                  <span class="filter-count" data-count-for="status:${escapeHtml(st.value)}"></span>
-                </button>`
-        )
-        .join('\n');
-
-      return `    <section class="catalog-section" id="catalog" aria-label="Catalog directory">
-      <div class="frame">
-        <search class="controls-bar" aria-label="Filter and search OnStandby catalog">
-          <div class="controls-row-primary">
-            <div class="filter-group">
-              <span class="filter-group-label" id="category-filter-label">Category</span>
-              <div class="tab-strip" id="category-tabs" role="group" aria-labelledby="category-filter-label">
-${catTabsHtml}
-              </div>
-            </div>
-
-            <div class="filter-group">
-              <span class="filter-group-label" id="status-filter-label">Status</span>
-              <div class="tab-strip" id="status-tabs" role="group" aria-labelledby="status-filter-label">
-${statusTabsHtml}
-              </div>
-            </div>
+        <search class="gallery-controls" aria-label="Filter objects">
+          <div class="filter-strip" id="category-tabs" role="group" aria-label="Category filter">
+${catPillsHtml}
           </div>
 
-          <div class="controls-row-secondary">
-            <div class="query-box">
-              <label class="control-inline-label" for="catalog-query">Find</label>
-              <div class="query-input-wrap">
-                <input
-                  type="search"
-                  id="catalog-query"
-                  class="query-input"
-                  placeholder="Filter by brand, title, ID, or spec…"
-                  autocomplete="off"
-                  spellcheck="false"
-                >
-                <button type="button" class="inline-clear-btn" id="inline-query-clear" aria-label="Clear filter query" hidden>×</button>
-                <kbd class="query-hint-kbd" id="inline-query-kbd" aria-hidden="true">/</kbd>
-              </div>
-            </div>
+          <span class="controls-sep" aria-hidden="true"></span>
 
-            <div class="toolbar-utilities">
-              <div class="sort-controls" role="group" aria-labelledby="sort-group-label">
-                <span class="control-inline-label" id="sort-group-label">Sort</span>
-                <button type="button" class="utility-btn sort-btn" data-sort="id" id="sort-by-id" aria-pressed="true">ID ↑</button>
-                <button type="button" class="utility-btn sort-btn" data-sort="price_usd" id="sort-by-price" aria-pressed="false">Price</button>
-                <button type="button" class="utility-btn sort-btn" data-sort="title" id="sort-by-title" aria-pressed="false">Title</button>
-              </div>
-
-              <div class="view-controls" role="group" aria-labelledby="view-group-label">
-                <span class="control-inline-label" id="view-group-label">Layout</span>
-                <button type="button" class="utility-btn view-btn" data-view="list" id="view-mode-list" aria-pressed="true">List</button>
-                <button type="button" class="utility-btn view-btn" data-view="grid" id="view-mode-grid" aria-pressed="false">Grid</button>
-              </div>
-
-              <div class="results-meta" id="results-summary" aria-live="polite">Loading catalog…</div>
-            </div>
+          <div class="filter-strip" id="status-tabs" role="group" aria-label="Status filter">
+${statusPillsHtml}
           </div>
+
+${accessoryToggleHtml}
         </search>
 
-        <div class="catalog-feed">
-          <ul class="catalog-list" id="catalog-list" data-view="list" aria-label="OnStandby catalog items"></ul>
+        <ul class="object-grid" id="catalog-list" aria-label="OnStandby objects">
+${cardsHtml}
+        </ul>
+
+        <div class="empty-state" id="empty-state" hidden>
+          <p class="empty-state-text" id="empty-state-message">No objects match the active filters.</p>
+          <button type="button" class="reset-btn" id="reset-filters-btn">Show all objects</button>
         </div>
 
-        <div class="ledger-status-box" id="empty-state" hidden>
-          <p class="ledger-status-text" id="empty-state-message">No catalog records match the active filter combination.</p>
-          <button type="button" class="reset-btn" id="reset-filters-btn">Reset Filters</button>
-        </div>
-
-        <div class="ledger-status-box ledger-error-box" id="error-state" role="alert" hidden>
-          <p class="ledger-status-text" id="error-message">Unable to load catalog data from <code>./data/onstandby.json</code>.</p>
-        </div>
+        <script id="onstandby-data" type="application/json">${embeddedJson}</script>
       </div>
     </section>`;
     },

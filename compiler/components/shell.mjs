@@ -1,47 +1,16 @@
 import { escapeHtml } from '../utils.mjs';
 
 function renderMasthead(siteData) {
-  const { site, nav = [] } = siteData;
-
-  const navItemsHtml = nav
-    .map((item, idx) => {
-      const catAttr = item.category ? ` data-nav-category="${escapeHtml(item.category)}"` : '';
-      const currentAttr = idx === 0 ? ' aria-current="true"' : '';
-      return `<li><a href="${escapeHtml(item.href)}" id="nav-link-${escapeHtml(item.id)}"${catAttr}${currentAttr}>${escapeHtml(item.label)}</a></li>`;
-    })
-    .join('\n            ');
+  const { site } = siteData;
 
   return `  <div class="nav-blur-stack" aria-hidden="true"></div>
 
   <header class="site-header" id="site-header">
-    <div class="frame grid-12 header-inner">
+    <div class="frame header-inner">
       <div class="mast-brand">
         <a class="brand-link" href="#top" id="mast-brand-link">
           <span class="brand-wordmark">${escapeHtml(site.name)}</span>
-          <span class="brand-tag" aria-hidden="true">Ledger</span>
         </a>
-      </div>
-
-      <div class="mast-center">
-        <nav class="site-nav" aria-label="Primary">
-          <button
-            class="menu-button"
-            id="nav-menu-btn"
-            type="button"
-            popovertarget="site-menu"
-            popovertargetaction="toggle"
-            aria-controls="site-menu"
-          >
-            <svg class="menu-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M2 4.5h12M2 8h12M2 11.5h12" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/>
-            </svg>
-            <span>Index</span>
-          </button>
-
-          <ul id="site-menu" class="site-menu" popover="auto">
-            ${navItemsHtml}
-          </ul>
-        </nav>
       </div>
 
       <div class="mast-actions">
@@ -51,14 +20,13 @@ function renderMasthead(siteData) {
           type="button"
           command="show-modal"
           commandfor="search-dialog"
-          aria-label="Search OnStandby catalog"
-          title="Search catalog (⌘K or /)"
+          aria-label="Search OnStandby objects"
+          title="Search objects (⌘K or /)"
         >
           <svg class="search-trigger-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.35"/>
             <path d="M10.5 10.5L13.75 13.75" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"/>
           </svg>
-          <span class="search-trigger-label" id="search-trigger-label">Search</span>
           <kbd class="shortcut-kbd" id="search-shortcut-kbd" aria-hidden="true">⌘K</kbd>
         </button>
 
@@ -91,22 +59,22 @@ function renderSearchDialog(siteData) {
   const catPills = categories
     .map(
       (c, i) =>
-        `<button type="button" class="dialog-facet" data-modal-category="${escapeHtml(c.value)}" aria-pressed="${i === 0 ? 'true' : 'false'}">${escapeHtml(c.label)}</button>`
+        `<button type="button" class="dialog-facet" data-modal-category="${escapeHtml(c.slug)}" aria-pressed="${i === 0 ? 'true' : 'false'}">${escapeHtml(c.label)}</button>`
     )
     .join('\n          ');
 
   const statusPills = statuses
-    .filter((s) => s.value !== 'all')
+    .filter((s) => s.slug !== 'all')
     .map(
       (s) =>
-        `<button type="button" class="dialog-facet" data-modal-status="${escapeHtml(s.value)}" aria-pressed="false">${escapeHtml(s.label)}</button>`
+        `<button type="button" class="dialog-facet" data-modal-status="${escapeHtml(s.slug)}" aria-pressed="false">${escapeHtml(s.label)}</button>`
     )
     .join('\n          ');
 
   return `  <dialog id="search-dialog" class="search-dialog" closedby="any" aria-labelledby="search-dialog-title">
     <div class="search-dialog-shell">
       <div class="search-dialog-head">
-        <h2 id="search-dialog-title" class="visually-hidden">Search OnStandby catalog</h2>
+        <h2 id="search-dialog-title" class="visually-hidden">Search OnStandby objects</h2>
         <label for="modal-search-input" class="search-dialog-icon-wrap">
           <span class="visually-hidden">Search query</span>
           <svg class="search-dialog-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -122,7 +90,7 @@ function renderSearchDialog(siteData) {
           aria-expanded="true"
           aria-controls="modal-search-results"
           aria-autocomplete="list"
-          placeholder="Search by brand, product, ID (ss-001), category, or spec…"
+          placeholder="Search KEF, keyboard, aluminum..."
           autocomplete="off"
           spellcheck="false"
           autofocus
@@ -135,8 +103,7 @@ function renderSearchDialog(siteData) {
         </form>
       </div>
 
-      <div class="search-dialog-facets" role="group" aria-label="Quick search filters">
-        <span class="facet-eyebrow">Scope</span>
+      <div class="search-dialog-facets" role="group" aria-label="Filter search results">
         <div class="facet-strip" id="modal-facet-strip">
           ${catPills}
           <span class="facet-divider" aria-hidden="true"></span>
@@ -145,18 +112,18 @@ function renderSearchDialog(siteData) {
       </div>
 
       <div class="search-dialog-body" id="modal-results-scroll">
-        <ul class="search-results-list" id="modal-search-results" role="listbox" aria-label="Matching catalog records"></ul>
+        <ul class="search-results-list" id="modal-search-results" role="listbox" aria-label="Matching objects"></ul>
         <div class="search-empty-state" id="modal-search-empty" hidden>
-          <p class="search-empty-title">No matching records found</p>
-          <p class="search-empty-sub">Try searching a manufacturer, specification keyword, or item ID like <code>ss-006</code>.</p>
-          <button type="button" class="reset-btn" id="modal-reset-btn">Reset Search Scope</button>
+          <p class="search-empty-title">No matching objects</p>
+          <p class="search-empty-sub">Try searching KEF, keyboard, aluminum, or walnut.</p>
+          <button type="button" class="reset-btn" id="modal-reset-btn">Reset search</button>
         </div>
       </div>
 
       <div class="search-dialog-foot">
         <div class="search-kbd-legend" aria-hidden="true">
           <span><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
-          <span><kbd>↵</kbd> Jump to record</span>
+          <span><kbd>↵</kbd> Inspect</span>
           <span><kbd>ESC</kbd> Close</span>
         </div>
         <div class="search-dialog-status" id="modal-search-status" aria-live="polite">Ready</div>
@@ -165,80 +132,67 @@ function renderSearchDialog(siteData) {
   </dialog>`;
 }
 
-function renderFooter(siteData) {
-  const { site, footer } = siteData;
+function renderInspectDialog() {
+  return `  <dialog id="inspect-dialog" class="inspect-drawer" closedby="any" aria-labelledby="inspect-title">
+    <div class="inspect-shell">
+      <div class="inspect-head">
+        <div class="inspect-head-meta">
+          <span class="inspect-category" id="inspect-category"></span>
+          <span class="inspect-status" id="inspect-status" hidden>
+            <span class="status-led" aria-hidden="true"></span>
+            <span id="inspect-status-label">In Rotation</span>
+          </span>
+        </div>
+        <form method="dialog" class="inspect-close-form">
+          <button type="submit" class="dialog-close-btn" id="inspect-close-btn" value="close" aria-label="Close object details" autofocus>
+            <span aria-hidden="true">ESC</span>
+          </button>
+        </form>
+      </div>
 
-  const columnsHtml = (footer.columns || [])
-    .map((col) => {
-      const linksHtml = (col.links || [])
-        .map((link) => {
-          const extAttrs = link.external ? ' target="_blank" rel="noopener noreferrer"' : '';
-          const idAttr = link.id ? ` id="${escapeHtml(link.id)}"` : '';
-          const catAttr = link.dataCategory ? ` data-footer-category="${escapeHtml(link.dataCategory)}"` : '';
-          const statusAttr = link.dataStatus ? ` data-footer-status="${escapeHtml(link.dataStatus)}"` : '';
-          const actionAttr = link.dataAction ? ` data-footer-action="${escapeHtml(link.dataAction)}"` : '';
-          return `<li><a class="footer-link" href="${escapeHtml(link.href)}"${idAttr}${catAttr}${statusAttr}${actionAttr}${extAttrs}>${escapeHtml(link.label)}</a></li>`;
-        })
-        .join('\n              ');
+      <div class="inspect-body" id="inspect-body">
+        <div class="inspect-well" id="inspect-well"></div>
 
-      return `<div class="footer-nav-col">
-            <h2 class="footer-col-heading">${escapeHtml(col.heading)}</h2>
-            <ul class="footer-link-list">
-              ${linksHtml}
-            </ul>
-          </div>`;
-    })
-    .join('\n          ');
-
-  const disclosuresHtml = (footer.disclosures || [])
-    .map((d) => {
-      const bodyMarkup = d.bodyHtml ? d.bodyHtml : escapeHtml(d.body || '');
-      return `<div class="attribution-block">
-          <h3 class="attribution-heading"><span class="attribution-num">${escapeHtml(d.num)}</span>${escapeHtml(d.title)}</h3>
-          <p>${bodyMarkup}</p>
-        </div>`;
-    })
-    .join('\n        ');
-
-  return `  <footer class="colophon" id="colophon" aria-label="Site directory, source provenance, and intellectual property notice">
-    <div class="frame">
-      <div class="footer-directory grid-12">
-        <div class="footer-identity">
-          <div class="footer-brand-row">
-            <a class="footer-brand" href="#top">${escapeHtml(site.name)}</a>
-            <span class="footer-tagline">${escapeHtml(site.tagline)}</span>
+        <div class="inspect-summary">
+          <div class="inspect-title-row">
+            <h2 class="inspect-title" id="inspect-title">Object details</h2>
+            <span class="inspect-price" id="inspect-price" hidden></span>
           </div>
-          <p class="footer-summary">${escapeHtml(footer.summary)}</p>
-          <dl class="footer-ledger-status">
-            <div>
-              <dt>Source</dt>
-              <dd id="footer-meta-sheet">OnStandby</dd>
-            </div>
-            <div>
-              <dt>Synced</dt>
-              <dd id="footer-meta-synced">—</dd>
-            </div>
-            <div>
-              <dt>Records</dt>
-              <dd id="footer-meta-count">—</dd>
-            </div>
-          </dl>
+          <p class="inspect-brand" id="inspect-brand"></p>
         </div>
 
-        <div class="footer-columns">
-          ${columnsHtml}
+        <div class="inspect-section" id="inspect-specs-section" hidden>
+          <h3 class="inspect-section-label">Specifications</h3>
+          <ul class="spec-pill-list" id="inspect-specs-list"></ul>
+        </div>
+
+        <div class="inspect-section" id="inspect-notes-section" hidden>
+          <h3 class="inspect-section-label">Notes</h3>
+          <p class="inspect-notes" id="inspect-notes"></p>
+        </div>
+
+        <div class="inspect-section" id="inspect-related-section" hidden>
+          <h3 class="inspect-section-label">Paired With</h3>
+          <ul class="related-list" id="inspect-related-list"></ul>
         </div>
       </div>
 
-      <div class="attribution-grid" id="attribution-notice">
-        ${disclosuresHtml}
+      <div class="inspect-foot" id="inspect-foot" hidden>
+        <a class="inspect-outbound-btn" id="inspect-outbound-link" href="#" target="_blank" rel="noopener noreferrer">
+          <span id="inspect-outbound-label"></span>
+          <span aria-hidden="true">↗</span>
+        </a>
       </div>
+    </div>
+  </dialog>`;
+}
 
-      <div class="colophon-bar">
-        <p class="colophon-copy">© ${escapeHtml(String(site.year))} <a class="colophon-inline-link" href="${escapeHtml(site.authorUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(site.author)}</a> · ${escapeHtml(site.name)}</p>
-        <p class="colophon-pipeline">Pipeline: <code>OnStandby</code> → <code>Desk &amp; Tech</code> → <code>data/onstandby.json</code></p>
-        <a class="footer-top-link" href="#top" id="footer-top-link">Top ↑</a>
-      </div>
+function renderFooter(siteData) {
+  const { site } = siteData;
+
+  return `  <footer class="colophon" id="colophon" aria-label="Colophon">
+    <div class="frame colophon-inner">
+      <p class="colophon-line">Curated by <a class="colophon-inline-link" href="${escapeHtml(site.authorUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(site.author)}</a>. Unsponsored. Product names and imagery belong to their respective makers.</p>
     </div>
   </footer>`;
 }
@@ -259,7 +213,7 @@ export function createShellComponents({ siteData, cssHash, jsHashes, themeColors
       const paperJsLiteral = JSON.stringify(themeColors.paper).replace(/</g, '\\u003c');
 
       return `<!DOCTYPE html>
-<!-- GENERATED BY build.mjs — edit src/ instead -->
+<!-- GENERATED BY build.mjs - edit src/ instead -->
 <html lang="en" id="top">
 <head>
   <meta charset="utf-8">
@@ -286,7 +240,7 @@ export function createShellComponents({ siteData, cssHash, jsHashes, themeColors
   <link rel="stylesheet" href="./styles/main.css?v=${escapeHtml(cssHash)}">
 </head>
 <body>
-  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <a class="skip-link" href="#main-content">Skip to gallery</a>
 
 ${renderMasthead(siteData)}
 
@@ -295,6 +249,8 @@ ${slot.trim()}
   </main>
 
 ${renderSearchDialog(siteData)}
+
+${renderInspectDialog()}
 
 ${renderFooter(siteData)}
 

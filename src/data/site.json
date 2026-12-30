@@ -1,88 +1,33 @@
 {
   "site": {
     "name": "OnStandby",
-    "tagline": "Equipment & Procurement Ledger",
     "url": "https://onstandby.design",
     "author": "Josh Mateo",
     "authorUrl": "https://joshmateo.com",
     "repoUrl": "https://github.com/joshmateo/onstandby",
-    "sheetUrl": "https://docs.google.com/spreadsheets/d/1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o/edit",
     "year": 2026
   },
-  "nav": [
-    { "id": "index", "label": "Index", "href": "#catalog", "category": "all" },
-    { "id": "desk", "label": "Desk", "href": "#catalog", "category": "Desk & Peripherals" },
-    { "id": "hifi", "label": "Hi-Fi", "href": "#catalog", "category": "Hi-Fi Audio" },
-    { "id": "office", "label": "Office", "href": "#catalog", "category": "Office & Home" },
-    { "id": "colophon", "label": "Colophon", "href": "#colophon" }
-  ],
+  "hero": {
+    "title": "OnStandby",
+    "subtitle": "Hardware, audio gear, and home objects on my radar or in daily rotation."
+  },
   "categories": [
-    { "id": "cat-tab-all", "value": "all", "label": "All" },
-    { "id": "cat-tab-desk", "value": "Desk & Peripherals", "label": "Desk & Peripherals" },
-    { "id": "cat-tab-hifi", "value": "Hi-Fi Audio", "label": "Hi-Fi Audio" },
-    { "id": "cat-tab-office", "value": "Office & Home", "label": "Office & Home" }
+    { "id": "cat-tab-all", "slug": "all", "value": "all", "label": "All" },
+    { "id": "cat-tab-desk", "slug": "desk", "value": "Desk & Peripherals", "label": "Desk" },
+    { "id": "cat-tab-hifi", "slug": "hifi", "value": "Hi-Fi Audio", "label": "Hi-Fi" },
+    { "id": "cat-tab-office", "slug": "office", "value": "Office & Home", "label": "Office" }
   ],
   "statuses": [
-    { "id": "status-tab-all", "value": "all", "label": "All" },
-    { "id": "status-tab-open", "value": "open", "label": "On Standby" },
-    { "id": "status-tab-owned", "value": "owned", "label": "In Rotation" }
+    { "id": "status-tab-all", "slug": "all", "value": "all", "label": "All" },
+    { "id": "status-tab-standby", "slug": "standby", "value": "open", "label": "Standby" },
+    { "id": "status-tab-rotation", "slug": "rotation", "value": "owned", "label": "In Rotation" }
   ],
-  "footer": {
-    "summary": "Canonical equipment, Hi-Fi audio chain, and studio hardware specification ledger synced one-way from the OnStandby Google Sheet.",
-    "columns": [
-      {
-        "heading": "Index & Categories",
-        "links": [
-          { "label": "All Records", "href": "#catalog", "dataCategory": "all" },
-          { "label": "Desk & Peripherals", "href": "#catalog", "dataCategory": "Desk & Peripherals" },
-          { "label": "Hi-Fi Audio", "href": "#catalog", "dataCategory": "Hi-Fi Audio" },
-          { "label": "Office & Home", "href": "#catalog", "dataCategory": "Office & Home" },
-          { "label": "Summary Scorecard", "href": "#scorecard" }
-        ]
-      },
-      {
-        "heading": "Ledger Views",
-        "links": [
-          { "label": "On Standby", "href": "#catalog", "dataStatus": "open" },
-          { "label": "In Rotation", "href": "#catalog", "dataStatus": "owned" },
-          { "label": "Search Ledger (⌘K)", "href": "#catalog", "dataAction": "open-search" },
-          { "label": "Switch Theme", "href": "#top", "dataAction": "toggle-theme" }
-        ]
-      },
-      {
-        "heading": "Provenance & System",
-        "links": [
-          { "label": "OnStandby Sheet ↗", "href": "https://docs.google.com/spreadsheets/d/1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o/edit", "external": true, "id": "footer-sheet-link" },
-          { "label": "GitHub Repository ↗", "href": "https://github.com/joshmateo/onstandby", "external": true },
-          { "label": "Schema Contract ↗", "href": "https://github.com/joshmateo/onstandby/blob/main/AGENTS.md", "external": true },
-          { "label": "Josh Mateo ↗", "href": "https://joshmateo.com", "external": true }
-        ]
-      }
-    ],
-    "disclosures": [
-      {
-        "num": "01",
-        "title": "Independent Directory & Non-Affiliation",
-        "body": "OnStandby is a personal equipment and procurement index. It does not manufacture, sell, stock, or ship any listed products. All transactions and product inquiries occur directly with independent manufacturers or authorized retailers, none of whom sponsor or endorse this directory."
-      },
-      {
-        "num": "02",
-        "title": "Imagery & Trademark Attribution",
-        "bodyHtml": "All product photography, industrial designs, brand names, and trademarks remain the sole property of their respective owners (<span id=\"attributed-brands-list\">featured manufacturers</span>). Product imagery is hotlinked directly from official manufacturer or authorized dealer CDNs strictly for editorial identification (no third-party media is re-hosted in this repository), with every entry linked directly to its primary source."
-      },
-      {
-        "num": "03",
-        "title": "Specifications & Pricing",
-        "body": "Technical specifications and USD figures are recorded as published by the manufacturer at the time of cataloging. Listed prices are non-dynamic, exclude regional shipping or tax, and may change or be discontinued without notice."
-      }
-    ]
-  },
   "pages": {
     "index": {
       "output": "index.html",
       "url": "/",
-      "title": "OnStandby — Desk, Peripherals & Hi-Fi Index",
-      "description": "Image-forward Swiss-editorial hardware, desk peripherals, Hi-Fi audio, and office equipment directory synced from the OnStandby ledger."
+      "title": "OnStandby · Josh Mateo",
+      "description": "Hardware, audio gear, and home objects on Josh Mateo's radar or in daily rotation."
     }
   }
 }

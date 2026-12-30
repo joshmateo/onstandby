@@ -1,4 +1,4 @@
-# AGENTS.md — OnStandby Repository & Design System Contract
+# AGENTS.md: OnStandby Repository & Design System Contract
 
 ## 1. Single Source of Truth (Catalog Data)
 
@@ -11,26 +11,39 @@ The canonical upstream dataset for this repository (`joshmateo/onstandby`) is th
 - **Catalog Tab & Range:** `'Desk & Tech'!A1:I`
 - **Downstream Artifact:** `data/onstandby.json`
 
-Data flows strictly one-way from the Google Sheet into `data/onstandby.json` via `scripts/sync-from-sheet.mjs`, which enriches each record with a verified remote manufacturer/dealer product image URL (`image_url`), packshot vs. lifestyle framing (`is_packshot`), manufacturer attribution (`brand`), and source domain (`source_domain`) fetched directly from the row's official `url`. Do **not** hand-edit `data/onstandby.json` without also updating the upstream Sheet and re-running the sync script.
+Data flows strictly one-way from the Google Sheet into `data/onstandby.json` via `scripts/sync-from-sheet.mjs`, which enriches each record with a verified remote manufacturer/dealer product image URL (`image_url`), packshot vs. lifestyle framing (`is_packshot`), optional backdrop hint (`image_backdrop`), manufacturer attribution (`brand`), and source domain (`source_domain`) fetched directly from the row's official `url`. Do **not** hand-edit `data/onstandby.json` without also updating the upstream Sheet and re-running the sync script.
 
 ### Sheet Protection Rules (Mandatory)
 
 - **NEVER modify or overwrite `K1:L10` in `'Desk & Tech'`.** Cells `K1:L10` house live Summary Scorecard formulas (`COUNTA`, `COUNTIF`, `SUMIF`, `SUM`) evaluating `A2:E18` (and future catalog rows).
 - When reading or exporting from the Sheet, scope reads to catalog columns `A:I` (or ignore columns beyond index `8` when parsing full-tab CSV exports).
-- Any edits to the Sheet requested by the user must target narrow catalog cell ranges in columns `A:I` only—never rewrite an entire tab or clear across columns `J:L`.
+- Any edits to the Sheet requested by the user must target narrow catalog cell ranges in columns `A:I` only; never rewrite an entire tab or clear across columns `J:L`.
 
 ---
 
-## 2. Design System & Compiler Architecture (`src/` → `dist/`)
+## 2. Design System, Pre-Rendering & Gallery Contract (`src/` -> `dist/`)
 
-Modeled after `joshmateo/portfolio`, OnStandby uses a zero-dependency Node.js design-system compiler at its core (`build.mjs` + `compiler/`):
+OnStandby is an **image-first, tactile Swiss object gallery** powered by a zero-dependency Node.js compiler (`build.mjs` + `compiler/`):
 
-- **Source-Only Repo (`dist/` Build Output):** Edit `src/`, `compiler/`, `build.mjs`, `scripts/`, and `data/` — never hand-edit or commit `dist/`.
-- **Design Tokens (`src/tokens.json`):** Single source of truth for primitive colors, system sans/mono typography, layout geometry, type scale, spacing, motion curves, `themes.paper` (archival warm paper) and `themes.ink` (dark carbon ledger), plus the `contrast` WCAG 2.2 AA verification matrix (covering both main surfaces and `--plate-bg` plinth tokens).
-- **Layered Token-Pure CSS (`src/styles/{base,layout,components,utilities}.css`):** Compiled into `@layer tokens, base, layout, components, utilities` (`dist/styles/main.css?v=<hash>`). `compiler/tokens.mjs` enforces zero literal hex/`rgb()`/named colors, zero undefined `var(--*)` properties, and WCAG 2.2 AA contrast across both `Paper` and `Ink` themes.
-- **Build-Time `<ui-*>` Components (`compiler/components/{parser,shell,catalog}.mjs`):** `src/pages/index.html` composes `<ui-layout>`, `<ui-hero>`, `<ui-scorecard>`, and `<ui-controls>`—rendering the fixed 12-column responsive masthead (`<nav aria-label="Primary">` with progressive `popover="auto"` collapse), mechanical `Ink` (`●`) / `Paper` (`○`) theme switch, native `<dialog id="search-dialog" closedby="any">` command-palette search (`⌘K` / `/`) synced with inline filtering & URL query params, and the structured multi-column colophon footer (`#colophon`).
+- **Source-Only Repo (`dist/` Build Output):** Edit `src/`, `compiler/`, `build.mjs`, `scripts/`, and `data/`. Never hand-edit or commit `dist/`.
+- **Build-Time Normalization & Static Pre-Rendering (`compiler/catalog-model.mjs` + `build.mjs`):** `build.mjs` normalizes `data/onstandby.json` into a clean gallery view-model, embeds it in `<script id="onstandby-data" type="application/json">`, and pre-renders every static `<article class="object-card">` directly into `dist/index.html` so first paint is instant with zero `"Loading catalog"` flash. Client JS (`src/scripts/catalog.js`) hydrates filtering, URL state (`?category=`, `?status=`, `?accessories=`, `#os-XXX` with `#ss-XXX` redirect), `⌘K` / `/` search, and the slide-over inspection drawer.
+- **Image-First Card Rule (Max 3 Text Elements on Card Face):**
+  - Photography dominates (~75-80% of each card) inside a `4:3` `--plate-bg` (`#f4f4f2`) studio well.
+  - Show a quiet top-left corner status badge (LED dot + `In Rotation`) *only* for `owned` (`In Rotation`) items; `On Standby` is the default state and carries no badge.
+  - Below the well, render at most 3 text elements: (1) clean object name (stripped of parenthetical quantity notes and em-dash suffixes), (2) optional clean price (`$599`, `~$2,500`, `~$65-$110`, omitted cleanly when unknown; never `"Price TBD"`, `"Unquoted"`, or `"—"`), and (3) maker/brand + subtle outbound domain chip (`us.kef.com ↗`) revealed on hover/focus.
+  - **Never** render raw `specs`, `notes`, or `ss-XXX`/`os-XXX` IDs on the grid card face; reserve full scannable spec pills, sanitized human notes, and bidirectional pairing links for the slide-over inspection `<dialog id="inspect-dialog" closedby="any">`.
+- **Outbound Link Hygiene Rules:**
+  - Strip tracking and Shopify variant query params (`?variant=`, `utm_*`, etc.) while leaving `image_url` untouched.
+  - Rewrite checkout-funnel URLs (`/buy.html`, `/shop/buy-home/...`) to canonical product overview URLs where applicable.
+  - Suppress outbound link rendering completely for undecided multi-brand comparisons (e.g., `"e.g., Brand A or Brand B"` or `"Brand A / Brand B / Brand C"`).
+  - Label outbound links with the clean hostname without `www.` (`teenage.engineering ↗`, `o-ii.studio ↗`, `us.kef.com ↗`) rather than generic `"View Product"` or `"Source"` copy.
+- **Zero-Em-Dash & No-KPI-Ledger Copy Rules:**
+  - **Zero em-dashes (`—`, U+2014)** anywhere in `<title>` (`OnStandby · Josh Mateo`), meta descriptions, headings, empty states, footer, or normalized catalog strings (enforced by `compiler/gates.mjs`).
+  - **No ERP/KPI ledger chrome:** Never render KPI summary grids, dollar totals, private Google Sheet links, pipeline strings, or multi-column legal disclaimer cards in the public UI. Keep the header minimal (wordmark left, `⌘K` search + theme toggle right) and the footer a single quiet hairline row.
+- **System Accessories & Cross-Linking:** Hide commodity cabling/wiring rows behind the `"Show cabling & accessories"` toggle by default and automatically cross-link them inside their parent object's inspection drawer whenever `specs` or `notes` reference another catalog object.
+- **Design Tokens & Layered Token-Pure CSS (`src/tokens.json`, `src/styles/*.css`):** Compiled into `@layer tokens, base, layout, components, utilities`. `compiler/tokens.mjs` enforces zero literal hex/`rgb()`/named colors, zero undefined `var(--*)` properties, and WCAG 2.2 AA contrast across both `Paper` and `Ink` themes.
 - **Design System Catalog Skill (`.agents/skills/onstandby-design-system/`):** Auto-generated inventory in `.agents/skills/onstandby-design-system/references/catalog.md`. Run `npm run catalog:sync` whenever tokens, styles, or `<ui-*>` components change (`npm test` enforces zero drift).
-- **See also:** [`.agents/rules/design-system.md`](./.agents/rules/design-system.md) for detailed UI, motion, and accessibility guardrails.
+- **See also:** [`.agents/rules/design-system.md`](./.agents/rules/design-system.md).
 
 ---
 
@@ -54,22 +67,22 @@ Keys must appear in this exact deterministic order:
 | `source` | `string` | Non-empty canonical Google Sheet URL. |
 | `sheet` | `string` | Source sheet name (`"OnStandby"`). |
 | `synced_at` | `string` | UTC ISO-8601 timestamp (`YYYY-MM-DDTHH:mm:ssZ`). Preserved across runs if normalized `items` are unchanged. |
-| `items` | `Array<Item>` | Deduplicated by `id` and sorted ascending by numeric `id` suffix (`ss-001`, `ss-002`, …). |
+| `items` | `Array<Item>` | Deduplicated by `id` and sorted ascending by numeric `id` suffix (`ss-001`, `ss-002`, ...). |
 
 ### Item Schema
 
 Every item object must preserve this exact key order:
 
-1. `id` (`string`, required): Matches `/^ss-\d{3,}$/` (pattern `ss-###`, lowercase, unique). Duplicate IDs in upstream exports resolve deterministically (latest row wins with a stderr warning).
+1. `id` (`string`, required): Matches `/^ss-\d{3,}$/` (mapped to `os-###` in rendered UI anchors with backward-compatible `#ss-###` redirect).
 2. `title` (`string`, required): Non-empty trimmed product or hardware title.
 3. `brand` (`string`, required): Non-empty manufacturer or studio name resolved during sync for explicit attribution.
-4. `category` (`string`, required): Non-empty trimmed category label (currently `"Desk & Peripherals"`, `"Hi-Fi Audio"`, or `"Office & Home"`).
-5. `status` (`string`, required): Enum strictly in `["open", "owned", "archived"]` (displayed in UI as *On Standby*, *In Rotation*, and *Archived*).
-6. `price_usd` (`number | null`, required): Non-negative finite USD number (rounded to at most 2 decimal places) or `null` when unknown/variable. Currency symbols (`$`) and thousands separators (`,`) are stripped during sync. **Never** store price ranges or text estimates in `price_usd`; leave range estimates (e.g., `"~$65–$110"`) in `notes` and set `price_usd` to `null`.
+4. `category` (`string`, required): Non-empty trimmed category label (`"Desk & Peripherals"`, `"Hi-Fi Audio"`, or `"Office & Home"`).
+5. `status` (`string`, required): Enum strictly in `["open", "owned", "archived"]` (displayed in UI as *Standby*, *In Rotation*, and *Archived*).
+6. `price_usd` (`number | null`, required): Non-negative finite USD number (rounded to at most 2 decimal places) or `null` when unknown/variable. Currency symbols (`$`) and thousands separators (`,`) are stripped during sync. **Never** store price ranges or text estimates in `price_usd`; leave range estimates (e.g., `"~$65-$110"`) in `notes` and set `price_usd` to `null`.
 7. `specs` (`string`, required): Trimmed technical specification summary (`""` if blank).
 8. `url` (`string | null`, required): Valid `http://` or `https://` official manufacturer or authorized dealer link, or `null` if unset.
 9. `image_url` (`string | null`, required): Valid remote `https://` official manufacturer or authorized dealer product image URL resolved from `url`, or `null` if unavailable. Never store relative/local self-hosted paths.
-10. `is_packshot` (`boolean`, optional — defaults to `true` when omitted): Present immediately after `image_url` when set explicitly. `true` (or omitted) renders studio packshots with `object-fit: contain` and uniform internal padding; `false` renders edge-to-edge full-bleed with `object-fit: cover` and no padding.
+10. `is_packshot` (`boolean`, optional, defaults to `true` when omitted): Present immediately after `image_url` when set explicitly. `true` (or omitted) renders studio packshots with `object-fit: contain` and uniform internal padding; `false` renders edge-to-edge full-bleed with `object-fit: cover` and no padding.
 11. `image_backdrop` (`"white" | "cool-white" | "light-grey" | "mid-grey"`, optional): Present after `image_url` / `is_packshot` for studio photographs needing explicit backdrop harmonization. `"white"` applies `mix-blend-mode: multiply` with `filter: none` to full-bleed white-sweep shots (`is_packshot: false`). `"cool-white"`, `"light-grey"`, and `"mid-grey"` apply `mix-blend-mode: normal` with a calibrated brightness/warmth filter matched to `--plate-bg` (`#f4f4f2`) for uniform off-white or grey sweeps (e.g., `#f5f5f7`, `#efefef`, `#e0e0e0`), avoiding the iOS/iPadOS 26 WebKit bug where combining `filter` + `mix-blend-mode: multiply` drops blending and renders opaque white boxes.
 12. `source_domain` (`string | null`, required): Lowercase hostname of `url` (without `www.`) for transparent per-item source credit, or `null` if `url` is unset.
 13. `added_date` (`string`, required): Valid ISO-8601 calendar date (`YYYY-MM-DD`).
@@ -80,9 +93,9 @@ Every item object must preserve this exact key order:
 ## 4. Attribution & No Self-Hosted Third-Party Imagery Policy
 
 - **No Self-Hosted Third-Party Images:** Never download, commit, or re-host manufacturer or dealer product photographs in this repository (do **not** create `assets/items/` or store third-party media files in git). This repository contains only source code and factual catalog metadata under the MIT license.
-- **Direct Hotlinking & WebKit-Safe CSS Harmonization:** Render remote `image_url` assets directly with `referrerpolicy="no-referrer"`, `loading="lazy"`, and `decoding="async"` inside fixed-aspect tinted containers (`--plate-bg: #f4f4f2`). Pure white or transparent packshots (`is_packshot !== false`, no `image_backdrop`) use `object-fit: contain`, uniform padding, and `mix-blend-mode: multiply` with **no `filter`** (never combine `filter` and `mix-blend-mode` on the same element due to the iOS/iPadOS 26 WebKit compositor bug). Studio-sweep photos with `image_backdrop` (`cool-white`, `light-grey`, `mid-grey`) use `mix-blend-mode: normal` with a calibrated tone filter matched to `--plate-bg`; full-bleed white sweeps (`image_backdrop: "white"`) use `mix-blend-mode: multiply` with `filter: none`.
-- **Resilient Typographic Fallback:** Every `<img>` must attach an `onerror` fallback handler before assigning `src` that swaps a failed image (e.g., 403/404) with a minimal typographic fallback card displaying the item's brand, category, title, and specs/ID so the grid never breaks.
-- **Brand & Source Provenance:** Every item displayed in the UI must credit its `brand` and link directly to its `url` (`source_domain`), alongside the editorial rights and non-affiliation disclosure in the page colophon.
+- **Direct Hotlinking & WebKit-Safe CSS Harmonization:** Render remote `image_url` assets directly with `referrerpolicy="no-referrer"` and `decoding="async"` inside fixed-aspect `4:3` tinted studio wells (`--plate-bg: #f4f4f2`). Give the first 2 visible above-the-fold cards `fetchpriority="high"` (without `loading="lazy"`) and all subsequent cards `loading="lazy"` (without `fetchpriority`). Pure white or transparent packshots (`is_packshot !== false`, no `image_backdrop`) use `object-fit: contain`, uniform padding, and `mix-blend-mode: multiply` with **no `filter`** (never combine `filter` and `mix-blend-mode` on the same element due to the iOS/iPadOS 26 WebKit compositor bug). Studio-sweep photos with `image_backdrop` (`cool-white`, `light-grey`, `mid-grey`) use `mix-blend-mode: normal` with a calibrated tone filter matched to `--plate-bg`; full-bleed white sweeps (`image_backdrop: "white"`) use `mix-blend-mode: multiply` with `filter: none`.
+- **Architectural Typographic Fallback:** Every `<img>` must attach an `onerror` fallback handler (and check pre-rendered `img.complete && img.naturalWidth === 0` on hydration) that swaps a failed or missing image cleanly to the architectural fallback plate (subtle 1px hairline grid + oversized monogram + maker/category tag) so the gallery never breaks.
+- **Brand & Source Provenance:** Every object credits its maker (`brand`), displays its canonical domain link (`us.kef.com ↗`) when a single canonical product is chosen, and sits above the quiet colophon disclosure.
 
 ---
 
@@ -91,14 +104,14 @@ Every item object must preserve this exact key order:
 Requires **Node.js >= 20** (zero external `npm` dependencies).
 
 ```bash
-# 1. Compile tokens, @layer CSS, <ui-*> templates, JS bundles, and data into dist/ (runs all 6 gates)
+# 1. Compile tokens, @layer CSS, pre-rendered <ui-*> templates, JS bundles, and data into dist/
 node build.mjs
 
 # 2. Sync & check the design-system catalog skill (zero-drift gate)
 node .agents/skills/onstandby-design-system/scripts/sync-catalog.mjs
 node .agents/skills/onstandby-design-system/scripts/sync-catalog.mjs --check
 
-# 3. Run design-system compiler & gate unit tests
+# 3. Run design-system compiler, normalization, and gate unit tests
 node --test tests/compiler.test.mjs
 
 # 4. Start local dev server + watcher on dist/ (default http://127.0.0.1:8000)
@@ -117,6 +130,6 @@ node scripts/check-images.mjs
 ## 6. Deployment & Monitoring Guidelines
 
 - **Production URL:** `https://onstandby.design` (custom domain served from root `/` via GitHub Pages).
-- **GitHub Pages (`.github/workflows/pages.yml`):** Validates `scripts/sync-from-sheet.mjs`, `scripts/check-images.mjs`, and `data/onstandby.json`, compiles `dist/` via `node build.mjs`, verifies zero design-system catalog drift (`sync-catalog.mjs --check`), runs `node --test tests/compiler.test.mjs` on PRs and `main`, and deploys `dist/` on pushes to `main`.
+- **GitHub Pages (`.github/workflows/pages.yml`):** Validates `scripts/sync-from-sheet.mjs`, `scripts/check-images.mjs`, and `data/onstandby.json`, compiles `dist/` via `node build.mjs` (pre-rendering static gallery cards), verifies zero design-system catalog drift (`sync-catalog.mjs --check`), runs `node --test tests/compiler.test.mjs` on PRs and `main`, and deploys `dist/` on pushes to `main`.
 - **Automated Broken-Image Monitoring (`.github/workflows/check-images.yml`):** Runs `node scripts/check-images.mjs` weekly (and on `workflow_dispatch`), failing the workflow if any hotlinked `image_url` returns a non-2xx response so it can be updated in the Google Sheet.
 - **Branch Discipline:** Keep feature and design-system work on a feature branch (e.g. `feat/*`, `fix/*`) and do not push directly to `main` unless explicitly deploying.

@@ -30,6 +30,8 @@
 | `{color.white-100}` | *(theme-mapped)* | `#ffffff` |
 | `{color.vermilion-600}` | *(theme-mapped)* | `#b8251b` |
 | `{color.vermilion-400}` | *(theme-mapped)* | `#ff6559` |
+| `{color.emerald-600}` | *(theme-mapped)* | `#1f7a4c` |
+| `{color.emerald-400}` | *(theme-mapped)* | `#34d399` |
 
 ### `primitives.font`
 
@@ -42,19 +44,19 @@
 
 | Primitive | CSS Custom Property | Value |
 | :--- | :--- | :--- |
-| `{layout.max-w}` | `--max-w` | `84rem` |
+| `{layout.max-w}` | `--max-w` | `86rem` |
 | `{layout.pad-x}` | `--pad-x` | `clamp(1.125rem, 3vw, 2.75rem)` |
-| `{layout.gutter}` | `--gutter` | `clamp(1rem, 1.8vw, 1.75rem)` |
-| `{layout.nav-h}` | `--nav-h` | `3.75rem` |
+| `{layout.gutter}` | `--gutter` | `clamp(1.125rem, 2vw, 1.875rem)` |
+| `{layout.nav-h}` | `--nav-h` | `3.5rem` |
 | `{layout.radius-none}` | `--radius-none` | `0px` |
 
 ### `primitives.type`
 
 | Primitive | CSS Custom Property | Value |
 | :--- | :--- | :--- |
-| `{type.display}` | `--type-display` | `clamp(2.25rem, 4.75vw, 3.625rem)` |
-| `{type.heading}` | `--type-heading` | `clamp(1.375rem, 2.2vw, 1.875rem)` |
-| `{type.subheading}` | `--type-subheading` | `clamp(1.0625rem, 1.4vw, 1.25rem)` |
+| `{type.display}` | `--type-display` | `clamp(2rem, 3.6vw, 2.75rem)` |
+| `{type.heading}` | `--type-heading` | `clamp(1.25rem, 1.8vw, 1.5rem)` |
+| `{type.subheading}` | `--type-subheading` | `clamp(1rem, 1.25vw, 1.125rem)` |
 | `{type.body}` | `--type-body` | `0.9375rem` |
 | `{type.body-sm}` | `--type-body-sm` | `0.875rem` |
 | `{type.meta}` | `--type-meta` | `0.75rem` |
@@ -74,7 +76,7 @@
 | `{space.space-8}` | `--space-8` | `2rem` |
 | `{space.space-10}` | `--space-10` | `2.5rem` |
 | `{space.space-12}` | `--space-12` | `3rem` |
-| `{space.space-section}` | `--space-section` | `clamp(2rem, 4.5vw, 3.5rem)` |
+| `{space.space-section}` | `--space-section` | `clamp(2.5rem, 5vw, 4rem)` |
 
 ### `primitives.motion`
 
@@ -83,8 +85,8 @@
 | `{motion.ease}` | `--ease` | `cubic-bezier(0.22, 1, 0.36, 1)` |
 | `{motion.ease-modal}` | `--ease-modal` | `cubic-bezier(0.16, 1, 0.3, 1)` |
 | `{motion.dur-fast}` | `--dur-fast` | `140ms` |
-| `{motion.dur-base}` | `--dur-base` | `280ms` |
-| `{motion.dur-slow}` | `--dur-slow` | `420ms` |
+| `{motion.dur-base}` | `--dur-base` | `260ms` |
+| `{motion.dur-slow}` | `--dur-slow` | `380ms` |
 
 ## 2. Semantic Theme Tokens (`Paper` vs. `Ink`) & WCAG 2.2 AA Roles
 
@@ -95,24 +97,29 @@
 | `--surface-card` | `{color.paper-150}` → `#eeece4` | `{color.carbon-900}` → `#161614` | — |
 | `--surface-hover` | `{color.paper-225}` → `#e7e4db` | `{color.carbon-800}` → `#1f1f1c` | — |
 | `--surface-nav` | `rgba(247, 246, 242, 0.9)` | `rgba(17, 17, 16, 0.9)` | — |
-| `--surface-backdrop` | `rgba(17, 17, 16, 0.48)` | `rgba(0, 0, 0, 0.68)` | — |
+| `--surface-backdrop` | `rgba(17, 17, 16, 0.42)` | `rgba(0, 0, 0, 0.68)` | — |
 | `--plate-bg` | `{color.paper-25}` → `#f4f4f2` | `{color.paper-25}` → `#f4f4f2` | fill bg w/ `--plate-ink` `>= 4.5:1`, fill bg w/ `--plate-ink-secondary` `>= 4.5:1`, fill bg w/ `--plate-ink-muted` `>= 4.5:1` |
 | `--plate-bg-hover` | `{color.paper-25}` → `#f4f4f2` | `{color.paper-25}` → `#f4f4f2` | fill bg w/ `--plate-ink` `>= 4.5:1`, fill bg w/ `--plate-ink-muted` `>= 4.5:1` |
+| `--plate-badge-bg` | `rgba(244, 244, 242, 0.92)` | `rgba(244, 244, 242, 0.94)` | — |
+| `--plate-rule` | `rgba(17, 17, 16, 0.08)` | `rgba(17, 17, 16, 0.1)` | — |
 | `--plate-ink` | `{color.carbon-950}` → `#111110` | `{color.carbon-950}` → `#111110` | fill ink on `--plate-bg` `>= 4.5:1`, fill ink on `--plate-bg-hover` `>= 4.5:1` |
 | `--plate-ink-secondary` | `{color.carbon-650}` → `#43423e` | `{color.carbon-650}` → `#43423e` | fill ink on `--plate-bg` `>= 4.5:1` |
 | `--plate-ink-muted` | `{color.carbon-550}` → `#5c5a54` | `{color.carbon-550}` → `#5c5a54` | fill ink on `--plate-bg` `>= 4.5:1`, fill ink on `--plate-bg-hover` `>= 4.5:1` |
+| `--pill-active-bg` | `{color.carbon-950}` → `#111110` | `{color.paper-100}` → `#f2f0e8` | fill bg w/ `--pill-active-ink` `>= 4.5:1` |
+| `--pill-active-ink` | `{color.paper-50}` → `#f7f6f2` | `{color.carbon-950}` → `#111110` | fill ink on `--pill-active-bg` `>= 4.5:1` |
+| `--status-led` | `{color.emerald-600}` → `#1f7a4c` | `{color.emerald-600}` → `#1f7a4c` | — |
 | `--ink` | `{color.carbon-950}` → `#111110` | `{color.paper-100}` → `#f2f0e8` | text `>= 4.5:1` |
 | `--ink-secondary` | `{color.carbon-650}` → `#43423e` | `{color.paper-400}` → `#c5c2b7` | text `>= 4.5:1` |
 | `--ink-muted` | `{color.carbon-550}` → `#5c5a54` | `{color.paper-500}` → `#98958a` | text `>= 4.5:1` |
 | `--line` | `{color.paper-300}` → `#d2cfc5` | `{color.carbon-700}` → `#32312d` | — |
-| `--line-strong` | `rgba(17, 17, 16, 0.38)` | `rgba(242, 240, 232, 0.36)` | — |
+| `--line-strong` | `rgba(17, 17, 16, 0.35)` | `rgba(242, 240, 232, 0.34)` | — |
 | `--rule-strong` | `{color.carbon-950}` → `#111110` | `{color.paper-100}` → `#f2f0e8` | — |
 | `--rule-subtle` | `{color.paper-300}` → `#d2cfc5` | `{color.carbon-700}` → `#32312d` | — |
 | `--accent` | `{color.vermilion-600}` → `#b8251b` | `{color.vermilion-400}` → `#ff6559` | text `>= 4.5:1`, fill bg w/ `--accent-ink` `>= 4.5:1` |
 | `--accent-ink` | `{color.white-100}` → `#ffffff` | `{color.carbon-950}` → `#111110` | fill ink on `--accent` `>= 4.5:1` |
 | `--highlight-bg` | `rgba(184, 37, 27, 0.14)` | `rgba(255, 101, 89, 0.22)` | — |
 | `--focus-ring` | `{color.carbon-950}` → `#111110` | `{color.paper-100}` → `#f2f0e8` | focus `>= 3:1` |
-| `--shadow-dialog` | `0 28px 72px rgba(17, 17, 16, 0.22)` | `0 36px 92px rgba(0, 0, 0, 0.64)` | — |
+| `--shadow-dialog` | `0 24px 64px rgba(17, 17, 16, 0.2)` | `0 32px 84px rgba(0, 0, 0, 0.64)` | — |
 
 ### Verified Text Contrast Ratios on `--bg`
 
@@ -127,10 +134,9 @@
 
 | Component | Slot | Recognized Attributes |
 | :--- | :--- | :--- |
-| `<ui-controls>` | No (self-closing) | *(none)* |
-| `<ui-hero>` | No (self-closing) | `kicker`, `subtitle`, `title` |
+| `<ui-gallery>` | No (self-closing) | *(none)* |
+| `<ui-hero>` | No (self-closing) | `subtitle`, `title` |
 | `<ui-layout>` | Yes | `page` |
-| `<ui-scorecard>` | No (self-closing) | *(none)* |
 
 ## 4. CSS Cascade Layers (`src/styles/*.css`)
 
@@ -139,6 +145,6 @@ Cascade order: `@layer tokens, base, layout, components, utilities;`
 | File | Layer | Lines | Size (Bytes) |
 | :--- | :--- | ---: | ---: |
 | `src/styles/base.css` | `@layer base` | 120 | 2316 |
-| `src/styles/components.css` | `@layer components` | 1728 | 37371 |
-| `src/styles/layout.css` | `@layer layout` | 262 | 5399 |
-| `src/styles/utilities.css` | `@layer utilities` | 91 | 2249 |
+| `src/styles/components.css` | `@layer components` | 1220 | 25608 |
+| `src/styles/layout.css` | `@layer layout` | 92 | 1858 |
+| `src/styles/utilities.css` | `@layer utilities` | 60 | 1553 |
