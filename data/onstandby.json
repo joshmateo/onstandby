@@ -13,6 +13,10 @@
       "specs": "13 low-profile silent switches, CNC aluminum top/bottom frame, rotary dial, planar joystick, touch sensor, USB-C + Bluetooth, wrk. MX Agent icon keyset",
       "url": "https://www.worklouder.cc/shop/keyboards/creator-micro-2-agent-bundle",
       "image_url": "https://work-louder.myshopify.com/cdn/shop/files/CM2-Pro-1.png?v=1791397322&width=1000",
+      "image_focus": {
+        "x": 50,
+        "y": 49.7
+      },
       "source_domain": "worklouder.cc",
       "added_date": "2026-12-29",
       "notes": ""
@@ -28,6 +32,10 @@
       "url": "https://woodupp.com/products/embrace-room-divider-basic-module-1-bm1-236-252-cm",
       "image_url": "https://woodupp.com/cdn/shop/files/3701_embrace_bm1_2360-2520mm_01.jpg?v=1777062262&width=1000",
       "image_backdrop": "light-grey",
+      "image_focus": {
+        "x": 49.7,
+        "y": 49.9
+      },
       "source_domain": "woodupp.com",
       "added_date": "2026-12-29",
       "notes": ""
@@ -42,6 +50,14 @@
       "specs": "Mechcables / DogeMods / Space Cables — reverse-wound coil, slim-profile USB-C connector shell for Work Louder Knob1",
       "url": "https://mechcables.com/products/22awg-black-silver-cnc-push-pull-cable",
       "image_url": "https://mechcables.com/cdn/shop/products/DSC_0523_07f680b0-ff3c-424d-9823-34b18667bd92.jpg?width=1000",
+      "image_focus": {
+        "x": 47.6,
+        "y": 49.5,
+        "shift": [
+          2.4,
+          0
+        ]
+      },
       "source_domain": "mechcables.com",
       "added_date": "2026-12-29",
       "notes": "~$65–$110"
@@ -58,6 +74,11 @@
       "image_url": "https://o-ii.studio/cdn/shop/files/o-ii_studio_-_3_4_View_290679ba-87a2-42ed-a0a5-fbb581820141.jpg?v=1750253854&width=1000",
       "is_packshot": false,
       "image_backdrop": "mid-grey",
+      "image_focus": {
+        "x": 50.1,
+        "y": 67.5,
+        "position": "50% 100%"
+      },
       "source_domain": "o-ii.studio",
       "added_date": "2026-12-29",
       "notes": ""
@@ -73,6 +94,11 @@
       "url": "https://kuxiu.co/products/x36-stand",
       "image_url": "https://kuxiu.co/cdn/shop/files/3_b8ab915c-0ca3-4487-990f-d98ef1bd21de.png?v=1752062987&width=1000",
       "is_packshot": false,
+      "image_focus": {
+        "x": 53,
+        "y": 55.8,
+        "position": "50% 68.6%"
+      },
       "source_domain": "kuxiu.co",
       "added_date": "2026-12-29",
       "notes": "~$78–$120 depending on Standard/Hub/Pro MAX"
@@ -87,6 +113,10 @@
       "specs": "Low-profile 75% CNC aluminum mechanical keyboard with dual rotary dials, 100×310 px LCD, USB-C + Bluetooth, 55g linear switches",
       "url": "https://www.worklouder.cc/shop/keyboards/knob1",
       "image_url": "https://work-louder.myshopify.com/cdn/shop/files/Knob1-1.png?v=1792169734&width=1000",
+      "image_focus": {
+        "x": 50,
+        "y": 50.1
+      },
       "source_domain": "worklouder.cc",
       "added_date": "2026-12-29",
       "notes": ""
@@ -101,6 +131,10 @@
       "specs": "24\" aluminum speaker stands with integrated cable management for KEF R3 Meta",
       "url": "https://us.kef.com/products/s3-floor-stand",
       "image_url": "https://us.kef.com/cdn/shop/files/s3-floor-stand_sp4062m_product_accessory_front-side_primary.png?v=1786950051&width=1000",
+      "image_focus": {
+        "x": 49.8,
+        "y": 51.7
+      },
       "source_domain": "us.kef.com",
       "added_date": "2026-12-29",
       "notes": ""
@@ -115,6 +149,10 @@
       "specs": "For Evo 150 to KEF R3 Meta",
       "url": "https://www.gearit.com/products/gearit-14-gauge-premium-heavy-duty-braided-speaker-wire-dual-gold-plated-banana-plug-tips-ofc-oxygen-free-copper-cable-14awg",
       "image_url": "https://www.gearit.com/cdn/shop/files/GI-SPKRY-14AWG-BK-3FT.jpg?v=1793554658&width=1000",
+      "image_focus": {
+        "x": 50.1,
+        "y": 51.6
+      },
       "source_domain": "gearit.com",
       "added_date": "2026-12-29",
       "notes": ""
@@ -131,6 +169,11 @@
       "image_url": "https://tienda.lyricaudio.com/wp-content/uploads/2025/06/D-750-02.jpg",
       "is_packshot": false,
       "image_backdrop": "white",
+      "image_focus": {
+        "x": 50.9,
+        "y": 50.1,
+        "position": "57.7% 50%"
+      },
       "source_domain": "upscaleaudio.com",
       "added_date": "2026-12-29",
       "notes": ""
@@ -145,6 +188,14 @@
       "specs": "e.g., SVS SoundPath or AudioQuest Black Lab, for Evo 150 to KEF KC62",
       "url": "https://www.svsound.com/products/svs-soundpath-subwoofer-cable",
       "image_url": "https://www.svsound.com/cdn/shop/products/soundpath_rca_connector_pair.jpg?v=1587659123&width=1400",
+      "image_focus": {
+        "x": 47.3,
+        "y": 57.3,
+        "shift": [
+          2.7,
+          0
+        ]
+      },
       "source_domain": "svsound.com",
       "added_date": "2026-12-29",
       "notes": ""
@@ -159,6 +210,10 @@
       "specs": "Compact dual force-cancelling 6.5\" drivers, 1,000W RMS",
       "url": "https://us.kef.com/products/kc62-subwoofer",
       "image_url": "https://us.kef.com/cdn/shop/files/kc62-subwoofer_sp3949h_product__front-side.png?v=1787120376&width=1000",
+      "image_focus": {
+        "x": 51.3,
+        "y": 50
+      },
       "source_domain": "us.kef.com",
       "added_date": "2026-12-29",
       "notes": "~$1,299–$1,699"
@@ -173,6 +228,10 @@
       "specs": "Three-way bookshelf loudspeakers with 12th-gen Uni-Q driver and MAT",
       "url": "https://us.kef.com/products/r3-meta?variant=67817943105785",
       "image_url": "https://us.kef.com/cdn/shop/files/r3-meta_sp4053w0_product__front-side.png?v=1786948132&width=1000",
+      "image_focus": {
+        "x": 51,
+        "y": 49.7
+      },
       "source_domain": "us.kef.com",
       "added_date": "2026-12-29",
       "notes": "Approximate (~$2,499.99)"
@@ -187,6 +246,10 @@
       "specs": "Portable battery-powered super-cardioid condenser mic, USB-C / mini-XLR / 3.5 mm",
       "url": "https://teenage.engineering/store/cm-15",
       "image_url": "https://assets.teenage.engineering/_img/store/03ad3fb8a49ffe7842272c95290e91e7a8872824e9e5fcabca88f674f8c76033.webp",
+      "image_focus": {
+        "x": 48.8,
+        "y": 50.1
+      },
       "source_domain": "teenage.engineering",
       "added_date": "2026-12-29",
       "notes": ""
@@ -201,6 +264,14 @@
       "specs": "Dedicated slot-loading CD transport with read-ahead buffer, no built-in DAC",
       "url": "https://www.audiolab.co.uk/products/6000cdt",
       "image_url": "https://www.audiolab.co.uk/cdn/shop/files/6000CDTBlack2048x2048jpg_2.jpg?v=1691045935&width=1400",
+      "image_focus": {
+        "x": 50,
+        "y": 45.4,
+        "shift": [
+          0,
+          4.6
+        ]
+      },
       "source_domain": "audiolab.co.uk",
       "added_date": "2026-12-29",
       "notes": "Approximate (~$599)"
@@ -215,6 +286,10 @@
       "specs": "Monitor light bar",
       "url": "https://www.benq.com/en-us/lighting/monitor-light/screenbar-halo-2/buy.html",
       "image_url": "https://image.benq.com/is/image/benqco/together-45?$ResponsivePreset$&fmt=png-alpha",
+      "image_focus": {
+        "x": 49.8,
+        "y": 51.9
+      },
       "source_domain": "benq.com",
       "added_date": "2026-12-29",
       "notes": "Checked in Google Keep"
@@ -231,6 +306,11 @@
       "image_url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/homeview-finish-select-202610-homeview-standalone-space-gray?wid=1200&hei=675&fmt=jpeg&qlt=90&.v=1790972412379",
       "is_packshot": false,
       "image_backdrop": "cool-white",
+      "image_focus": {
+        "x": 55.4,
+        "y": 50.1,
+        "position": "71.7% 50%"
+      },
       "source_domain": "apple.com",
       "added_date": "2026-12-29",
       "notes": ""
@@ -247,6 +327,10 @@
       "image_url": "https://electronicmaterialsoffice.com/assets/images/checkout-modal-altar-ii-us-layout.webp",
       "is_packshot": false,
       "image_backdrop": "mid-grey",
+      "image_focus": {
+        "x": 49.8,
+        "y": 49.7
+      },
       "source_domain": "electronicmaterialsoffice.com",
       "added_date": "2026-12-29",
       "notes": "Pre-order, ships Summer 2027 (checked in Google Keep)"

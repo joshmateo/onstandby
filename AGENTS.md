@@ -84,16 +84,18 @@ Every item object must preserve this exact key order:
 9. `image_url` (`string | null`, required): Valid remote `https://` official manufacturer or authorized dealer product image URL resolved from `url`, or `null` if unavailable. Never store relative/local self-hosted paths.
 10. `is_packshot` (`boolean`, optional, defaults to `true` when omitted): Present immediately after `image_url` when set explicitly. `true` (or omitted) renders studio packshots with `object-fit: contain` and uniform internal padding; `false` renders edge-to-edge full-bleed with `object-fit: cover` and no padding.
 11. `image_backdrop` (`"white" | "cool-white" | "light-grey" | "mid-grey"`, optional): Present after `image_url` / `is_packshot` for studio photographs needing explicit backdrop harmonization. `"white"` applies `mix-blend-mode: multiply` with `filter: none` to full-bleed white-sweep shots (`is_packshot: false`). `"cool-white"`, `"light-grey"`, and `"mid-grey"` apply `mix-blend-mode: normal` with a calibrated brightness/warmth filter matched to `--plate-bg` (`#f4f4f2`) for uniform off-white or grey sweeps (e.g., `#f5f5f7`, `#efefef`, `#e0e0e0`), avoiding the iOS/iPadOS 26 WebKit bug where combining `filter` + `mix-blend-mode: multiply` drops blending and renders opaque white boxes.
-12. `source_domain` (`string | null`, required): Lowercase hostname of `url` (without `www.`) for transparent per-item source credit, or `null` if `url` is unset.
-13. `added_date` (`string`, required): Valid ISO-8601 calendar date (`YYYY-MM-DD`).
-14. `notes` (`string`, required): Trimmed freeform notes, pricing ranges, or fulfillment annotations (`""` if blank).
+12. `image_focus` (`{ x: number, y: number, position?: string, shift?: [number, number] }`, **required** whenever `image_url` is non-null; omitted when `image_url` is `null`): Calibrated foreground subject optical center `(x, y)` in percentages (`0`–`100`) plus computed `position` (`"<x>% <y>%"` for `is_packshot: false` `cover` shots) or `shift` (`[dx, dy]` within `±12%` for padded `packshot` shots on non-bleeding axes). Automatically measured and written by `scripts/sync-from-sheet.mjs` and `scripts/calibrate-focus.mjs`, and hard-enforced by `sync-from-sheet.mjs --verify`, `build.mjs`, `npm run focus:check`, and GitHub Actions CI.
+13. `source_domain` (`string | null`, required): Lowercase hostname of `url` (without `www.`) for transparent per-item source credit, or `null` if `url` is unset.
+14. `added_date` (`string`, required): Valid ISO-8601 calendar date (`YYYY-MM-DD`).
+15. `notes` (`string`, required): Trimmed freeform notes, pricing ranges, or fulfillment annotations (`""` if blank).
 
 ---
 
-## 4. Attribution & No Self-Hosted Third-Party Imagery Policy
+## 4. Attribution, Optical Centering & No Self-Hosted Third-Party Imagery Policy
 
 - **No Self-Hosted Third-Party Images:** Never download, commit, or re-host manufacturer or dealer product photographs in this repository (do **not** create `assets/items/` or store third-party media files in git). This repository contains only source code and factual catalog metadata under the MIT license.
 - **Direct Hotlinking & WebKit-Safe CSS Harmonization:** Render remote `image_url` assets directly with `referrerpolicy="no-referrer"` and `decoding="async"` inside fixed-aspect `4:3` tinted studio wells (`--plate-bg: #f4f4f2`). Give the first 2 visible above-the-fold cards `fetchpriority="high"` (without `loading="lazy"`) and all subsequent cards `loading="lazy"` (without `fetchpriority`). Pure white or transparent packshots (`is_packshot !== false`, no `image_backdrop`) use `object-fit: contain`, uniform padding, and `mix-blend-mode: multiply` with **no `filter`** (never combine `filter` and `mix-blend-mode` on the same element due to the iOS/iPadOS 26 WebKit compositor bug). Studio-sweep photos with `image_backdrop` (`cool-white`, `light-grey`, `mid-grey`) use `mix-blend-mode: normal` with a calibrated tone filter matched to `--plate-bg`; full-bleed white sweeps (`image_backdrop: "white"`) use `mix-blend-mode: multiply` with `filter: none`.
+- **Mandatory Optical Focal-Point Centering (`image_focus`):** Every remote product image MUST be optically centered inside its `4:3` studio well (and drawer/search thumbnails) via calibrated `image_focus` compiled to `--img-pos`, `--img-shift-x`, and `--img-shift-y` (`object-position` + CSS `translate`, preserving hover `transform: scale()`). Whenever any item's `image_url` or `is_packshot` changes, run `node scripts/calibrate-focus.mjs` and verify with `node scripts/calibrate-focus.mjs --check`. Do **not** guess or hand-author unverified `image_focus` coordinates—CI blocks any PR where `image_focus` is missing or drifted beyond `±3.5%` from the live image's measured foreground center.
 - **Architectural Typographic Fallback:** Every `<img>` must attach an `onerror` fallback handler (and check pre-rendered `img.complete && img.naturalWidth === 0` on hydration) that swaps a failed or missing image cleanly to the architectural fallback plate (subtle 1px hairline grid + oversized monogram + maker/category tag) so the gallery never breaks.
 - **Brand & Source Provenance:** Every object credits its maker (`brand`), displays its canonical domain link (`us.kef.com ↗`) when a single canonical product is chosen, and sits above the quiet colophon disclosure.
 
@@ -101,7 +103,7 @@ Every item object must preserve this exact key order:
 
 ## 5. Sync, Build & Verification Commands
 
-Requires **Node.js >= 20** (zero external `npm` dependencies).
+Requires **Node.js >= 20** (zero external `npm` dependencies; Python 3 + Pillow for pixel-level optical focus calibration).
 
 ```bash
 # 1. Compile tokens, @layer CSS, pre-rendered <ui-*> templates, JS bundles, and data into dist/
@@ -111,17 +113,21 @@ node build.mjs
 node .agents/skills/onstandby-design-system/scripts/sync-catalog.mjs
 node .agents/skills/onstandby-design-system/scripts/sync-catalog.mjs --check
 
-# 3. Run design-system compiler, normalization, and gate unit tests
+# 3. Run design-system compiler, normalization, optical-focus, and gate unit tests
 node --test tests/compiler.test.mjs
 
 # 4. Start local dev server + watcher on dist/ (default http://127.0.0.1:8000)
 node dev.mjs
 
-# 5. Sync catalog data directly from Google Sheets & validate schema
+# 5. Sync catalog data directly from Google Sheets (auto-calibrates image_focus) & validate schema
 node scripts/sync-from-sheet.mjs
 node scripts/sync-from-sheet.mjs --verify
 
-# 6. Check that every remote image_url in data/onstandby.json resolves with HTTP 2xx
+# 6. Calibrate or enforce optical focal-point centering on all remote images
+node scripts/calibrate-focus.mjs
+node scripts/calibrate-focus.mjs --check
+
+# 7. Check that every remote image_url in data/onstandby.json resolves with HTTP 2xx
 node scripts/check-images.mjs
 ```
 
@@ -130,6 +136,6 @@ node scripts/check-images.mjs
 ## 6. Deployment & Monitoring Guidelines
 
 - **Production URL:** `https://onstandby.design` (custom domain served from root `/` via GitHub Pages).
-- **GitHub Pages (`.github/workflows/pages.yml`):** Validates `scripts/sync-from-sheet.mjs`, `scripts/check-images.mjs`, and `data/onstandby.json`, compiles `dist/` via `node build.mjs` (pre-rendering static gallery cards), verifies zero design-system catalog drift (`sync-catalog.mjs --check`), runs `node --test tests/compiler.test.mjs` on PRs and `main`, and deploys `dist/` on pushes to `main`.
-- **Automated Broken-Image Monitoring (`.github/workflows/check-images.yml`):** Runs `node scripts/check-images.mjs` weekly (and on `workflow_dispatch`), failing the workflow if any hotlinked `image_url` returns a non-2xx response so it can be updated in the Google Sheet.
+- **GitHub Pages (`.github/workflows/pages.yml`):** Validates `scripts/sync-from-sheet.mjs`, `scripts/check-images.mjs`, `scripts/calibrate-focus.mjs`, and `data/onstandby.json`, enforces live optical centering via `node scripts/calibrate-focus.mjs --check`, compiles `dist/` via `node build.mjs`, verifies zero design-system catalog drift (`sync-catalog.mjs --check`), runs `node --test tests/compiler.test.mjs` on PRs and `main`, and deploys `dist/` on pushes to `main`.
+- **Automated Broken-Image & Centering Monitoring (`.github/workflows/check-images.yml`):** Runs `node scripts/check-images.mjs` and `node scripts/calibrate-focus.mjs --check` weekly (and on `workflow_dispatch`), failing the workflow if any hotlinked `image_url` returns a non-2xx response or drifts off-center.
 - **Branch Discipline:** Keep feature and design-system work on a feature branch (e.g. `feat/*`, `fix/*`) and do not push directly to `main` unless explicitly deploying.

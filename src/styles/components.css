@@ -300,7 +300,8 @@
   display: block;
   inline-size: 100%;
   block-size: 100%;
-  object-position: center;
+  object-position: var(--img-pos, center);
+  translate: var(--img-shift-x, 0%) var(--img-shift-y, 0%);
   transition: transform var(--dur-base) var(--ease);
 }
 
@@ -840,6 +841,8 @@
 .related-thumb img {
   inline-size: 100%;
   block-size: 100%;
+  object-position: var(--img-pos, center);
+  translate: var(--img-shift-x, 0%) var(--img-shift-y, 0%);
 }
 
 .related-meta {
@@ -1096,6 +1099,8 @@
 .search-result-thumb img {
   inline-size: 100%;
   block-size: 100%;
+  object-position: var(--img-pos, center);
+  translate: var(--img-shift-x, 0%) var(--img-shift-y, 0%);
 }
 
 .search-result-thumb--packshot img {

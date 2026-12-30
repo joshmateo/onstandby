@@ -20,6 +20,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
+import {
+  computeImageFocus,
+  measureRemoteImages,
+  validateImageFocusObject,
+} from './calibrate-focus.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '..');
@@ -499,6 +504,9 @@ function buildCanonicalItem(fields) {
   }
   if (typeof fields.image_backdrop === 'string' && fields.image_backdrop) {
     item.image_backdrop = fields.image_backdrop;
+  }
+  if (fields.image_focus && typeof fields.image_focus === 'object' && !Array.isArray(fields.image_focus)) {
+    item.image_focus = fields.image_focus;
   }
   item.source_domain = fields.source_domain;
   item.added_date = fields.added_date;
@@ -1087,6 +1095,15 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       const resolvedBackdrop =
         typeof item.image_backdrop === 'string' ? item.image_backdrop : cachedBackdrop;
 
+      const cachedFocus =
+        cached &&
+        cached.url === item.url &&
+        cached.is_packshot === resolvedPackshot &&
+        cached.image_focus &&
+        validateImageFocusObject(cached.image_focus, item.id).length === 0
+          ? cached.image_focus
+          : undefined;
+
       if (
         !refreshImages &&
         !item.image_url &&
@@ -1107,6 +1124,7 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
           image_url: cached.image_url,
           is_packshot: resolvedPackshot,
           image_backdrop: resolvedBackdrop,
+          image_focus: cachedFocus,
           source_domain: item.source_domain,
           added_date: item.added_date,
           notes: item.notes,
@@ -1115,10 +1133,13 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       }
 
       if (!fetchImages || item.image_url) {
+        const sameImage =
+          cached && cached.image_url === item.image_url && cached.is_packshot === resolvedPackshot;
         results[idx] = buildCanonicalItem({
           ...item,
           is_packshot: resolvedPackshot,
           image_backdrop: resolvedBackdrop,
+          image_focus: sameImage ? cachedFocus : undefined,
         });
         continue;
       }
@@ -1131,6 +1152,7 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
         vendorHint,
       });
 
+      const unchanged = cached && cached.image_url === image_url && cached.is_packshot === resolvedPackshot;
       results[idx] = buildCanonicalItem({
         id: item.id,
         title: item.title,
@@ -1143,6 +1165,7 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
         image_url,
         is_packshot: resolvedPackshot,
         image_backdrop: resolvedBackdrop,
+        image_focus: unchanged ? cachedFocus : undefined,
         source_domain: item.source_domain,
         added_date: item.added_date,
         notes: item.notes,
@@ -1151,6 +1174,26 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
   }
 
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, () => worker()));
+
+  const needsFocus = results.filter(
+    (it) => it && it.image_url && (!it.image_focus || validateImageFocusObject(it.image_focus, it.id).length > 0)
+  );
+  if (needsFocus.length > 0) {
+    const measurements = measureRemoteImages(needsFocus);
+    const measById = new Map(measurements.map((m) => [m.id, m]));
+    for (let i = 0; i < results.length; i += 1) {
+      const it = results[i];
+      if (!it || !it.image_url || !measById.has(it.id)) continue;
+      const meas = measById.get(it.id);
+      if (meas && !meas.skipped) {
+        results[i] = buildCanonicalItem({
+          ...it,
+          image_focus: computeImageFocus(meas, it.is_packshot !== false),
+        });
+      }
+    }
+  }
+
   return results;
 }
 
@@ -1185,6 +1228,7 @@ export function validateCatalogDocument(doc) {
     const keys = Object.keys(item);
     const hasPackshotKey = Object.prototype.hasOwnProperty.call(item, 'is_packshot');
     const hasBackdropKey = Object.prototype.hasOwnProperty.call(item, 'image_backdrop');
+    const hasFocusKey = Object.prototype.hasOwnProperty.call(item, 'image_focus');
     const expectedKeys = [
       'id',
       'title',
@@ -1197,6 +1241,7 @@ export function validateCatalogDocument(doc) {
       'image_url',
       ...(hasPackshotKey ? ['is_packshot'] : []),
       ...(hasBackdropKey ? ['image_backdrop'] : []),
+      ...(hasFocusKey ? ['image_focus'] : []),
       'source_domain',
       'added_date',
       'notes',
@@ -1240,6 +1285,12 @@ export function validateCatalogDocument(doc) {
     }
     if (item.image_url !== null) {
       normalizeImageUrl(item.image_url, item.id);
+      const focusErrors = validateImageFocusObject(item.image_focus, item.id);
+      if (focusErrors.length > 0) {
+        throw new Error(focusErrors.join('; '));
+      }
+    } else if (hasFocusKey) {
+      throw new Error(`Item ${item.id} must omit image_focus when image_url is null`);
     }
     if (hasPackshotKey && typeof item.is_packshot !== 'boolean') {
       throw new Error(`Invalid is_packshot for ${item.id}: expected boolean`);

@@ -360,6 +360,23 @@ export function buildCatalogViewModel(rawPayload) {
     const sanitizedNotes = sanitizeNotes(item.notes, item, displayPrice);
     const isAccessory = detectAccessory(item);
     const backdrop = VALID_IMAGE_BACKDROPS.has(item.image_backdrop) ? item.image_backdrop : null;
+    const rawFocus = item.image_focus && typeof item.image_focus === 'object' ? item.image_focus : null;
+    const focusPosition =
+      rawFocus && typeof rawFocus.position === 'string' && /^\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%$/.test(rawFocus.position.trim())
+        ? rawFocus.position.trim()
+        : null;
+    const focusShiftX =
+      rawFocus && Array.isArray(rawFocus.shift) && typeof rawFocus.shift[0] === 'number' && Number.isFinite(rawFocus.shift[0])
+        ? rawFocus.shift[0]
+        : 0;
+    const focusShiftY =
+      rawFocus && Array.isArray(rawFocus.shift) && typeof rawFocus.shift[1] === 'number' && Number.isFinite(rawFocus.shift[1])
+        ? rawFocus.shift[1]
+        : 0;
+    const imageFocus =
+      focusPosition || focusShiftX !== 0 || focusShiftY !== 0
+        ? { position: focusPosition, shiftX: focusShiftX, shiftY: focusShiftY }
+        : null;
 
     return {
       osId,
@@ -384,6 +401,7 @@ export function buildCatalogViewModel(rawPayload) {
       imageUrl: typeof item.image_url === 'string' && /^https:\/\//i.test(item.image_url) ? item.image_url : null,
       isPackshot: item.is_packshot !== false,
       imageBackdrop: backdrop,
+      imageFocus,
       isAccessory,
       rawSpecs: String(item.specs || ''),
       rawNotes: String(item.notes || ''),

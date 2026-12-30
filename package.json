@@ -23,6 +23,8 @@
     "sheet:sync": "node scripts/sync-from-sheet.mjs",
     "sheet:verify": "node scripts/sync-from-sheet.mjs --verify",
     "images:check": "node scripts/check-images.mjs",
+    "focus:calibrate": "node scripts/calibrate-focus.mjs",
+    "focus:check": "node scripts/calibrate-focus.mjs --check",
     "serve": "python3 -m http.server 8000 --directory dist"
   }
 }

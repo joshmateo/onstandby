@@ -23,10 +23,21 @@ function renderObjectCard(item, visibleHeroIndex) {
     if (item.imageBackdrop) {
       imgClasses.push(`object-img--backdrop-${item.imageBackdrop}`);
     }
+    const styleParts = [];
+    if (item.imageFocus?.position) {
+      styleParts.push(`--img-pos:${item.imageFocus.position}`);
+    }
+    if (item.imageFocus?.shiftX) {
+      styleParts.push(`--img-shift-x:${item.imageFocus.shiftX}%`);
+    }
+    if (item.imageFocus?.shiftY) {
+      styleParts.push(`--img-shift-y:${item.imageFocus.shiftY}%`);
+    }
+    const styleAttr = styleParts.length > 0 ? ` style="${escapeHtml(styleParts.join(';'))}"` : '';
     const isPriority = !item.isAccessory && visibleHeroIndex >= 0 && visibleHeroIndex < 2;
     const priorityAttrs = isPriority ? ' fetchpriority="high"' : ' loading="lazy"';
     const altText = `${item.fullTitle} by ${item.brand}`;
-    mediaMarkup = `<img class="${escapeHtml(imgClasses.join(' '))}" src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(altText)}" width="960" height="720" referrerpolicy="no-referrer" decoding="async"${priorityAttrs}>`;
+    mediaMarkup = `<img class="${escapeHtml(imgClasses.join(' '))}" src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(altText)}" width="960" height="720" referrerpolicy="no-referrer" decoding="async"${priorityAttrs}${styleAttr}>`;
   } else {
     mediaMarkup = renderArchitecturalFallback(item);
   }

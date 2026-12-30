@@ -147,13 +147,37 @@ export function validateStagedCatalog(distDir = DIST) {
     throw new Error('Malformed dist/data/onstandby.json payload');
   }
   const disallowedLocalImages = [];
+  const focusErrors = [];
   for (const item of payload.items) {
-    if (item.image_url !== null && typeof item.image_url === 'string' && !/^https:\/\//i.test(item.image_url)) {
-      disallowedLocalImages.push(`${item.id}: ${item.image_url} (must be remote https:// URL or null)`);
+    if (item.image_url !== null && typeof item.image_url === 'string') {
+      if (!/^https:\/\//i.test(item.image_url)) {
+        disallowedLocalImages.push(`${item.id}: ${item.image_url} (must be remote https:// URL or null)`);
+      }
+      const focus = item.image_focus;
+      if (
+        !focus ||
+        typeof focus !== 'object' ||
+        Array.isArray(focus) ||
+        typeof focus.x !== 'number' ||
+        !Number.isFinite(focus.x) ||
+        focus.x < 0 ||
+        focus.x > 100 ||
+        typeof focus.y !== 'number' ||
+        !Number.isFinite(focus.y) ||
+        focus.y < 0 ||
+        focus.y > 100
+      ) {
+        focusErrors.push(
+          `${item.id}: missing or invalid required image_focus calibration (run "npm run focus:calibrate")`
+        );
+      }
     }
   }
   if (disallowedLocalImages.length > 0) {
     throw new Error(`Disallowed non-HTTPS image_url entries in dist/data/onstandby.json:\n- ${disallowedLocalImages.join('\n- ')}`);
+  }
+  if (focusErrors.length > 0) {
+    throw new Error(`Uncalibrated optical focus entries in dist/data/onstandby.json:\n- ${focusErrors.join('\n- ')}`);
   }
   return payload.items.length;
 }

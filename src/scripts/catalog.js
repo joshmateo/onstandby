@@ -67,6 +67,14 @@
     }
   }
 
+  function applyImageFocus(img, item) {
+    const focus = item && item.imageFocus;
+    if (!focus) return;
+    if (focus.position) img.style.setProperty('--img-pos', focus.position);
+    if (focus.shiftX) img.style.setProperty('--img-shift-x', `${focus.shiftX}%`);
+    if (focus.shiftY) img.style.setProperty('--img-shift-y', `${focus.shiftY}%`);
+  }
+
   function createFallbackNode(item) {
     const box = document.createElement('div');
     box.className = 'well-fallback';
@@ -268,6 +276,7 @@
         if (VALID_IMAGE_BACKDROPS.has(item.imageBackdrop)) {
           img.classList.add(`object-img--backdrop-${item.imageBackdrop}`);
         }
+        applyImageFocus(img, item);
         img.alt = `${item.fullTitle} by ${item.brand}`;
         img.width = 960;
         img.height = 720;
@@ -351,6 +360,7 @@
             if (VALID_IMAGE_BACKDROPS.has(rel.imageBackdrop)) {
               img.classList.add(`object-img--backdrop-${rel.imageBackdrop}`);
             }
+            applyImageFocus(img, rel);
             img.alt = '';
             img.width = 72;
             img.height = 54;
@@ -562,6 +572,7 @@
         if (VALID_IMAGE_BACKDROPS.has(item.imageBackdrop)) {
           img.className = `object-img--backdrop-${item.imageBackdrop}`;
         }
+        applyImageFocus(img, item);
         img.alt = '';
         img.width = 84;
         img.height = 63;

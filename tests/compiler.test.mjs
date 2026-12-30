@@ -14,6 +14,7 @@ import {
 import { buildCatalogViewModel } from '../compiler/catalog-model.mjs';
 import { renderTemplate } from '../compiler/components/parser.mjs';
 import { validateOutput, validateStagedCatalog } from '../compiler/gates.mjs';
+import { computeImageFocus } from '../scripts/calibrate-focus.mjs';
 import { runBuild } from '../build.mjs';
 import { buildSystemCatalog } from '../.agents/skills/onstandby-design-system/scripts/sync-catalog.mjs';
 
@@ -34,6 +35,26 @@ test('runBuild compiles dist/ cleanly with pre-rendered gallery cards and passes
   assert.equal(html.includes('Est. Standby Cost'), false, 'KPI dollar totals must not appear in UI');
   assert.equal(html.includes('Total Known Cost'), false, 'KPI dollar totals must not appear in UI');
   assert.ok((html.match(/class="object-card"/g) || []).length >= 17, 'all catalog cards must be pre-rendered');
+  assert.ok(html.includes('--img-pos:50% 100%'), 'off-center cover shots must emit calibrated --img-pos');
+  assert.ok(html.includes('--img-shift-y:4.6%'), 'off-center packshots must emit calibrated --img-shift-y');
+});
+
+test('computeImageFocus centers off-center cover and packshot subjects without floating cropped edges', () => {
+  // Low-sitting square cover shot (like o-ii studio burner) -> pans down to 50% 100%
+  const lowCover = computeImageFocus({ width: 1000, height: 1000, x0: 0.15, x1: 0.85, y0: 0.49, y1: 0.86 }, false);
+  assert.equal(lowCover.position, '50% 100%');
+
+  // Right-shifted 16:9 cover shot (like Apple HomeView) -> pans right cleanly
+  const rightCover = computeImageFocus({ width: 1200, height: 675, x0: 0.41, x1: 0.70, y0: 0.14, y1: 0.86 }, false);
+  assert.equal(rightCover.position, '72% 50%');
+
+  // High-sitting padded packshot (like Audiolab 6000CDT) -> shifts down cleanly
+  const highPackshot = computeImageFocus({ width: 1400, height: 1400, x0: 0.05, x1: 0.95, y0: 0.28, y1: 0.63 }, true);
+  assert.deepEqual(highPackshot.shift, [0, 4.5]);
+
+  // Bottom-bleeding packshot (like SVS cable) -> shifts X only, never pulls bottom edge into frame
+  const bottomBleed = computeImageFocus({ width: 1400, height: 1400, x0: 0.15, x1: 0.80, y0: 0.15, y1: 1.0 }, true);
+  assert.deepEqual(bottomBleed.shift, [2.5, 0]);
 });
 
 test('catalog-model normalizes IDs, titles, notes, links, accessories, and cross-links deterministically', () => {
@@ -124,7 +145,7 @@ test('<ui-*> balanced parser expands nested components, ignores HTML comments, a
   assert.throws(() => renderTemplate('<ui-shell page="home">', registry), /Unclosed <ui-shell>/);
 });
 
-test('validateStagedCatalog rejects non-HTTPS self-hosted image_url entries', () => {
+test('validateStagedCatalog rejects non-HTTPS self-hosted image_url entries and missing image_focus', () => {
   const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), 'os-gate-test-'));
   try {
     fs.mkdirSync(path.join(tmpDist, 'data'), { recursive: true });
@@ -134,6 +155,13 @@ test('validateStagedCatalog rejects non-HTTPS self-hosted image_url entries', ()
       'utf8'
     );
     assert.throws(() => validateStagedCatalog(tmpDist), /Disallowed non-HTTPS image_url/);
+
+    fs.writeFileSync(
+      path.join(tmpDist, 'data', 'onstandby.json'),
+      JSON.stringify({ items: [{ id: 'ss-001', image_url: 'https://example.com/item.png' }] }),
+      'utf8'
+    );
+    assert.throws(() => validateStagedCatalog(tmpDist), /Uncalibrated optical focus entries/);
   } finally {
     fs.rmSync(tmpDist, { recursive: true, force: true });
   }
