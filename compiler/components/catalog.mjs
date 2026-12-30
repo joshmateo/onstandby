@@ -8,6 +8,96 @@ function renderArchitecturalFallback(item) {
               </div>`;
 }
 
+function buildMediaStageMarkup(item, { priorityAttrs = '', defaultWidth = 960, defaultHeight = 720 } = {}) {
+  const frame = item.imageFrame || {
+    mode: item.isPackshot ? 'packshot' : 'alpha',
+    blend: item.isPackshot ? 'multiply' : 'normal',
+    inset: null,
+    insetBottom: 0,
+    radius: 0,
+    zoom: 1,
+    tx: 0,
+    ty: 0,
+    contrast: null,
+    brightness: null,
+    featherBottom: 0,
+    hasLevels: false,
+  };
+
+  const stageClasses = ['object-media-stage'];
+  if (frame.mode === 'mat') {
+    stageClasses.push('object-media-stage--mat');
+  }
+  if (frame.hasLevels && frame.blend === 'multiply') {
+    stageClasses.push('object-media-stage--blend-multiply');
+  }
+
+  const imgClasses = ['object-img'];
+  if (frame.mode === 'cutout') {
+    imgClasses.push('object-img--cutout');
+    if (frame.blend === 'multiply' && !frame.hasLevels) {
+      imgClasses.push('object-img--blend-multiply');
+    }
+  } else if (frame.mode === 'mat') {
+    imgClasses.push('object-img--mat');
+  } else if (frame.mode === 'alpha') {
+    imgClasses.push('object-img--alpha');
+  } else {
+    imgClasses.push('object-img--packshot');
+  }
+  if (frame.hasLevels) {
+    imgClasses.push('object-img--levels');
+  }
+  if (frame.featherBottom > 0) {
+    imgClasses.push('object-img--feathered');
+  }
+  if (item.imageBackdrop) {
+    imgClasses.push(`object-img--backdrop-${item.imageBackdrop}`);
+  }
+
+  const styleParts = [];
+  if (item.imageFocus?.position) {
+    styleParts.push(`--img-pos:${item.imageFocus.position}`);
+  }
+  if (item.imageFocus?.shiftX) {
+    styleParts.push(`--img-shift-x:${item.imageFocus.shiftX}%`);
+  }
+  if (item.imageFocus?.shiftY) {
+    styleParts.push(`--img-shift-y:${item.imageFocus.shiftY}%`);
+  }
+  if (frame.inset) {
+    styleParts.push(`--os-inset:${frame.inset}`);
+  }
+  if (frame.radius > 0) {
+    styleParts.push(`--os-radius:${frame.radius}px`);
+  }
+  if (frame.zoom && frame.zoom !== 1) {
+    styleParts.push(`--os-zoom:${frame.zoom}`);
+  }
+  if (frame.tx) {
+    styleParts.push(`--os-tx:${frame.tx}%`);
+  }
+  if (frame.ty) {
+    styleParts.push(`--os-ty:${frame.ty}%`);
+  }
+  if (frame.contrast !== null) {
+    styleParts.push(`--os-contrast:${frame.contrast}`);
+  }
+  if (frame.brightness !== null) {
+    styleParts.push(`--os-brightness:${frame.brightness}`);
+  }
+  if (frame.featherBottom > 0) {
+    styleParts.push(`--os-feather-start:${frame.insetBottom + frame.featherBottom}%`);
+    styleParts.push(`--os-feather-end:${frame.insetBottom}%`);
+  }
+
+  const styleAttr = styleParts.length > 0 ? ` style="${escapeHtml(styleParts.join(';'))}"` : '';
+  const sizeAttrs = frame.mode === 'cutout' ? '' : ` width="${defaultWidth}" height="${defaultHeight}"`;
+  const altText = `${item.fullTitle} by ${item.brand}`;
+
+  return `<span class="${escapeHtml(stageClasses.join(' '))}"><img class="${escapeHtml(imgClasses.join(' '))}" src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(altText)}"${sizeAttrs} referrerpolicy="no-referrer" decoding="async"${priorityAttrs}${styleAttr}></span>`;
+}
+
 function renderObjectCard(item, visibleHeroIndex) {
   const wellClasses = ['object-well'];
   if (!item.imageUrl) {
@@ -20,25 +110,9 @@ function renderObjectCard(item, visibleHeroIndex) {
 
   let mediaMarkup = '';
   if (item.imageUrl) {
-    const imgClasses = ['object-img', item.isPackshot ? 'object-img--packshot' : 'object-img--lifestyle'];
-    if (item.imageBackdrop) {
-      imgClasses.push(`object-img--backdrop-${item.imageBackdrop}`);
-    }
-    const styleParts = [];
-    if (item.imageFocus?.position) {
-      styleParts.push(`--img-pos:${item.imageFocus.position}`);
-    }
-    if (item.imageFocus?.shiftX) {
-      styleParts.push(`--img-shift-x:${item.imageFocus.shiftX}%`);
-    }
-    if (item.imageFocus?.shiftY) {
-      styleParts.push(`--img-shift-y:${item.imageFocus.shiftY}%`);
-    }
-    const styleAttr = styleParts.length > 0 ? ` style="${escapeHtml(styleParts.join(';'))}"` : '';
     const isPriority = !item.isAccessory && visibleHeroIndex >= 0 && visibleHeroIndex < 2;
     const priorityAttrs = isPriority ? ' fetchpriority="high"' : ' loading="lazy"';
-    const altText = `${item.fullTitle} by ${item.brand}`;
-    mediaMarkup = `<img class="${escapeHtml(imgClasses.join(' '))}" src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(altText)}" width="960" height="720" referrerpolicy="no-referrer" decoding="async"${priorityAttrs}${styleAttr}>`;
+    mediaMarkup = buildMediaStageMarkup(item, { priorityAttrs });
   } else {
     mediaMarkup = renderArchitecturalFallback(item);
   }

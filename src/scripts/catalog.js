@@ -76,6 +76,87 @@
     if (focus.shiftY) img.style.setProperty('--img-shift-y', `${focus.shiftY}%`);
   }
 
+  function createMediaStageNode(item, imageUrl, { alt = '', width = 960, height = 720, lazy = false, onError } = {}) {
+    const frame = (item && item.imageFrame) || {
+      mode: item && item.isPackshot ? 'packshot' : 'alpha',
+      blend: item && item.isPackshot ? 'multiply' : 'normal',
+      inset: null,
+      insetBottom: 0,
+      radius: 0,
+      zoom: 1,
+      tx: 0,
+      ty: 0,
+      contrast: null,
+      brightness: null,
+      featherBottom: 0,
+      hasLevels: false,
+    };
+
+    const stage = document.createElement('span');
+    stage.className = 'object-media-stage';
+    if (frame.mode === 'mat') {
+      stage.classList.add('object-media-stage--mat');
+    }
+    if (frame.hasLevels && frame.blend === 'multiply') {
+      stage.classList.add('object-media-stage--blend-multiply');
+    }
+
+    const img = document.createElement('img');
+    img.classList.add('object-img');
+    if (frame.mode === 'cutout') {
+      img.classList.add('object-img--cutout');
+      if (frame.blend === 'multiply' && !frame.hasLevels) {
+        img.classList.add('object-img--blend-multiply');
+      }
+    } else if (frame.mode === 'mat') {
+      img.classList.add('object-img--mat');
+    } else if (frame.mode === 'alpha') {
+      img.classList.add('object-img--alpha');
+    } else {
+      img.classList.add('object-img--packshot');
+    }
+    if (frame.hasLevels) {
+      img.classList.add('object-img--levels');
+    }
+    if (frame.featherBottom > 0) {
+      img.classList.add('object-img--feathered');
+    }
+    if (VALID_IMAGE_BACKDROPS.has(item && item.imageBackdrop)) {
+      img.classList.add(`object-img--backdrop-${item.imageBackdrop}`);
+    }
+
+    applyImageFocus(img, item);
+    if (frame.inset) img.style.setProperty('--os-inset', frame.inset);
+    if (frame.radius > 0) img.style.setProperty('--os-radius', `${frame.radius}px`);
+    if (frame.zoom && frame.zoom !== 1) img.style.setProperty('--os-zoom', String(frame.zoom));
+    if (frame.tx) img.style.setProperty('--os-tx', `${frame.tx}%`);
+    if (frame.ty) img.style.setProperty('--os-ty', `${frame.ty}%`);
+    if (frame.contrast !== null && frame.contrast !== undefined) {
+      img.style.setProperty('--os-contrast', String(frame.contrast));
+    }
+    if (frame.brightness !== null && frame.brightness !== undefined) {
+      img.style.setProperty('--os-brightness', String(frame.brightness));
+    }
+    if (frame.featherBottom > 0) {
+      img.style.setProperty('--os-feather-start', `${(frame.insetBottom || 0) + frame.featherBottom}%`);
+      img.style.setProperty('--os-feather-end', `${frame.insetBottom || 0}%`);
+    }
+
+    img.alt = alt;
+    if (frame.mode !== 'cutout') {
+      img.width = width;
+      img.height = height;
+    }
+    img.referrerPolicy = 'no-referrer';
+    if (lazy) img.loading = 'lazy';
+    img.decoding = 'async';
+    if (onError) img.onerror = onError;
+    img.src = imageUrl;
+
+    stage.append(img);
+    return stage;
+  }
+
   function createFallbackNode(item) {
     const box = document.createElement('div');
     box.className = 'well-fallback';
@@ -106,7 +187,9 @@
       const swapToFallback = () => {
         well.classList.remove('object-well--packshot', 'object-well--lifestyle');
         well.classList.add('object-well--fallback');
-        img.remove();
+        const stage = well.querySelector('.object-media-stage');
+        if (stage) stage.remove();
+        else img.remove();
         if (!well.querySelector('.well-fallback')) {
           well.append(createFallbackNode(item));
         }
@@ -453,20 +536,14 @@
 
       if (imageUrl) {
         dom.inspectWell.classList.add(item.isPackshot ? 'inspect-well--packshot' : 'inspect-well--lifestyle');
-        const img = document.createElement('img');
-        img.className = item.isPackshot ? 'object-img object-img--packshot' : 'object-img object-img--lifestyle';
-        if (VALID_IMAGE_BACKDROPS.has(item.imageBackdrop)) {
-          img.classList.add(`object-img--backdrop-${item.imageBackdrop}`);
-        }
-        applyImageFocus(img, item);
-        img.alt = `${item.fullTitle} by ${item.brand}`;
-        img.width = 960;
-        img.height = 720;
-        img.referrerPolicy = 'no-referrer';
-        img.decoding = 'async';
-        img.onerror = showInspectFallback;
-        img.src = imageUrl;
-        dom.inspectWell.append(img);
+        dom.inspectWell.append(
+          createMediaStageNode(item, imageUrl, {
+            alt: `${item.fullTitle} by ${item.brand}`,
+            width: 960,
+            height: 720,
+            onError: showInspectFallback,
+          })
+        );
       } else {
         showInspectFallback();
       }
@@ -537,26 +614,20 @@
           thumb.className = rel.isPackshot ? 'related-thumb related-thumb--packshot' : 'related-thumb';
           const relImgUrl = safeHttpUrl(rel.imageUrl, true);
           if (relImgUrl) {
-            const img = document.createElement('img');
-            img.className = rel.isPackshot ? 'object-img--packshot' : 'object-img--lifestyle';
-            if (VALID_IMAGE_BACKDROPS.has(rel.imageBackdrop)) {
-              img.classList.add(`object-img--backdrop-${rel.imageBackdrop}`);
-            }
-            applyImageFocus(img, rel);
-            img.alt = '';
-            img.width = 72;
-            img.height = 54;
-            img.referrerPolicy = 'no-referrer';
-            img.loading = 'lazy';
-            img.decoding = 'async';
-            img.onerror = () => {
-              const fb = document.createElement('span');
-              fb.className = 'search-result-thumb-fallback';
-              fb.textContent = rel.monogram;
-              thumb.replaceChildren(fb);
-            };
-            img.src = relImgUrl;
-            thumb.append(img);
+            thumb.append(
+              createMediaStageNode(rel, relImgUrl, {
+                alt: '',
+                width: 72,
+                height: 54,
+                lazy: true,
+                onError: () => {
+                  const fb = document.createElement('span');
+                  fb.className = 'search-result-thumb-fallback';
+                  fb.textContent = rel.monogram;
+                  thumb.replaceChildren(fb);
+                },
+              })
+            );
           } else {
             const fb = document.createElement('span');
             fb.className = 'search-result-thumb-fallback';
@@ -750,20 +821,15 @@
 
       const imgUrl = safeHttpUrl(item.imageUrl, true);
       if (imgUrl) {
-        const img = document.createElement('img');
-        if (VALID_IMAGE_BACKDROPS.has(item.imageBackdrop)) {
-          img.className = `object-img--backdrop-${item.imageBackdrop}`;
-        }
-        applyImageFocus(img, item);
-        img.alt = '';
-        img.width = 84;
-        img.height = 63;
-        img.referrerPolicy = 'no-referrer';
-        img.loading = 'lazy';
-        img.decoding = 'async';
-        img.onerror = showThumbFallback;
-        img.src = imgUrl;
-        thumb.append(img);
+        thumb.append(
+          createMediaStageNode(item, imgUrl, {
+            alt: '',
+            width: 84,
+            height: 63,
+            lazy: true,
+            onError: showThumbFallback,
+          })
+        );
       } else {
         showThumbFallback();
       }

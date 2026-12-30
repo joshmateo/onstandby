@@ -1,3 +1,5 @@
+import { extractImageUrlAndFrame, parseInsetTuple } from './image-frame.mjs';
+
 const TRACKING_PARAM_PREFIXES = ['utm_', 'fbclid', 'gclid', 'mc_cid', 'mc_eid', 'ref', 'ref_', 'variant', 'srsltid'];
 
 const CATEGORY_META = Object.freeze({
@@ -394,6 +396,53 @@ export function buildCatalogViewModel(rawPayload) {
     const sanitizedNotes = sanitizeNotes(item.notes, item, displayPrice);
     const isAccessory = detectAccessory(item);
     const backdrop = VALID_IMAGE_BACKDROPS.has(item.image_backdrop) ? item.image_backdrop : null;
+    const { imageUrl: rawCleanImageUrl, imageFrame: parsedFrame } = extractImageUrlAndFrame(
+      item.image_url,
+      item.image_frame,
+      { id: osId }
+    );
+    const imageUrl =
+      typeof rawCleanImageUrl === 'string' && /^https:\/\//i.test(rawCleanImageUrl) ? rawCleanImageUrl : null;
+    const isPackshot = item.is_packshot !== false;
+    const frameMode = parsedFrame?.mode || (isPackshot ? 'packshot' : 'alpha');
+    const frameBlend =
+      parsedFrame?.blend ||
+      (frameMode === 'alpha' || frameMode === 'mat'
+        ? 'normal'
+        : frameMode === 'packshot'
+          ? 'multiply'
+          : isPackshot
+            ? 'multiply'
+            : 'normal');
+    const insetTuple = parsedFrame?.inset ? parseInsetTuple(parsedFrame.inset) : null;
+    const hasFramingOverride = Boolean(
+      parsedFrame &&
+        (parsedFrame.mode === 'cutout' ||
+          parsedFrame.mode === 'mat' ||
+          parsedFrame.inset ||
+          parsedFrame.zoom ||
+          parsedFrame.tx ||
+          parsedFrame.ty ||
+          parsedFrame.feather_bottom)
+    );
+    const imageFrame = imageUrl
+      ? {
+          mode: frameMode,
+          blend: frameBlend,
+          inset: parsedFrame?.inset || null,
+          insetBottom: insetTuple ? insetTuple[2] : 0,
+          radius: parsedFrame?.radius || 0,
+          zoom: parsedFrame?.zoom || 1,
+          tx: parsedFrame?.tx || 0,
+          ty: parsedFrame?.ty || 0,
+          contrast: parsedFrame?.contrast || null,
+          brightness: parsedFrame?.brightness || null,
+          featherBottom: parsedFrame?.feather_bottom || 0,
+          hasLevels: Boolean(parsedFrame?.contrast || parsedFrame?.brightness),
+          hasFramingOverride,
+        }
+      : null;
+
     const rawFocus = item.image_focus && typeof item.image_focus === 'object' ? item.image_focus : null;
     const focusPosition =
       rawFocus && typeof rawFocus.position === 'string' && /^\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%$/.test(rawFocus.position.trim())
@@ -408,7 +457,7 @@ export function buildCatalogViewModel(rawPayload) {
         ? rawFocus.shift[1]
         : 0;
     const imageFocus =
-      focusPosition || focusShiftX !== 0 || focusShiftY !== 0
+      !hasFramingOverride && (focusPosition || focusShiftX !== 0 || focusShiftY !== 0)
         ? { position: focusPosition, shiftX: focusShiftX, shiftY: focusShiftY }
         : null;
 
@@ -433,9 +482,10 @@ export function buildCatalogViewModel(rawPayload) {
       sanitizedNotes,
       outboundUrl,
       outboundDomain,
-      imageUrl: typeof item.image_url === 'string' && /^https:\/\//i.test(item.image_url) ? item.image_url : null,
-      isPackshot: item.is_packshot !== false,
+      imageUrl,
+      isPackshot,
       imageBackdrop: backdrop,
+      imageFrame,
       imageFocus,
       isAccessory,
       rawSpecs: String(item.specs || ''),

@@ -344,26 +344,16 @@
 }
 
 .object-well {
+  --well-pad: 14%;
+  --stage-scale: 1;
   position: relative;
   aspect-ratio: 4 / 3;
   inline-size: 100%;
-  padding: 0;
   background-color: var(--plate-bg);
   border: 1px solid var(--plate-rule);
-  overflow: hidden;
+  overflow: clip;
   isolation: isolate;
   transition: border-color var(--dur-fast) ease;
-}
-
-/* Never put padding directly on an aspect-ratio container holding a 100%-tall <img>:
-   WebKit/Safari resolves block-size: 100% against the border box and shifts packshots down. */
-.object-well--packshot,
-.object-well--lifestyle {
-  --well-pad: clamp(0.875rem, 1.8vw, 1.375rem);
-}
-
-.object-well--fallback {
-  --well-pad: 0px;
 }
 
 .object-card:has(.object-card-trigger:hover) .object-well,
@@ -376,60 +366,137 @@
   outline-offset: 4px;
 }
 
-.object-img {
+/* Never put padding directly on an aspect-ratio container holding a 100%-tall <img>:
+   WebKit/Safari resolves block-size: 100% against the border box and shifts packshots down.
+   Universal outer safe-zone padding is enforced via absolute inset on .object-media-stage. */
+.object-media-stage {
   position: absolute;
-  inset: var(--well-pad, 0px);
-  inline-size: calc(100% - var(--well-pad, 0px) * 2);
-  block-size: calc(100% - var(--well-pad, 0px) * 2);
-  max-inline-size: none;
+  inset: var(--well-pad);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: clip;
+  transition: transform var(--dur-base) var(--ease);
+}
+
+/* Keep mix-blend-mode: multiply on the stage wrapper whenever white-point knockout filter
+   is active on the child <img> so filter + multiply never share an element on iOS 26 WebKit. */
+.object-media-stage--blend-multiply {
+  mix-blend-mode: multiply;
+}
+
+/* mode: "mat" frames unclippable dark 3D studio shots inside a neat 4:3 archival mat
+   within the card's full outer safe-zone padding. */
+.object-media-stage--mat {
+  border: 1px solid var(--plate-rule);
+  border-radius: 4px;
+  background-color: var(--plate-bg);
+  overflow: clip;
+}
+
+.object-img {
   margin: auto;
   display: block;
   object-position: var(--img-pos, center);
   translate: var(--img-shift-x, 0%) var(--img-shift-y, 0%);
-  transition: transform var(--dur-base) var(--ease);
+  transform: scale(var(--os-zoom, 1)) translate(var(--os-tx, 0%), var(--os-ty, 0%));
+  transform-origin: center center;
 }
 
-/* Pure white or transparent packshots: multiply ONLY (never combine filter + mix-blend-mode
-   on the same element; iOS/iPadOS 26 WebKit drops multiply when filter is present). */
+/* mode: "packshot" (default): white-ground studio shots knocked into --plate-bg. */
 .object-img--packshot {
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: 100%;
+  max-block-size: 100%;
   object-fit: contain;
   mix-blend-mode: multiply;
   filter: none;
 }
 
+/* mode: "alpha": transparent PNG/WebP cutouts of dark anodized hardware. */
+.object-img--alpha,
 .object-img--lifestyle {
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: 100%;
+  max-block-size: 100%;
   object-fit: contain;
   mix-blend-mode: normal;
   filter: none;
 }
 
+/* mode: "cutout": natural-aspect box so clip-path inset() and mask-image percentages
+   map 1:1 to true image coordinates across every card width. */
+.object-img--cutout {
+  flex: 0 0 auto;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  object-fit: contain;
+  clip-path: inset(var(--os-inset, 0% 0% 0% 0%) round calc(var(--os-radius, 0px) * var(--stage-scale, 1)));
+  mix-blend-mode: normal;
+  filter: none;
+}
+
+.object-img--cutout.object-img--blend-multiply {
+  mix-blend-mode: multiply;
+}
+
+.object-img--feathered {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - var(--os-feather-start, 0%)),
+    transparent calc(100% - var(--os-feather-end, 0%))
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 calc(100% - var(--os-feather-start, 0%)),
+    transparent calc(100% - var(--os-feather-end, 0%))
+  );
+}
+
+/* mode: "mat": cover fill strictly inside the 14%-inset .object-media-stage--mat frame. */
+.object-img--mat {
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  object-fit: cover;
+  mix-blend-mode: normal;
+  filter: none;
+}
+
+/* Optional white-point knockout filter (paired with .object-media-stage--blend-multiply when blending). */
+.object-img--levels {
+  mix-blend-mode: normal;
+  filter: contrast(var(--os-contrast, 1.05)) brightness(var(--os-brightness, 1.02));
+}
+
 /* Calibrated studio-sweep backdrop harmonization (WebKit-safe, never filter + multiply). */
-.object-img--backdrop-white,
-.search-result-thumb img.object-img--backdrop-white {
+.object-img--backdrop-white {
   mix-blend-mode: multiply;
   filter: none;
 }
 
-.object-img--backdrop-cool-white,
-.search-result-thumb img.object-img--backdrop-cool-white {
+.object-img--backdrop-cool-white {
   mix-blend-mode: normal;
   filter: brightness(0.986) sepia(0.032);
 }
 
-.object-img--backdrop-light-grey,
-.search-result-thumb img.object-img--backdrop-light-grey {
+.object-img--backdrop-light-grey {
   mix-blend-mode: normal;
   filter: brightness(1.021) sepia(0.015);
 }
 
-.object-img--backdrop-mid-grey,
-.search-result-thumb img.object-img--backdrop-mid-grey {
+.object-img--backdrop-mid-grey {
   mix-blend-mode: normal;
   filter: brightness(1.068) contrast(1.01) sepia(0.03);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .object-card:has(.object-card-trigger:hover) .object-img {
+  .object-card:has(.object-card-trigger:hover) .object-media-stage {
     transform: scale(1.03);
   }
 }
@@ -776,24 +843,16 @@
 }
 
 .inspect-well {
+  --well-pad: 12%;
+  --stage-scale: 1;
   position: relative;
   aspect-ratio: 4 / 3;
   inline-size: 100%;
-  padding: 0;
   background-color: var(--plate-bg);
   border: 1px solid var(--plate-rule);
-  overflow: hidden;
+  overflow: clip;
   isolation: isolate;
   flex-shrink: 0;
-}
-
-.inspect-well--packshot,
-.inspect-well--lifestyle {
-  --well-pad: clamp(1rem, 2.5vw, 1.75rem);
-}
-
-.inspect-well--fallback {
-  --well-pad: 0px;
 }
 
 .inspect-summary {
@@ -909,34 +968,19 @@
 }
 
 .related-thumb {
+  --well-pad: 10%;
+  --stage-scale: 0.3;
   position: relative;
   inline-size: 3rem;
   block-size: 2.25rem;
-  padding: 0;
   background-color: var(--plate-bg);
   border: 1px solid var(--plate-rule);
-  overflow: hidden;
+  overflow: clip;
   isolation: isolate;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.related-thumb--packshot,
-.related-thumb {
-  --well-pad: 0.2rem;
-}
-
-.related-thumb img {
-  position: absolute;
-  inset: var(--well-pad, 0px);
-  inline-size: calc(100% - var(--well-pad, 0px) * 2);
-  block-size: calc(100% - var(--well-pad, 0px) * 2);
-  max-inline-size: none;
-  margin: auto;
-  object-position: var(--img-pos, center);
-  translate: var(--img-shift-x, 0%) var(--img-shift-y, 0%);
 }
 
 .related-meta {
@@ -1174,46 +1218,19 @@
 }
 
 .search-result-thumb {
+  --well-pad: 10%;
+  --stage-scale: 0.35;
   position: relative;
   inline-size: 3.5rem;
   block-size: 2.625rem;
-  padding: 0;
   background-color: var(--plate-bg);
   border: 1px solid var(--plate-rule);
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  overflow: clip;
   isolation: isolate;
   flex-shrink: 0;
-}
-
-.search-result-thumb--packshot,
-.search-result-thumb--lifestyle {
-  --well-pad: 0.25rem;
-}
-
-.search-result-thumb img {
-  position: absolute;
-  inset: var(--well-pad, 0px);
-  inline-size: calc(100% - var(--well-pad, 0px) * 2);
-  block-size: calc(100% - var(--well-pad, 0px) * 2);
-  max-inline-size: none;
-  margin: auto;
-  object-position: var(--img-pos, center);
-  translate: var(--img-shift-x, 0%) var(--img-shift-y, 0%);
-}
-
-.search-result-thumb--packshot img {
-  object-fit: contain;
-  mix-blend-mode: multiply;
-  filter: none;
-}
-
-.search-result-thumb--lifestyle img {
-  object-fit: contain;
-  mix-blend-mode: normal;
-  filter: none;
 }
 
 .search-result-thumb-fallback {

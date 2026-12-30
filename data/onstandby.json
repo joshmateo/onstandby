@@ -49,7 +49,15 @@
       "price_usd": 90,
       "specs": "Shielded 22 AWG reverse-wound coiled cable, black paracord with silver/black sleeving, CNC aluminum USB-C to USB-A, detachable 1B push-pull connector",
       "url": "https://mechcables.com/products/22awg-black-silver-cnc-push-pull-cable",
-      "image_url": null,
+      "image_url": "https://cdn.shopify.com/s/files/1/0298/7845/2361/products/DSC_0456.jpg?v=1668727625",
+      "is_packshot": false,
+      "image_frame": {
+        "mode": "mat"
+      },
+      "image_focus": {
+        "x": 48.9,
+        "y": 44.7
+      },
       "image_locked": true,
       "source_domain": "mechcables.com",
       "added_date": "2026-12-29",
@@ -88,7 +96,25 @@
       "price_usd": 79.99,
       "specs": "CNC aluminum articulating clamp arm, foldable 360-degree swivel joints, native magnetic mount for iPad Air M4 (11\" / 13\")",
       "url": "https://kuxiu.co/products/x36-stand",
-      "image_url": null,
+      "image_url": "https://cdn.shopify.com/s/files/1/0548/8594/1300/files/3_b8ab915c-0ca3-4487-990f-d98ef1bd21de.png?v=1752062987",
+      "image_frame": {
+        "mode": "cutout",
+        "blend": "multiply",
+        "inset": "0% 0% 13.7% 0%",
+        "zoom": 1.44,
+        "tx": -3,
+        "ty": -5.6,
+        "contrast": 1.06,
+        "brightness": 1.06
+      },
+      "image_focus": {
+        "x": 53,
+        "y": 55.9,
+        "shift": [
+          -2.9,
+          -5.9
+        ]
+      },
       "image_locked": true,
       "source_domain": "kuxiu.co",
       "added_date": "2026-12-29",
@@ -177,7 +203,15 @@
       "price_usd": 34.99,
       "specs": "99.99% OFC dual-balanced conductors, five-layer dielectric shielding, braided cotton jacket, 24K gold-plated RCA connectors with anodized aluminum shells",
       "url": "https://www.svsound.com/products/svs-soundpath-subwoofer-cable",
-      "image_url": null,
+      "image_url": "https://cdn.shopify.com/s/files/1/0921/3560/products/soundpath_rca_single.jpg?v=1587659123&width=1200",
+      "is_packshot": false,
+      "image_frame": {
+        "mode": "mat"
+      },
+      "image_focus": {
+        "x": 49.8,
+        "y": 49.8
+      },
       "image_locked": true,
       "source_domain": "svsound.com",
       "added_date": "2026-12-29",
@@ -305,7 +339,21 @@
       "price_usd": 329,
       "specs": "4.75 mm ultra-thin 75% machined aluminum mechanical keyboard for Mac, configurable haptic feedback, swappable M-Dial, USB-C + Bluetooth",
       "url": "https://electronicmaterialsoffice.com/",
-      "image_url": null,
+      "image_url": "https://electronicmaterialsoffice.com/assets/images/checkout-modal-altar-ii-us-layout.webp",
+      "is_packshot": false,
+      "image_frame": {
+        "mode": "cutout",
+        "blend": "normal",
+        "inset": "15.58% 7.14% 39.66% 6.7%",
+        "radius": 5,
+        "zoom": 1.13,
+        "tx": 0.2,
+        "ty": 12.1
+      },
+      "image_focus": {
+        "x": 49.8,
+        "y": 49.7
+      },
       "image_locked": true,
       "source_domain": "electronicmaterialsoffice.com",
       "added_date": "2026-12-29",
@@ -383,6 +431,12 @@
       "specs": "Machined aluminum enclosure with 100x100 mm VESA mount adapter, 27\" 5K Retina IPS panel (5120x2880 at 218 ppi, 600 nits, P3 wide color), 12MP Ultra Wide Center Stage camera, six-speaker Spatial Audio array, Thunderbolt host port (96W charging) + three USB-C ports",
       "url": "https://www.apple.com/studio-display/",
       "image_url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/studio-display-og-202603?wid=1600&hei=1600&fmt=png-alpha",
+      "image_frame": {
+        "mode": "packshot",
+        "zoom": 1.55,
+        "contrast": 1.04,
+        "brightness": 1.03
+      },
       "image_focus": {
         "x": 50.1,
         "y": 49.9
@@ -485,7 +539,15 @@
       "price_usd": 117.9,
       "specs": "Unbalanced 75-ohm miniature coaxial copper conductors with 100% coverage Ultra High Density Spiral Shield, 3 ft stereo pair (two GOLD RCA-RCA-03 mono cables), dual gold-contact straight male RCA plugs",
       "url": "https://mogamicable.com/category/products/gold-RCA-RCA_6_12.php",
-      "image_url": null,
+      "image_url": "https://cdn.shopify.com/s/files/1/0268/0972/9087/files/74139244-bf5a-425d-bcdc-09127c10d17e_9279c8b0-5836-478c-8e02-e019a9d19462.jpg?v=1796198329&width=1600",
+      "is_packshot": false,
+      "image_frame": {
+        "mode": "mat"
+      },
+      "image_focus": {
+        "x": 37.3,
+        "y": 62.6
+      },
       "image_locked": true,
       "source_domain": "mogamicable.com",
       "added_date": "2026-12-29",

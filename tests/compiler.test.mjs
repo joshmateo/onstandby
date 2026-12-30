@@ -14,7 +14,13 @@ import {
 import { buildCatalogViewModel, computeCostBreakdown } from '../compiler/catalog-model.mjs';
 import { renderTemplate } from '../compiler/components/parser.mjs';
 import { validateOutput, validateStagedCatalog } from '../compiler/gates.mjs';
+import {
+  extractImageUrlAndFrame,
+  parseOsImageFragment,
+  validateImageFrameObject,
+} from '../compiler/image-frame.mjs';
 import { computeImageFocus } from '../scripts/calibrate-focus.mjs';
+import { extractRawObjects, normalizeItems } from '../scripts/sync-from-sheet.mjs';
 import { runBuild } from '../build.mjs';
 import { buildSystemCatalog } from '../.agents/skills/onstandby-design-system/scripts/sync-catalog.mjs';
 
@@ -233,6 +239,55 @@ test('HTML output gate enforces single h1, zero em-dashes, anchor integrity, and
       }),
     /packshot well rule/
   );
+});
+
+test('image_frame and #os-* URL fragments parse from JSON and Sheet Column J while protecting K:L scorecard', () => {
+  const frag = parseOsImageFragment('#os-mode=cutout&inset=0,0,25,0&zoom=1.18&ty=8&levels=1.08,1.04');
+  assert.deepEqual(frag, {
+    mode: 'cutout',
+    inset: '0,0,25,0',
+    zoom: '1.18',
+    ty: '8',
+    contrast: 1.08,
+    brightness: 1.04,
+  });
+
+  const { imageUrl, imageFrame } = extractImageUrlAndFrame(
+    'https://cdn.example.com/x36.png?v=1#os-mode=cutout&inset=0,0,13.7,0&zoom=1.44&tx=-3&ty=-5.6&levels=1.06,1.06&feather_bottom=2.5'
+  );
+  assert.equal(imageUrl, 'https://cdn.example.com/x36.png?v=1');
+  assert.deepEqual(imageFrame, {
+    mode: 'cutout',
+    inset: '0% 0% 13.7% 0%',
+    zoom: 1.44,
+    tx: -3,
+    ty: -5.6,
+    contrast: 1.06,
+    brightness: 1.06,
+    feather_bottom: 2.5,
+  });
+  assert.deepEqual(validateImageFrameObject(imageFrame, 'os-005'), []);
+
+  // Full-tab CSV export with optional Column J (index 9) image_url#os-* and protected K:L (indices 10..11) scorecard
+  const csv = [
+    'id,title,category,status,price_usd,specs,url,added_date,notes,image_url,Summary Scorecard,',
+    'os-005,KUXIU X36 Stand,Desk & Peripherals,open,$79.99,Aluminum arm,https://kuxiu.co/products/x36-stand,2026-12-29,,https://cdn.shopify.com/x36.png#os-mode=cutout&inset=0%2C0%2C14%2C0&zoom=1.4,Total Items,27',
+  ].join('\n');
+  const rawObjs = extractRawObjects(csv, 'csv');
+  assert.equal(rawObjs.length, 1);
+  const normalized = normalizeItems(rawObjs);
+  assert.equal(normalized[0].image_url, 'https://cdn.shopify.com/x36.png');
+  assert.deepEqual(normalized[0].image_frame, {
+    mode: 'cutout',
+    inset: '0% 0% 14% 0%',
+    zoom: 1.4,
+  });
+
+  // Compiled HTML renders universal .object-media-stage wrappers and separates levels filter from stage multiply
+  const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  assert.ok(html.includes('object-media-stage--blend-multiply'), 'packshot/cutout levels must blend on stage wrapper');
+  assert.ok(html.includes('object-img--cutout'), 'os-005 and os-017 must render with .object-img--cutout');
+  assert.ok(html.includes('--os-inset:15.58% 7.14% 39.66% 6.7%'), 'os-017 cutout inset must be pre-rendered');
 });
 
 test('design system catalog skill has zero drift against src/tokens.json, src/styles, and components', () => {

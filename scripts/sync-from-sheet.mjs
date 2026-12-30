@@ -25,6 +25,11 @@ import {
   measureRemoteImages,
   validateImageFocusObject,
 } from './calibrate-focus.mjs';
+import {
+  extractImageUrlAndFrame,
+  normalizeImageFrame,
+  validateImageFrameObject,
+} from '../compiler/image-frame.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '..');
@@ -324,7 +329,7 @@ export function extractRawObjects(rawContent, formatHint = '') {
   return matrixToObjects(parseCsv(rawContent));
 }
 
-const OPTIONAL_SHEET_COLUMNS = Object.freeze(['brand', 'image_url', 'is_packshot', 'image_backdrop']);
+const OPTIONAL_SHEET_COLUMNS = Object.freeze(['brand', 'image_url', 'is_packshot', 'image_backdrop', 'image_frame']);
 const ALL_KNOWN_SHEET_COLUMNS = Object.freeze([...SHEET_COLUMNS, ...OPTIONAL_SHEET_COLUMNS]);
 
 function matrixToObjects(matrix) {
@@ -339,12 +344,20 @@ function matrixToObjects(matrix) {
 
   if (hasHeader) {
     fullHeaderRow.forEach((colName, idx) => {
-      // Never map columns J:L (indices 9..11) from full-tab Sheet exports to protect K1:L10 scorecard.
-      if (idx >= SHEET_COLUMNS.length && idx <= 11) return;
+      // Never map columns K:L (indices 10..11) from full-tab Sheet exports to protect K1:L10 scorecard.
+      // Column J (index 9) is allowed for optional `image_url` (+ `#os-*` art-direction fragments).
+      if (idx >= 10 && idx <= 11) return;
       if (ALL_KNOWN_SHEET_COLUMNS.includes(colName) && !columnMap.has(colName)) {
         columnMap.set(colName, idx);
       }
     });
+    // Support unlabelled Column J (`J1` blank) when data rows place an `https://...` image_url in Column J.
+    if (!columnMap.has('image_url') && fullHeaderRow.length > 9 && fullHeaderRow[9] === '') {
+      const hasColJUrl = matrix.slice(1).some((row) => Array.isArray(row) && /^https:\/\//i.test(String(row[9] ?? '').trim()));
+      if (hasColJUrl) {
+        columnMap.set('image_url', 9);
+      }
+    }
     for (const required of ['id', 'title', 'category', 'status']) {
       if (!columnMap.has(required)) {
         throw new Error(`Sheet header is missing required column "${required}"`);
@@ -352,6 +365,9 @@ function matrixToObjects(matrix) {
     }
   } else {
     SHEET_COLUMNS.forEach((key, idx) => columnMap.set(key, idx));
+    if (matrix.some((row) => Array.isArray(row) && /^https:\/\//i.test(String(row[9] ?? '').trim()))) {
+      columnMap.set('image_url', 9);
+    }
   }
 
   const startIndex = hasHeader ? 1 : 0;
@@ -520,6 +536,10 @@ function buildCanonicalItem(fields) {
   }
   if (typeof fields.image_backdrop === 'string' && fields.image_backdrop) {
     item.image_backdrop = fields.image_backdrop;
+  }
+  if (fields.image_frame && typeof fields.image_frame === 'object' && !Array.isArray(fields.image_frame)) {
+    const normalizedFrame = normalizeImageFrame(fields.image_frame, { id: fields.id });
+    if (normalizedFrame) item.image_frame = normalizedFrame;
   }
   if (fields.image_focus && typeof fields.image_focus === 'object' && !Array.isArray(fields.image_focus)) {
     item.image_focus = fields.image_focus;
@@ -1123,8 +1143,18 @@ export function normalizeItems(rawObjects) {
     const { price_usd, notes } = normalizePriceAndNotes(raw.price_usd, raw.notes, id);
     const specs = String(raw.specs ?? '').trim();
     const url = normalizeUrl(raw.url, id, 'url');
-    const image_url = normalizeImageUrl(raw.image_url, id);
-    const is_packshot = normalizeOptionalPackshot(raw.is_packshot, id);
+    const { imageUrl: rawCleanImageUrl, imageFrame: parsedFrame } = extractImageUrlAndFrame(
+      raw.image_url,
+      raw.image_frame,
+      { id, strict: true }
+    );
+    const image_url = normalizeImageUrl(rawCleanImageUrl, id);
+    const image_frame = image_url ? parsedFrame : undefined;
+    const is_packshot =
+      normalizeOptionalPackshot(raw.is_packshot, id) ??
+      (image_frame && (image_frame.mode === 'alpha' || image_frame.mode === 'mat' || image_frame.blend === 'normal')
+        ? false
+        : undefined);
     const image_backdrop = normalizeOptionalBackdrop(raw.image_backdrop, id);
     const source_domain = extractSourceDomain(url);
     const brand = inferBrand({
@@ -1152,6 +1182,7 @@ export function normalizeItems(rawObjects) {
       image_url,
       is_packshot,
       image_backdrop,
+      image_frame,
       source_domain,
       added_date,
       notes,
@@ -1177,18 +1208,24 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       const cached = existingById.get(item.id);
       const isComparison = isMultiBrandComparisonRow(item);
 
-      // Curated, human-verified imagery: never re-resolve or overwrite (edit data/onstandby.json to change).
+      // Curated, human-verified imagery: never re-resolve or overwrite unless Sheet Column J explicitly provides an image_url.
       if (
+        !item.image_url &&
         cached &&
         cached.image_locked === true &&
         (cached.image_url === null || (typeof cached.image_url === 'string' && /^https:\/\//i.test(cached.image_url)))
       ) {
-        // A locked null image_url deliberately keeps the typographic fallback plate (no isolated cutout exists).
+        const { imageUrl: cleanCachedUrl, imageFrame: cachedFrame } = extractImageUrlAndFrame(
+          cached.image_url,
+          cached.image_frame,
+          { id: item.id }
+        );
         results[idx] = buildCanonicalItem({
           ...item,
-          image_url: cached.image_url,
+          image_url: cleanCachedUrl,
           is_packshot: typeof cached.is_packshot === 'boolean' ? cached.is_packshot : undefined,
           image_backdrop: VALID_IMAGE_BACKDROPS.has(cached.image_backdrop) ? cached.image_backdrop : undefined,
+          image_frame: cleanCachedUrl ? cachedFrame : undefined,
           image_focus: cached.image_focus,
           image_locked: true,
         });
@@ -1204,6 +1241,11 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
           typeof cached.image_url === 'string' &&
           /^https:\/\//i.test(cached.image_url)
         ) {
+          const { imageUrl: cleanCachedUrl, imageFrame: cachedFrame } = extractImageUrlAndFrame(
+            cached.image_url,
+            cached.image_frame,
+            { id: item.id }
+          );
           const resolvedPackshot =
             typeof item.is_packshot === 'boolean'
               ? item.is_packshot
@@ -1216,6 +1258,7 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
               : VALID_IMAGE_BACKDROPS.has(cached.image_backdrop)
                 ? cached.image_backdrop
                 : undefined;
+          const resolvedFrame = item.image_frame || cachedFrame;
           const cachedFocus =
             cached.is_packshot === resolvedPackshot &&
             cached.image_focus &&
@@ -1231,9 +1274,10 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
             price_usd: item.price_usd,
             specs: item.specs,
             url: null,
-            image_url: cached.image_url,
+            image_url: cleanCachedUrl,
             is_packshot: resolvedPackshot,
             image_backdrop: resolvedBackdrop,
+            image_frame: resolvedFrame,
             image_focus: cachedFocus,
             source_domain: null,
             added_date: item.added_date,
@@ -1260,6 +1304,10 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       const resolvedBackdrop =
         typeof item.image_backdrop === 'string' ? item.image_backdrop : cachedBackdrop;
 
+      const cachedFrame =
+        sameProduct && cached.image_frame ? normalizeImageFrame(cached.image_frame, { id: item.id }) : undefined;
+      const resolvedFrame = item.image_frame || cachedFrame;
+
       const cachedFocus =
         sameProduct &&
         cached.is_packshot === resolvedPackshot &&
@@ -1275,6 +1323,11 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
         typeof cached.image_url === 'string' &&
         /^https:\/\//i.test(cached.image_url)
       ) {
+        const { imageUrl: cleanCachedUrl, imageFrame: mergedCachedFrame } = extractImageUrlAndFrame(
+          cached.image_url,
+          resolvedFrame,
+          { id: item.id }
+        );
         results[idx] = buildCanonicalItem({
           id: item.id,
           title: item.title,
@@ -1284,9 +1337,10 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
           price_usd: item.price_usd,
           specs: item.specs,
           url: item.url,
-          image_url: cached.image_url,
+          image_url: cleanCachedUrl,
           is_packshot: resolvedPackshot,
           image_backdrop: resolvedBackdrop,
+          image_frame: mergedCachedFrame,
           image_focus: cachedFocus,
           source_domain: item.source_domain,
           added_date: item.added_date,
@@ -1302,7 +1356,9 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
           ...item,
           is_packshot: resolvedPackshot,
           image_backdrop: resolvedBackdrop,
+          image_frame: item.image_frame || (sameImage ? resolvedFrame : undefined),
           image_focus: sameImage ? cachedFocus : undefined,
+          image_locked: item.image_url ? true : undefined,
         });
         continue;
       }
@@ -1392,6 +1448,7 @@ export function validateCatalogDocument(doc) {
     const keys = Object.keys(item);
     const hasPackshotKey = Object.prototype.hasOwnProperty.call(item, 'is_packshot');
     const hasBackdropKey = Object.prototype.hasOwnProperty.call(item, 'image_backdrop');
+    const hasFrameKey = Object.prototype.hasOwnProperty.call(item, 'image_frame');
     const hasFocusKey = Object.prototype.hasOwnProperty.call(item, 'image_focus');
     const hasLockedKey = Object.prototype.hasOwnProperty.call(item, 'image_locked');
     const expectedKeys = [
@@ -1406,6 +1463,7 @@ export function validateCatalogDocument(doc) {
       'image_url',
       ...(hasPackshotKey ? ['is_packshot'] : []),
       ...(hasBackdropKey ? ['image_backdrop'] : []),
+      ...(hasFrameKey ? ['image_frame'] : []),
       ...(hasFocusKey ? ['image_focus'] : []),
       ...(hasLockedKey ? ['image_locked'] : []),
       'source_domain',
@@ -1456,8 +1514,19 @@ export function validateCatalogDocument(doc) {
       if (focusErrors.length > 0) {
         throw new Error(focusErrors.join('; '));
       }
-    } else if (hasFocusKey) {
-      throw new Error(`Item ${item.id} must omit image_focus when image_url is null`);
+      if (hasFrameKey) {
+        const frameErrors = validateImageFrameObject(item.image_frame, item.id);
+        if (frameErrors.length > 0) {
+          throw new Error(frameErrors.join('; '));
+        }
+      }
+    } else {
+      if (hasFocusKey) {
+        throw new Error(`Item ${item.id} must omit image_focus when image_url is null`);
+      }
+      if (hasFrameKey) {
+        throw new Error(`Item ${item.id} must omit image_frame when image_url is null`);
+      }
     }
     if (hasLockedKey && item.image_locked !== true) {
       throw new Error(`Invalid image_locked for ${item.id}: expected true (omit the key when unlocked)`);
@@ -1501,7 +1570,7 @@ async function fetchRawPayload(options) {
   }
 
   if (options.apiKey) {
-    const range = encodeURIComponent(`'${options.sheet}'!A1:I`);
+    const range = encodeURIComponent(`'${options.sheet}'!A1:J`);
     const endpoint = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(
       options.sheetId
     )}/values/${range}?key=${encodeURIComponent(options.apiKey)}&valueRenderOption=FORMATTED_VALUE`;
@@ -1515,7 +1584,7 @@ async function fetchRawPayload(options) {
   try {
     const stdout = execFileSync(
       'gsheets',
-      ['readonly', 'read', options.sheetId, `'${options.sheet}'!A1:I500`, '--json'],
+      ['readonly', 'read', options.sheetId, `'${options.sheet}'!A1:J500`, '--json'],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
     );
     return { content: stdout, hint: 'json' };

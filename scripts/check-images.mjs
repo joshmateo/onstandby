@@ -16,6 +16,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { extractImageUrlAndFrame, parseInsetTuple } from '../compiler/image-frame.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '..');
@@ -227,44 +228,104 @@ const MIN_LONGEST_SIDE = 800;
 const PERIMETER_PY = `
 import sys, io, json
 from PIL import Image
-im = Image.open(io.BytesIO(sys.stdin.buffer.read())).convert('RGBA')
-w, h = im.size
-px = im.load()
+cfg = json.loads(sys.argv[1]) if len(sys.argv) > 1 else {}
+raw_im = Image.open(io.BytesIO(sys.stdin.buffer.read())).convert('RGBA')
+raw_w, raw_h = raw_im.size
+raw_px = raw_im.load()
+
 def lum(p):
     r, g, b, a = p
     if a < 16: return 255.0
     af = a / 255.0
     return (0.299*r + 0.587*g + 0.114*b) * af + 255.0 * (1 - af)
+
 def clean(p):
-    # clean perimeter pixel = fully transparent, or near-white (every channel >= 240)
     r, g, b, a = p
     return a < 16 or (a >= 16 and min(r, g, b) >= 240 and a > 240)
-band = max(2, int(min(w, h) * 0.01))
-def edge_stats(coords):
-    n = 0; ink = 0; total = 0.0; sq = 0.0
-    for (x, y) in coords:
-        pp = px[x, y]; l = lum(pp); n += 1; total += l; sq += l * l
-        if not clean(pp): ink += 1
-    mean = total / max(n, 1)
-    return ink / max(n, 1), mean, max(sq / max(n, 1) - mean * mean, 0.0) ** 0.5
-step_x = max(1, w // 400); step_y = max(1, h // 400)
-top = [(x, y) for y in range(0, band) for x in range(0, w, step_x)]
-bottom = [(x, y) for y in range(h - band, h) for x in range(0, w, step_x)]
-left = [(x, y) for x in range(0, band) for y in range(0, h, step_y)]
-right = [(x, y) for x in range(w - band, w) for y in range(0, h, step_y)]
-out = {'width': w, 'height': h}
-for name, c in (('top', top), ('bottom', bottom), ('left', left), ('right', right)):
-    ink, mean, std = edge_stats(c)
-    out[name] = {'ink': round(ink, 3), 'mean': round(mean, 1), 'std': round(std, 1)}
+
+def stats_for(px, w, h):
+    band = max(2, int(min(w, h) * 0.01))
+    step_x = max(1, w // 400); step_y = max(1, h // 400)
+    edges = {
+        'top': [(x, y) for y in range(0, band) for x in range(0, w, step_x)],
+        'bottom': [(x, y) for y in range(h - band, h) for x in range(0, w, step_x)],
+        'left': [(x, y) for x in range(0, band) for y in range(0, h, step_y)],
+        'right': [(x, y) for x in range(w - band, w) for y in range(0, h, step_y)],
+    }
+    res = {}
+    for name, coords in edges.items():
+        n = 0; ink = 0; total = 0.0; sq = 0.0
+        for (x, y) in coords:
+            pp = px[x, y]; l = lum(pp); n += 1; total += l; sq += l * l
+            if not clean(pp): ink += 1
+        mean = total / max(n, 1)
+        std = max(sq / max(n, 1) - mean * mean, 0.0) ** 0.5
+        res[name] = {'ink': round(ink / max(n, 1), 3), 'mean': round(mean, 1), 'std': round(std, 1)}
+    return res
+
+raw_edges = stats_for(raw_px, raw_w, raw_h)
+raw_uniform_bg = all(raw_edges[e]['mean'] >= 200 and raw_edges[e]['std'] <= 6 for e in ('top', 'bottom', 'left', 'right'))
+
+im = raw_im
+inset = cfg.get('inset')
+if inset and len(inset) == 4:
+    t, r, b, l = inset
+    x0 = max(0, min(raw_w - 2, int(round(raw_w * l / 100.0))))
+    y0 = max(0, min(raw_h - 2, int(round(raw_h * t / 100.0))))
+    x1 = max(x0 + 2, min(raw_w, int(round(raw_w * (100.0 - r) / 100.0))))
+    y1 = max(y0 + 2, min(raw_h, int(round(raw_h * (100.0 - b) / 100.0))))
+    im = im.crop((x0, y0, x1, y1)).copy()
+
+contrast = cfg.get('contrast')
+brightness = cfg.get('brightness')
+feather_bottom = cfg.get('feather_bottom') or 0
+if contrast or brightness or feather_bottom > 0:
+    c_val = float(contrast or 1.0)
+    b_val = float(brightness or 1.0)
+    w, h = im.size
+    px = im.load()
+    feather_rows = int(round(raw_h * float(feather_bottom) / 100.0)) if feather_bottom > 0 else 0
+    for y in range(h):
+        a_mul = 1.0
+        if feather_rows > 0 and y >= h - feather_rows:
+            a_mul = max(0.0, (h - 1 - y) / max(1, feather_rows))
+        for x in range(w):
+            pr, pg, pb, pa = px[x, y]
+            if c_val != 1.0 or b_val != 1.0:
+                pr = int(max(0, min(255, round(((pr * b_val / 255.0 - 0.5) * c_val + 0.5) * 255.0))))
+                pg = int(max(0, min(255, round(((pg * b_val / 255.0 - 0.5) * c_val + 0.5) * 255.0))))
+                pb = int(max(0, min(255, round(((pb * b_val / 255.0 - 0.5) * c_val + 0.5) * 255.0))))
+            if a_mul < 1.0:
+                pa = int(round(pa * a_mul))
+            px[x, y] = (pr, pg, pb, pa)
+
+w, h = im.size
+eff_edges = stats_for(im.load(), w, h)
+out = {
+    'raw_width': raw_w,
+    'raw_height': raw_h,
+    'raw_uniform_bg': raw_uniform_bg,
+    'width': w,
+    'height': h,
+    **eff_edges,
+}
 print(json.dumps(out))
 `;
 
 async function qualityCheck(item, timeoutMs) {
-  const url = item.image_url;
+  const { imageUrl: url, imageFrame: frame } = extractImageUrlAndFrame(item.image_url, item.image_frame, {
+    id: item.id,
+  });
   const problems = [];
   const warnings = [];
+  const isPackshot = item.is_packshot !== false;
+  const mode = frame?.mode || (isPackshot ? 'packshot' : 'alpha');
+  const blend =
+    frame?.blend ||
+    (mode === 'alpha' || mode === 'mat' ? 'normal' : mode === 'packshot' ? 'multiply' : isPackshot ? 'multiply' : 'normal');
+  const insetTuple = frame?.inset ? parseInsetTuple(frame.inset) : null;
 
-  if (COMPOSITE_TOKEN_RE.test(url)) {
+  if (COMPOSITE_TOKEN_RE.test(url) && !(mode === 'cutout' && insetTuple)) {
     problems.push('image URL looks like a multi-angle/composite asset (views, lineup, all-colors, family, comparison, exploded, diagram, bundle)');
   }
 
@@ -291,24 +352,44 @@ async function qualityCheck(item, timeoutMs) {
   }
   if (!bytes) return { id: item.id, title: item.title, problems: [`quality download failed: ${lastErr ? lastErr.message : 'unknown'}`], warnings };
 
-  const py = spawnSync('python3', ['-c', PERIMETER_PY], { input: bytes, encoding: 'utf8', maxBuffer: 1 << 20 });
+  const pyCfg = JSON.stringify({
+    inset: insetTuple,
+    contrast: frame?.contrast || null,
+    brightness: frame?.brightness || null,
+    feather_bottom: frame?.feather_bottom || 0,
+  });
+  const py = spawnSync('python3', ['-c', PERIMETER_PY, pyCfg], { input: bytes, encoding: 'utf8', maxBuffer: 1 << 20 });
   if (py.status !== 0) {
     return { id: item.id, title: item.title, problems: [`pixel analysis failed (needs python3 + Pillow): ${(py.stderr || '').trim().split('\n').pop()}`], warnings };
   }
   const m = JSON.parse(py.stdout);
-  const aspect = m.width / m.height;
-  if (aspect > MAX_ASPECT) problems.push(`aspect ratio ${aspect.toFixed(2)}:1 is wider than ${MAX_ASPECT}:1 (likely multi-unit or banner frame)`);
-  if (Math.max(m.width, m.height) < MIN_LONGEST_SIDE) problems.push(`resolution ${m.width}x${m.height} is under ${MIN_LONGEST_SIDE}px`);
+  const rawAspect = m.raw_width / m.raw_height;
+  if (!insetTuple && rawAspect > MAX_ASPECT) {
+    problems.push(`aspect ratio ${rawAspect.toFixed(2)}:1 is wider than ${MAX_ASPECT}:1 (likely multi-unit or banner frame)`);
+  }
+  if (Math.max(m.raw_width, m.raw_height) < MIN_LONGEST_SIDE) {
+    problems.push(`resolution ${m.raw_width}x${m.raw_height} is under ${MIN_LONGEST_SIDE}px`);
+  }
+  if (insetTuple && Math.max(m.width, m.height) < 400) {
+    problems.push(`cutout crop resolution ${m.width}x${m.height} is under 400px`);
+  }
 
-  // Universal grid guardrail: every card renders inside the same padded contain well, so every image
-  // must be an isolated cutout with a transparent or near-white (RGB >= 240) perimeter.
+  // mode: "mat" explicitly frames unclippable dark/bleeding studio shots inside the 14%-padded archival mat.
+  if (mode === 'mat') {
+    return { id: item.id, title: item.title, problems, warnings, metrics: m };
+  }
+
+  // Tight silhouette cutout onto rectangular dark hardware from a uniform studio sheet (e.g. Altar II top view).
+  if (mode === 'cutout' && blend === 'normal' && insetTuple && (frame?.radius > 0 || m.raw_uniform_bg)) {
+    return { id: item.id, title: item.title, problems, warnings, metrics: m };
+  }
+
   const edges = ['top', 'bottom', 'left', 'right'];
-  // Calibrated studio-sweep exception: an item carrying image_backdrop may have a perfectly uniform
-  // light sweep (mean luminance >= 200, std <= 6) that is harmonized to the well by CSS.
   const uniformSweep = (e) => Boolean(item.image_backdrop) && m[e].mean >= 200 && m[e].std <= 6;
-  const dirty = edges.filter((e) => m[e].ink > 0.10 && !uniformSweep(e));
+  const maxInkForEdge = (e) => (mode === 'cutout' && insetTuple && e === 'bottom' ? 0.22 : 0.10);
+  const dirty = edges.filter((e) => m[e].ink > maxInkForEdge(e) && !uniformSweep(e));
   if (dirty.length > 0) {
-    problems.push(`perimeter is neither transparent nor near-white on ${dirty.join(', ')} (${dirty.map((e) => Math.round(m[e].ink * 100) + '% non-clean').join(', ')}): dark/lifestyle/desk-surface frames are not allowed; use an isolated white or transparent cutout (or leave image_url null for the typographic plate)`);
+    problems.push(`perimeter is neither transparent nor near-white on ${dirty.join(', ')} (${dirty.map((e) => Math.round(m[e].ink * 100) + '% non-clean').join(', ')}): dark/lifestyle/desk-surface frames are not allowed; use image_frame (cutout/mat) or an isolated white/transparent cutout`);
   }
   return { id: item.id, title: item.title, problems, warnings, metrics: m };
 }

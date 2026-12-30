@@ -69,6 +69,7 @@ for item in items:
     if not url:
         results.append({'id': item['id'], 'skipped': True})
         continue
+    url = url.split('#', 1)[0]
     req = urllib.request.Request(url, headers={
         'User-Agent': 'OnStandby-FocusCalibrator/1.0 (+https://onstandby.design)',
         'Accept': 'image/png,image/jpeg,image/webp,*/*;q=0.8',
@@ -246,7 +247,7 @@ function compareFocus(stored, expected) {
 }
 
 function rebuildItemWithFocus(item, focus) {
-  // Preserve canonical key order: place image_focus immediately after image_backdrop / is_packshot / image_url
+  // Preserve canonical key order: place image_focus immediately after image_frame / image_backdrop / is_packshot / image_url
   const ordered = {};
   const keys = [
     'id',
@@ -260,6 +261,7 @@ function rebuildItemWithFocus(item, focus) {
     'image_url',
     'is_packshot',
     'image_backdrop',
+    'image_frame',
     'image_focus',
     'image_locked',
     'source_domain',
