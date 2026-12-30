@@ -430,16 +430,20 @@
       "price_usd": 1599,
       "specs": "Machined aluminum enclosure with 100x100 mm VESA mount adapter, 27\" 5K Retina IPS panel (5120x2880 at 218 ppi, 600 nits, P3 wide color), 12MP Ultra Wide Center Stage camera, six-speaker Spatial Audio array, Thunderbolt host port (96W charging) + three USB-C ports",
       "url": "https://www.apple.com/studio-display/",
-      "image_url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/studio-display-og-202603?wid=1600&hei=1600&fmt=png-alpha",
+      "image_url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MFEX4?wid=1600&hei=1600&fmt=png-alpha",
+      "is_packshot": false,
       "image_frame": {
-        "mode": "packshot",
-        "zoom": 1.55,
-        "contrast": 1.04,
-        "brightness": 1.03
+        "mode": "alpha",
+        "zoom": 1.38,
+        "ty": -3.5
       },
       "image_focus": {
         "x": 50.1,
-        "y": 49.9
+        "y": 53.6,
+        "shift": [
+          0,
+          -3.6
+        ]
       },
       "image_locked": true,
       "source_domain": "apple.com",
