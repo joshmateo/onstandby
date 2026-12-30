@@ -102,7 +102,8 @@ test('catalog-model normalizes IDs, titles, notes, links, accessories, cross-lin
     'https://www.benq.com/en-us/lighting/monitor-light/screenbar-halo-2.html'
   );
   assert.equal(byId.get('os-015').sanitizedNotes, '');
-  assert.equal(byId.get('os-016').outboundUrl, null);
+  assert.equal(byId.get('os-016').outboundUrl, 'https://www.apple.com/apple-homeview/');
+  assert.equal(byId.get('os-016').displayPrice, '$299');
   assert.equal(byId.get('os-017').sanitizedNotes, 'Pre-ordered; ships Summer 2027.');
 
   // Studio Display VESA mounting chain cross-links (CM-15 <-> Titan Arm 2 <-> CAMVATE Cheese Plate)
@@ -114,22 +115,22 @@ test('catalog-model normalizes IDs, titles, notes, links, accessories, cross-lin
 
   // Filter-reactive cost breakdown across All / Standby / In Rotation / Accessories
   const allCells = computeCostBreakdown(items, { category: 'all', status: 'all', showAccessories: false });
-  assert.equal(allCells[0].value, '$9,391.90');
-  assert.equal(allCells[1].value, '$12,273.99');
-  assert.equal(allCells[2].value, '$21,665.89');
+  assert.equal(allCells[0].value, '$8,695.90');
+  assert.equal(allCells[1].value, '$13,268.99');
+  assert.equal(allCells[2].value, '$21,964.89');
 
   const standbyCells = computeCostBreakdown(items, { category: 'all', status: 'standby', showAccessories: false });
-  assert.equal(standbyCells[0].value, '$9,391.90');
+  assert.equal(standbyCells[0].value, '$8,695.90');
   assert.equal(standbyCells[1].value, '$0');
-  assert.equal(standbyCells[2].value, '$9,391.90');
+  assert.equal(standbyCells[2].value, '$8,695.90');
 
   const standbyWithAcc = computeCostBreakdown(items, { category: 'all', status: 'standby', showAccessories: true });
   assert.equal(standbyWithAcc[1].value, '$0');
 
   const rotationCells = computeCostBreakdown(items, { category: 'all', status: 'rotation', showAccessories: false });
-  assert.equal(rotationCells[0].value, '$12,273.99');
-  assert.equal(rotationCells[1].value, '56.7%');
-  assert.equal(rotationCells[2].value, '8 of 8');
+  assert.equal(rotationCells[0].value, '$13,268.99');
+  assert.equal(rotationCells[1].value, '60.4%');
+  assert.equal(rotationCells[2].value, '9 of 9');
 });
 
 test('WCAG 2.2 AA contrast gate passes current tokens (including plate-bg fills) and rejects insufficient contrast', () => {
