@@ -27,6 +27,7 @@
       "specs": "Natural oak veneer slats + brushed stainless steel, floor-to-ceiling tension/screw mount, compatible with Nell/Alva shelves & hooks",
       "url": "https://woodupp.com/products/embrace-room-divider-basic-module-1-bm1-236-252-cm",
       "image_url": "https://woodupp.com/cdn/shop/files/3701_embrace_bm1_2360-2520mm_01.jpg?v=1777062262&width=1000",
+      "image_backdrop": "light-grey",
       "source_domain": "woodupp.com",
       "added_date": "2026-12-29",
       "notes": ""
@@ -40,8 +41,7 @@
       "price_usd": null,
       "specs": "Mechcables / DogeMods / Space Cables — reverse-wound coil, slim-profile USB-C connector shell for Work Louder Knob1",
       "url": "https://mechcables.com/products/22awg-black-silver-cnc-push-pull-cable",
-      "image_url": "https://mechcables.com/cdn/shop/products/DSC_0456.jpg?v=1668727625&width=1400",
-      "is_packshot": false,
+      "image_url": "https://mechcables.com/cdn/shop/products/DSC_0523_07f680b0-ff3c-424d-9823-34b18667bd92.jpg?width=1000",
       "source_domain": "mechcables.com",
       "added_date": "2026-12-29",
       "notes": "~$65–$110"
@@ -57,6 +57,7 @@
       "url": "https://o-ii.studio/products/metal-ash-incense-burner",
       "image_url": "https://o-ii.studio/cdn/shop/files/o-ii_studio_-_3_4_View_290679ba-87a2-42ed-a0a5-fbb581820141.jpg?v=1750253854&width=1000",
       "is_packshot": false,
+      "image_backdrop": "mid-grey",
       "source_domain": "o-ii.studio",
       "added_date": "2026-12-29",
       "notes": ""
@@ -70,7 +71,8 @@
       "price_usd": null,
       "specs": "CNC aluminum articulating clamp arm, native magnetic mount for iPad Air M4 11\"/13\"",
       "url": "https://kuxiu.co/products/x36-stand",
-      "image_url": "https://kuxiu.co/cdn/shop/files/4_0155aafa-9fd3-4cf1-a9a3-00f697548d7c.png?v=1752746400&width=1000",
+      "image_url": "https://kuxiu.co/cdn/shop/files/3_b8ab915c-0ca3-4487-990f-d98ef1bd21de.png?v=1752062987&width=1000",
+      "is_packshot": false,
       "source_domain": "kuxiu.co",
       "added_date": "2026-12-29",
       "notes": "~$78–$120 depending on Standard/Hub/Pro MAX"
@@ -126,7 +128,9 @@
       "price_usd": null,
       "specs": "75-ohm S/PDIF cable for Audiolab 6000CDT to Evo 150",
       "url": "https://upscaleaudio.com/products/dh-labs-d-750-digital-interconnect",
-      "image_url": "https://eadn-wc01-4759120.nxedge.io/cdn/media/catalog/product/cache/65491d84d142dd98cd2f2e8bd0f263a8/d/-/d-750-rca.jpg",
+      "image_url": "https://tienda.lyricaudio.com/wp-content/uploads/2025/06/D-750-02.jpg",
+      "is_packshot": false,
+      "image_backdrop": "white",
       "source_domain": "upscaleaudio.com",
       "added_date": "2026-12-29",
       "notes": ""
@@ -225,6 +229,8 @@
       "specs": "Smart home display",
       "url": "https://www.apple.com/shop/buy-home/apple-homeview/apple-homeview-space-gray",
       "image_url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/homeview-finish-select-202610-homeview-standalone-space-gray?wid=1200&hei=675&fmt=jpeg&qlt=90&.v=1790972412379",
+      "is_packshot": false,
+      "image_backdrop": "cool-white",
       "source_domain": "apple.com",
       "added_date": "2026-12-29",
       "notes": ""
@@ -240,6 +246,7 @@
       "url": "https://electronicmaterialsoffice.com/",
       "image_url": "https://electronicmaterialsoffice.com/assets/images/checkout-modal-altar-ii-us-layout.webp",
       "is_packshot": false,
+      "image_backdrop": "mid-grey",
       "source_domain": "electronicmaterialsoffice.com",
       "added_date": "2026-12-29",
       "notes": "Pre-order, ships Summer 2027 (checked in Google Keep)"

@@ -82,8 +82,8 @@ mark.search-hit {
     border-color: ButtonText;
   }
 
-  .entry-img--packshot,
-  .search-result-thumb--packshot img {
+  .entry-img,
+  .search-result-thumb img {
     mix-blend-mode: normal;
     filter: none;
   }

@@ -13,6 +13,7 @@
   const VALID_SORTS = new Set(['id', 'price_usd', 'title']);
   const VALID_DIRS = new Set(['asc', 'desc']);
   const VALID_VIEWS = new Set(['list', 'grid']);
+  const VALID_IMAGE_BACKDROPS = new Set(['white', 'cool-white', 'light-grey', 'mid-grey']);
 
   const state = {
     items: [],
@@ -397,6 +398,9 @@
       img.className = isPackshot
         ? 'entry-img entry-img--packshot'
         : 'entry-img entry-img--lifestyle';
+      if (VALID_IMAGE_BACKDROPS.has(item.image_backdrop)) {
+        img.classList.add(`entry-img--backdrop-${item.image_backdrop}`);
+      }
       img.alt = `${item.title} product photograph courtesy of ${item.brand || item.source_domain}`;
       img.width = 960;
       img.height = 768;
@@ -580,6 +584,9 @@
 
     if (imageUrl) {
       const img = document.createElement('img');
+      if (VALID_IMAGE_BACKDROPS.has(item.image_backdrop)) {
+        img.className = `entry-img--backdrop-${item.image_backdrop}`;
+      }
       img.alt = '';
       img.width = 96;
       img.height = 77;

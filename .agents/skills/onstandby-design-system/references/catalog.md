@@ -96,8 +96,8 @@
 | `--surface-hover` | `{color.paper-225}` → `#e7e4db` | `{color.carbon-800}` → `#1f1f1c` | — |
 | `--surface-nav` | `rgba(247, 246, 242, 0.9)` | `rgba(17, 17, 16, 0.9)` | — |
 | `--surface-backdrop` | `rgba(17, 17, 16, 0.48)` | `rgba(0, 0, 0, 0.68)` | — |
-| `--plate-bg` | `{color.paper-25}` → `#f4f4f2` | `{color.paper-160}` → `#eceae4` | fill bg w/ `--plate-ink` `>= 4.5:1`, fill bg w/ `--plate-ink-secondary` `>= 4.5:1`, fill bg w/ `--plate-ink-muted` `>= 4.5:1` |
-| `--plate-bg-hover` | `{color.paper-125}` → `#ecece8` | `{color.paper-210}` → `#e5e3dc` | fill bg w/ `--plate-ink` `>= 4.5:1`, fill bg w/ `--plate-ink-muted` `>= 4.5:1` |
+| `--plate-bg` | `{color.paper-25}` → `#f4f4f2` | `{color.paper-25}` → `#f4f4f2` | fill bg w/ `--plate-ink` `>= 4.5:1`, fill bg w/ `--plate-ink-secondary` `>= 4.5:1`, fill bg w/ `--plate-ink-muted` `>= 4.5:1` |
+| `--plate-bg-hover` | `{color.paper-25}` → `#f4f4f2` | `{color.paper-25}` → `#f4f4f2` | fill bg w/ `--plate-ink` `>= 4.5:1`, fill bg w/ `--plate-ink-muted` `>= 4.5:1` |
 | `--plate-ink` | `{color.carbon-950}` → `#111110` | `{color.carbon-950}` → `#111110` | fill ink on `--plate-bg` `>= 4.5:1`, fill ink on `--plate-bg-hover` `>= 4.5:1` |
 | `--plate-ink-secondary` | `{color.carbon-650}` → `#43423e` | `{color.carbon-650}` → `#43423e` | fill ink on `--plate-bg` `>= 4.5:1` |
 | `--plate-ink-muted` | `{color.carbon-550}` → `#5c5a54` | `{color.carbon-550}` → `#5c5a54` | fill ink on `--plate-bg` `>= 4.5:1`, fill ink on `--plate-bg-hover` `>= 4.5:1` |
@@ -139,6 +139,6 @@ Cascade order: `@layer tokens, base, layout, components, utilities;`
 | File | Layer | Lines | Size (Bytes) |
 | :--- | :--- | ---: | ---: |
 | `src/styles/base.css` | `@layer base` | 120 | 2316 |
-| `src/styles/components.css` | `@layer components` | 1698 | 36434 |
+| `src/styles/components.css` | `@layer components` | 1728 | 37371 |
 | `src/styles/layout.css` | `@layer layout` | 262 | 5399 |
-| `src/styles/utilities.css` | `@layer utilities` | 91 | 2269 |
+| `src/styles/utilities.css` | `@layer utilities` | 91 | 2249 |

@@ -771,16 +771,44 @@
   transition: transform var(--dur-base) var(--ease);
 }
 
+/* Pure white or transparent packshots: multiply ONLY (never combine filter + mix-blend-mode
+   on the same element; iOS/iPadOS 26 WebKit drops multiply when filter is present). */
 .entry-img--packshot {
   object-fit: contain;
   mix-blend-mode: multiply;
-  filter: brightness(1.05) contrast(1.06) saturate(0.95);
+  filter: none;
 }
 
 .entry-img--lifestyle {
   object-fit: cover;
   mix-blend-mode: normal;
   filter: none;
+}
+
+/* Calibrated studio-sweep backdrop harmonization (never combine filter + mix-blend-mode: multiply
+   on the same element due to the iOS/iPadOS 26 WebKit compositor bug). */
+.entry-img--backdrop-white,
+.search-result-thumb img.entry-img--backdrop-white {
+  mix-blend-mode: multiply;
+  filter: none;
+}
+
+.entry-img--backdrop-cool-white,
+.search-result-thumb img.entry-img--backdrop-cool-white {
+  mix-blend-mode: normal;
+  filter: brightness(0.986) sepia(0.032);
+}
+
+.entry-img--backdrop-light-grey,
+.search-result-thumb img.entry-img--backdrop-light-grey {
+  mix-blend-mode: normal;
+  filter: brightness(1.021) sepia(0.015);
+}
+
+.entry-img--backdrop-mid-grey,
+.search-result-thumb img.entry-img--backdrop-mid-grey {
+  mix-blend-mode: normal;
+  filter: brightness(1.068) contrast(1.01) sepia(0.03);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1393,11 +1421,13 @@
 .search-result-thumb--packshot img {
   object-fit: contain;
   mix-blend-mode: multiply;
-  filter: brightness(1.05) contrast(1.06) saturate(0.95);
+  filter: none;
 }
 
 .search-result-thumb--lifestyle img {
   object-fit: cover;
+  mix-blend-mode: normal;
+  filter: none;
 }
 
 .search-result-thumb-fallback {
