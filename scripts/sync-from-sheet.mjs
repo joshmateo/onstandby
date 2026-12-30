@@ -1181,9 +1181,9 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       if (
         cached &&
         cached.image_locked === true &&
-        typeof cached.image_url === 'string' &&
-        /^https:\/\//i.test(cached.image_url)
+        (cached.image_url === null || (typeof cached.image_url === 'string' && /^https:\/\//i.test(cached.image_url)))
       ) {
+        // A locked null image_url deliberately keeps the typographic fallback plate (no isolated cutout exists).
         results[idx] = buildCanonicalItem({
           ...item,
           image_url: cached.image_url,

@@ -40,18 +40,15 @@ test('runBuild compiles dist/ cleanly with pre-rendered gallery cards and passes
   assert.ok(html.includes(initialCells[0].value), 'pre-rendered Standby cost total must appear in initial HTML');
   assert.ok(html.includes(initialCells[1].value), 'pre-rendered In Rotation cost total must appear in initial HTML');
   assert.ok((html.match(/class="object-card"/g) || []).length >= 27, 'all catalog cards must be pre-rendered');
-  assert.ok(html.includes('--img-pos:50% 100%'), 'off-center cover shots must emit calibrated --img-pos');
+  assert.equal(html.includes('object-img--lifestyle') && /object-fit:\s*cover/.test(fs.readFileSync(path.join(DIST, 'index.html'), 'utf8')), false, 'no full-bleed cover rendering');
   assert.ok(html.includes('--img-shift-y:4.6%'), 'off-center packshots must emit calibrated --img-shift-y');
 });
 
 test('computeImageFocus centers off-center cover and packshot subjects without floating cropped edges', () => {
-  // Low-sitting square cover shot (like o-ii studio burner) -> pans down to 50% 100%
-  const lowCover = computeImageFocus({ width: 1000, height: 1000, x0: 0.15, x1: 0.85, y0: 0.49, y1: 0.86 }, false);
-  assert.equal(lowCover.position, '50% 100%');
-
-  // Right-shifted 16:9 cover shot (like Apple HomeView) -> pans right cleanly
-  const rightCover = computeImageFocus({ width: 1200, height: 675, x0: 0.41, x1: 0.70, y0: 0.14, y1: 0.86 }, false);
-  assert.equal(rightCover.position, '72% 50%');
+  // Non-packshot (transparent cutout) subjects use the same padded contain math: shift only, never pan
+  const lowCutout = computeImageFocus({ width: 1000, height: 1000, x0: 0.15, x1: 0.85, y0: 0.49, y1: 0.86 }, false);
+  assert.equal(lowCutout.position, undefined);
+  assert.ok(lowCutout.shift && lowCutout.shift[1] < 0, 'low-sitting cutout shifts up');
 
   // High-sitting padded packshot (like Audiolab 6000CDT) -> shifts down cleanly
   const highPackshot = computeImageFocus({ width: 1400, height: 1400, x0: 0.05, x1: 0.95, y0: 0.28, y1: 0.63 }, true);

@@ -357,11 +357,11 @@
 
 /* Never put padding directly on an aspect-ratio container holding a 100%-tall <img>:
    WebKit/Safari resolves block-size: 100% against the border box and shifts packshots down. */
-.object-well--packshot {
+.object-well--packshot,
+.object-well--lifestyle {
   --well-pad: clamp(0.875rem, 1.8vw, 1.375rem);
 }
 
-.object-well--lifestyle,
 .object-well--fallback {
   --well-pad: 0px;
 }
@@ -398,7 +398,7 @@
 }
 
 .object-img--lifestyle {
-  object-fit: cover;
+  object-fit: contain;
   mix-blend-mode: normal;
   filter: none;
 }
@@ -787,11 +787,11 @@
   flex-shrink: 0;
 }
 
-.inspect-well--packshot {
+.inspect-well--packshot,
+.inspect-well--lifestyle {
   --well-pad: clamp(1rem, 2.5vw, 1.75rem);
 }
 
-.inspect-well--lifestyle,
 .inspect-well--fallback {
   --well-pad: 0px;
 }
@@ -923,7 +923,8 @@
   justify-content: center;
 }
 
-.related-thumb--packshot {
+.related-thumb--packshot,
+.related-thumb {
   --well-pad: 0.2rem;
 }
 
@@ -1187,7 +1188,8 @@
   flex-shrink: 0;
 }
 
-.search-result-thumb--packshot {
+.search-result-thumb--packshot,
+.search-result-thumb--lifestyle {
   --well-pad: 0.25rem;
 }
 
@@ -1209,7 +1211,7 @@
 }
 
 .search-result-thumb--lifestyle img {
-  object-fit: cover;
+  object-fit: contain;
   mix-blend-mode: normal;
   filter: none;
 }

@@ -124,7 +124,9 @@ export function computeImageFocus(measurement, isPackshot) {
   const cy = ((y0 + y1) / 2) * 100;
   const focus = { x: round1(cx), y: round1(cy) };
 
-  if (!isPackshot) {
+  // Every card renders object-fit: contain inside the same padded well (no full-bleed cover), so the
+  // cover-pan branch below is retained only for explicit legacy callers (`legacyCover: true`).
+  if (!isPackshot && measurement.legacyCover === true) {
     // object-fit: cover inside 4:3 container -> compute exact object-position to center (cx, cy)
     const naturalAspect = width / height;
     let posX = 50;

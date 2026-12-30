@@ -49,13 +49,7 @@
       "price_usd": 90,
       "specs": "Shielded 22 AWG reverse-wound coiled cable, black paracord with silver/black sleeving, CNC aluminum USB-C to USB-A, detachable 1B push-pull connector",
       "url": "https://mechcables.com/products/22awg-black-silver-cnc-push-pull-cable",
-      "image_url": "https://cdn.shopify.com/s/files/1/0298/7845/2361/products/DSC_0456.jpg?v=1668727625",
-      "is_packshot": false,
-      "image_focus": {
-        "x": 48.9,
-        "y": 44.7,
-        "position": "50% 28.8%"
-      },
+      "image_url": null,
       "image_locked": true,
       "source_domain": "mechcables.com",
       "added_date": "2026-12-29",
@@ -76,7 +70,10 @@
       "image_focus": {
         "x": 50.1,
         "y": 67.5,
-        "position": "50% 100%"
+        "shift": [
+          0,
+          -12
+        ]
       },
       "source_domain": "o-ii.studio",
       "added_date": "2026-12-29",
@@ -91,12 +88,7 @@
       "price_usd": 79.99,
       "specs": "CNC aluminum articulating clamp arm, foldable 360-degree swivel joints, native magnetic mount for iPad Air M4 (11\" / 13\")",
       "url": "https://kuxiu.co/products/x36-stand",
-      "image_url": "https://cdn.shopify.com/s/files/1/0548/8594/1300/files/X36_1.png?v=1752062987",
-      "is_packshot": false,
-      "image_focus": {
-        "x": 49.8,
-        "y": 49.9
-      },
+      "image_url": null,
       "image_locked": true,
       "source_domain": "kuxiu.co",
       "added_date": "2026-12-29",
@@ -170,8 +162,7 @@
       "image_backdrop": "white",
       "image_focus": {
         "x": 50.9,
-        "y": 50.1,
-        "position": "57.7% 50%"
+        "y": 50.1
       },
       "source_domain": "silversonic.com",
       "added_date": "2026-12-29",
@@ -186,11 +177,8 @@
       "price_usd": 34.99,
       "specs": "99.99% OFC dual-balanced conductors, five-layer dielectric shielding, braided cotton jacket, 24K gold-plated RCA connectors with anodized aluminum shells",
       "url": "https://www.svsound.com/products/svs-soundpath-subwoofer-cable",
-      "image_url": "https://www.svsound.com/cdn/shop/products/soundpath_rca_single.jpg?v=1587659123&width=1000",
-      "image_focus": {
-        "x": 50,
-        "y": 50
-      },
+      "image_url": null,
+      "image_locked": true,
       "source_domain": "svsound.com",
       "added_date": "2026-12-29",
       "notes": "Frontrunner (base 1.0m MSRP; up to $79.99 by length); also comparing AudioQuest Black Lab. System cabling for Cambridge Audio Evo 150 to KEF KC62."
@@ -317,12 +305,7 @@
       "price_usd": 329,
       "specs": "4.75 mm ultra-thin 75% machined aluminum mechanical keyboard for Mac, configurable haptic feedback, swappable M-Dial, USB-C + Bluetooth",
       "url": "https://electronicmaterialsoffice.com/",
-      "image_url": "https://electronicmaterialsoffice.com/assets/images/altar-ii-hero-last-frame.webp",
-      "is_packshot": false,
-      "image_focus": {
-        "x": 49.9,
-        "y": 51.6
-      },
+      "image_url": null,
       "image_locked": true,
       "source_domain": "electronicmaterialsoffice.com",
       "added_date": "2026-12-29",
@@ -502,11 +485,7 @@
       "price_usd": 117.9,
       "specs": "Unbalanced 75-ohm miniature coaxial copper conductors with 100% coverage Ultra High Density Spiral Shield, 3 ft stereo pair (two GOLD RCA-RCA-03 mono cables), dual gold-contact straight male RCA plugs",
       "url": "https://mogamicable.com/category/products/gold-RCA-RCA_6_12.php",
-      "image_url": "https://cdn.shopify.com/s/files/1/0268/0972/9087/files/74139244-bf5a-425d-bcdc-09127c10d17e_9279c8b0-5836-478c-8e02-e019a9d19462.jpg?v=1796198329&width=1600",
-      "image_focus": {
-        "x": 37.3,
-        "y": 62.6
-      },
+      "image_url": null,
       "image_locked": true,
       "source_domain": "mogamicable.com",
       "added_date": "2026-12-29",

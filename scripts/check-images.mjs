@@ -216,9 +216,9 @@ async function checkProductUrl(item, timeoutMs) {
  * dependency as scripts/calibrate-focus.mjs. Rules:
  *  - reject multi-unit/composite candidates: aspect > 1.75:1, longest side < 800px, or
  *    filename/URL tokens (views, lineup, all-colors, family, comparison, exploded, diagram, bundle)
- *  - is_packshot !== false: dark perimeter (muddy under mix-blend-mode: multiply) fails; non-white
- *    pixels slamming into 1-2 frame edges (cut-off desk/table props) warn
- *  - is_packshot === false renders full-bleed cover, so only geometry/filename rules apply
+ *  - every image (any is_packshot value) must have a transparent (alpha 0) or near-white
+ *    (RGB >= 240) perimeter; more than 10% non-clean pixels on any edge fails (dark banners,
+ *    lifestyle photos and cut-off desk props). is_packshot only selects the blend mode.
  */
 const COMPOSITE_TOKEN_RE = /(?:[-_./]views|lineup|line-up|all[-_]?colou?rs|family|comparison|exploded|diagram|bundle)(?:[-_./?]|$)/i;
 const MAX_ASPECT = 1.75;
@@ -235,13 +235,18 @@ def lum(p):
     if a < 16: return 255.0
     af = a / 255.0
     return (0.299*r + 0.587*g + 0.114*b) * af + 255.0 * (1 - af)
+def clean(p):
+    # clean perimeter pixel = fully transparent, or near-white (every channel >= 240)
+    r, g, b, a = p
+    return a < 16 or (a >= 16 and min(r, g, b) >= 240 and a > 240)
 band = max(2, int(min(w, h) * 0.01))
 def edge_stats(coords):
-    n = 0; ink = 0; total = 0.0
+    n = 0; ink = 0; total = 0.0; sq = 0.0
     for (x, y) in coords:
-        l = lum(px[x, y]); n += 1; total += l
-        if l < 225: ink += 1
-    return ink / max(n, 1), total / max(n, 1)
+        pp = px[x, y]; l = lum(pp); n += 1; total += l; sq += l * l
+        if not clean(pp): ink += 1
+    mean = total / max(n, 1)
+    return ink / max(n, 1), mean, max(sq / max(n, 1) - mean * mean, 0.0) ** 0.5
 step_x = max(1, w // 400); step_y = max(1, h // 400)
 top = [(x, y) for y in range(0, band) for x in range(0, w, step_x)]
 bottom = [(x, y) for y in range(h - band, h) for x in range(0, w, step_x)]
@@ -249,8 +254,8 @@ left = [(x, y) for x in range(0, band) for y in range(0, h, step_y)]
 right = [(x, y) for x in range(w - band, w) for y in range(0, h, step_y)]
 out = {'width': w, 'height': h}
 for name, c in (('top', top), ('bottom', bottom), ('left', left), ('right', right)):
-    ink, mean = edge_stats(c)
-    out[name] = {'ink': round(ink, 3), 'mean': round(mean, 1)}
+    ink, mean, std = edge_stats(c)
+    out[name] = {'ink': round(ink, 3), 'mean': round(mean, 1), 'std': round(std, 1)}
 print(json.dumps(out))
 `;
 
@@ -258,7 +263,6 @@ async function qualityCheck(item, timeoutMs) {
   const url = item.image_url;
   const problems = [];
   const warnings = [];
-  const isPackshot = item.is_packshot !== false;
 
   if (COMPOSITE_TOKEN_RE.test(url)) {
     problems.push('image URL looks like a multi-angle/composite asset (views, lineup, all-colors, family, comparison, exploded, diagram, bundle)');
@@ -296,14 +300,15 @@ async function qualityCheck(item, timeoutMs) {
   if (aspect > MAX_ASPECT) problems.push(`aspect ratio ${aspect.toFixed(2)}:1 is wider than ${MAX_ASPECT}:1 (likely multi-unit or banner frame)`);
   if (Math.max(m.width, m.height) < MIN_LONGEST_SIDE) problems.push(`resolution ${m.width}x${m.height} is under ${MIN_LONGEST_SIDE}px`);
 
-  if (isPackshot) {
-    const edges = ['top', 'bottom', 'left', 'right'];
-    const meanAll = edges.reduce((a, e) => a + m[e].mean, 0) / 4;
-    if (meanAll < 140) problems.push(`is_packshot renders with mix-blend-mode: multiply but the image perimeter is dark (mean luminance ${meanAll.toFixed(0)}); set is_packshot: false or pick a white/transparent studio frame`);
-    const colliding = edges.filter((e) => m[e].ink > 0.25);
-    if (colliding.length > 0 && colliding.length < 4) {
-      warnings.push(`non-white pixels hit ${colliding.length} frame edge(s) (${colliding.join(', ')}): possible cut-off desk/table prop; confirm visually or use is_packshot: false`);
-    }
+  // Universal grid guardrail: every card renders inside the same padded contain well, so every image
+  // must be an isolated cutout with a transparent or near-white (RGB >= 240) perimeter.
+  const edges = ['top', 'bottom', 'left', 'right'];
+  // Calibrated studio-sweep exception: an item carrying image_backdrop may have a perfectly uniform
+  // light sweep (mean luminance >= 200, std <= 6) that is harmonized to the well by CSS.
+  const uniformSweep = (e) => Boolean(item.image_backdrop) && m[e].mean >= 200 && m[e].std <= 6;
+  const dirty = edges.filter((e) => m[e].ink > 0.10 && !uniformSweep(e));
+  if (dirty.length > 0) {
+    problems.push(`perimeter is neither transparent nor near-white on ${dirty.join(', ')} (${dirty.map((e) => Math.round(m[e].ink * 100) + '% non-clean').join(', ')}): dark/lifestyle/desk-surface frames are not allowed; use an isolated white or transparent cutout (or leave image_url null for the typographic plate)`);
   }
   return { id: item.id, title: item.title, problems, warnings, metrics: m };
 }
