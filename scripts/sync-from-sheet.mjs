@@ -20,6 +20,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
+import {
+  computeImageFocus,
+  measureRemoteImages,
+  validateImageFocusObject,
+} from './calibrate-focus.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, '..');
@@ -63,7 +68,7 @@ export const ITEM_KEYS = Object.freeze([
 export const VALID_IMAGE_BACKDROPS = new Set(['white', 'cool-white', 'light-grey', 'mid-grey']);
 
 export const VALID_STATUSES = new Set(['open', 'owned', 'archived']);
-const ID_PATTERN = /^ss-\d{3,}$/;
+const ID_PATTERN = /^(?:os|ss)-\d{3,}$/;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const NUMERIC_PRICE_PATTERN = /^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?\s*$/;
 
@@ -500,6 +505,9 @@ function buildCanonicalItem(fields) {
   if (typeof fields.image_backdrop === 'string' && fields.image_backdrop) {
     item.image_backdrop = fields.image_backdrop;
   }
+  if (fields.image_focus && typeof fields.image_focus === 'object' && !Array.isArray(fields.image_focus)) {
+    item.image_focus = fields.image_focus;
+  }
   item.source_domain = fields.source_domain;
   item.added_date = fields.added_date;
   item.notes = fields.notes;
@@ -515,7 +523,40 @@ export function extractSourceDomain(url) {
   }
 }
 
-export function inferBrand({ title, specs, url, explicitBrand, vendorHint }) {
+export function isMultiBrandComparisonRow({ specs = '', notes = '' } = {}) {
+  const s = String(specs || '').trim();
+  const n = String(notes || '').trim();
+  if (/^comparing\b/i.test(n) || /\be\.g\.,?\s+/i.test(s) || /\be\.g\.,?\s+/i.test(n)) {
+    return true;
+  }
+  if (/^[A-Z][\w.-]+(?:\s+[A-Z][\w.-]+)?\s*\/\s*[A-Z][\w.-]+(?:\s+[A-Z][\w.-]+)?\s*\/\s*[A-Z][\w.-]+/.test(s)) {
+    return true;
+  }
+  return false;
+}
+
+export function isSameProductUrl(cachedUrl, nextUrl) {
+  if (!cachedUrl || !nextUrl) return false;
+  if (cachedUrl === nextUrl) return true;
+  try {
+    const a = new URL(cachedUrl);
+    const b = new URL(nextUrl);
+    const hostA = a.hostname.replace(/^www\./i, '').toLowerCase();
+    const hostB = b.hostname.replace(/^www\./i, '').toLowerCase();
+    if (hostA !== hostB) return false;
+    const normPath = (p) =>
+      p
+        .toLowerCase()
+        .replace(/\/buy\.html$/i, '.html')
+        .replace(/^\/store\//, '/products/')
+        .replace(/\/+$/, '');
+    return normPath(a.pathname) === normPath(b.pathname);
+  } catch {
+    return false;
+  }
+}
+
+export function inferBrand({ title, specs, notes, url, explicitBrand, vendorHint }) {
   if (typeof explicitBrand === 'string' && explicitBrand.trim()) {
     return explicitBrand.trim();
   }
@@ -533,6 +574,10 @@ export function inferBrand({ title, specs, url, explicitBrand, vendorHint }) {
 
   if (typeof vendorHint === 'string' && vendorHint.trim()) {
     return vendorHint.trim();
+  }
+
+  if (isMultiBrandComparisonRow({ specs, notes })) {
+    return 'Various makers';
   }
 
   if (specs) {
@@ -994,7 +1039,7 @@ export function normalizeItems(rawObjects) {
   for (const raw of rawObjects) {
     const id = String(raw.id ?? '').trim().toLowerCase();
     if (!ID_PATTERN.test(id)) {
-      throw new Error(`Invalid item id "${raw.id ?? ''}" (expected pattern ss-###)`);
+      throw new Error(`Invalid item id "${raw.id ?? ''}" (expected pattern os-###)`);
     }
 
     const title = String(raw.title ?? '').trim();
@@ -1024,6 +1069,7 @@ export function normalizeItems(rawObjects) {
     const brand = inferBrand({
       title,
       specs,
+      notes,
       url,
       explicitBrand: raw.brand,
     });
@@ -1067,31 +1113,86 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       cursor += 1;
       const item = items[idx];
 
+      const cached = existingById.get(item.id);
+      const isComparison = isMultiBrandComparisonRow(item);
+
       if (!item.url) {
-        results[idx] = item;
+        if (
+          !isComparison &&
+          !refreshImages &&
+          !item.image_url &&
+          cached &&
+          typeof cached.image_url === 'string' &&
+          /^https:\/\//i.test(cached.image_url)
+        ) {
+          const resolvedPackshot =
+            typeof item.is_packshot === 'boolean'
+              ? item.is_packshot
+              : typeof cached.is_packshot === 'boolean'
+                ? cached.is_packshot
+                : undefined;
+          const resolvedBackdrop =
+            typeof item.image_backdrop === 'string'
+              ? item.image_backdrop
+              : VALID_IMAGE_BACKDROPS.has(cached.image_backdrop)
+                ? cached.image_backdrop
+                : undefined;
+          const cachedFocus =
+            cached.is_packshot === resolvedPackshot &&
+            cached.image_focus &&
+            validateImageFocusObject(cached.image_focus, item.id).length === 0
+              ? cached.image_focus
+              : undefined;
+          results[idx] = buildCanonicalItem({
+            id: item.id,
+            title: item.title,
+            brand: item.brand || cached.brand,
+            category: item.category,
+            status: item.status,
+            price_usd: item.price_usd,
+            specs: item.specs,
+            url: null,
+            image_url: cached.image_url,
+            is_packshot: resolvedPackshot,
+            image_backdrop: resolvedBackdrop,
+            image_focus: cachedFocus,
+            source_domain: null,
+            added_date: item.added_date,
+            notes: item.notes,
+          });
+        } else {
+          results[idx] = item;
+        }
         continue;
       }
 
-      const cached = existingById.get(item.id);
+      const sameProduct = Boolean(cached && isSameProductUrl(cached.url, item.url));
       const cachedPackshot =
-        cached && cached.url === item.url && typeof cached.is_packshot === 'boolean'
+        sameProduct && typeof cached.is_packshot === 'boolean'
           ? cached.is_packshot
           : undefined;
       const resolvedPackshot =
         typeof item.is_packshot === 'boolean' ? item.is_packshot : cachedPackshot;
 
       const cachedBackdrop =
-        cached && cached.url === item.url && VALID_IMAGE_BACKDROPS.has(cached.image_backdrop)
+        sameProduct && VALID_IMAGE_BACKDROPS.has(cached.image_backdrop)
           ? cached.image_backdrop
           : undefined;
       const resolvedBackdrop =
         typeof item.image_backdrop === 'string' ? item.image_backdrop : cachedBackdrop;
 
+      const cachedFocus =
+        sameProduct &&
+        cached.is_packshot === resolvedPackshot &&
+        cached.image_focus &&
+        validateImageFocusObject(cached.image_focus, item.id).length === 0
+          ? cached.image_focus
+          : undefined;
+
       if (
         !refreshImages &&
         !item.image_url &&
-        cached &&
-        cached.url === item.url &&
+        sameProduct &&
         typeof cached.image_url === 'string' &&
         /^https:\/\//i.test(cached.image_url)
       ) {
@@ -1107,6 +1208,7 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
           image_url: cached.image_url,
           is_packshot: resolvedPackshot,
           image_backdrop: resolvedBackdrop,
+          image_focus: cachedFocus,
           source_domain: item.source_domain,
           added_date: item.added_date,
           notes: item.notes,
@@ -1115,10 +1217,13 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       }
 
       if (!fetchImages || item.image_url) {
+        const sameImage =
+          cached && cached.image_url === item.image_url && cached.is_packshot === resolvedPackshot;
         results[idx] = buildCanonicalItem({
           ...item,
           is_packshot: resolvedPackshot,
           image_backdrop: resolvedBackdrop,
+          image_focus: sameImage ? cachedFocus : undefined,
         });
         continue;
       }
@@ -1127,10 +1232,12 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       const brand = inferBrand({
         title: item.title,
         specs: item.specs,
+        notes: item.notes,
         url: item.url,
         vendorHint,
       });
 
+      const unchanged = cached && cached.image_url === image_url && cached.is_packshot === resolvedPackshot;
       results[idx] = buildCanonicalItem({
         id: item.id,
         title: item.title,
@@ -1143,6 +1250,7 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
         image_url,
         is_packshot: resolvedPackshot,
         image_backdrop: resolvedBackdrop,
+        image_focus: unchanged ? cachedFocus : undefined,
         source_domain: item.source_domain,
         added_date: item.added_date,
         notes: item.notes,
@@ -1151,6 +1259,26 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
   }
 
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, items.length) }, () => worker()));
+
+  const needsFocus = results.filter(
+    (it) => it && it.image_url && (!it.image_focus || validateImageFocusObject(it.image_focus, it.id).length > 0)
+  );
+  if (needsFocus.length > 0) {
+    const measurements = measureRemoteImages(needsFocus);
+    const measById = new Map(measurements.map((m) => [m.id, m]));
+    for (let i = 0; i < results.length; i += 1) {
+      const it = results[i];
+      if (!it || !it.image_url || !measById.has(it.id)) continue;
+      const meas = measById.get(it.id);
+      if (meas && !meas.skipped) {
+        results[i] = buildCanonicalItem({
+          ...it,
+          image_focus: computeImageFocus(meas, it.is_packshot !== false),
+        });
+      }
+    }
+  }
+
   return results;
 }
 
@@ -1185,6 +1313,7 @@ export function validateCatalogDocument(doc) {
     const keys = Object.keys(item);
     const hasPackshotKey = Object.prototype.hasOwnProperty.call(item, 'is_packshot');
     const hasBackdropKey = Object.prototype.hasOwnProperty.call(item, 'image_backdrop');
+    const hasFocusKey = Object.prototype.hasOwnProperty.call(item, 'image_focus');
     const expectedKeys = [
       'id',
       'title',
@@ -1197,6 +1326,7 @@ export function validateCatalogDocument(doc) {
       'image_url',
       ...(hasPackshotKey ? ['is_packshot'] : []),
       ...(hasBackdropKey ? ['image_backdrop'] : []),
+      ...(hasFocusKey ? ['image_focus'] : []),
       'source_domain',
       'added_date',
       'notes',
@@ -1240,6 +1370,12 @@ export function validateCatalogDocument(doc) {
     }
     if (item.image_url !== null) {
       normalizeImageUrl(item.image_url, item.id);
+      const focusErrors = validateImageFocusObject(item.image_focus, item.id);
+      if (focusErrors.length > 0) {
+        throw new Error(focusErrors.join('; '));
+      }
+    } else if (hasFocusKey) {
+      throw new Error(`Item ${item.id} must omit image_focus when image_url is null`);
     }
     if (hasPackshotKey && typeof item.is_packshot !== 'boolean') {
       throw new Error(`Invalid is_packshot for ${item.id}: expected boolean`);
@@ -1333,7 +1469,12 @@ async function main() {
       existingDoc = JSON.parse(readFileSync(options.output, 'utf8'));
       if (Array.isArray(existingDoc?.items)) {
         for (const prev of existingDoc.items) {
-          if (prev?.id) existingById.set(prev.id, prev);
+          if (!prev?.id) continue;
+          existingById.set(prev.id, prev);
+          const osAlias = prev.id.replace(/^ss-/i, 'os-');
+          if (!existingById.has(osAlias)) {
+            existingById.set(osAlias, prev);
+          }
         }
       }
     } catch {

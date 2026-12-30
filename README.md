@@ -29,7 +29,9 @@ npm run build          # Compile src/ + data/ into dist/ with pre-rendered cards
 npm run dev            # Watch src/, compiler/, and data/ and serve dist/ at http://127.0.0.1:8000
 npm test               # Run compiler, normalization, contrast, and catalog zero-drift tests
 npm run catalog:sync   # Refresh .agents/skills/onstandby-design-system/references/catalog.md
-npm run sheet:verify   # Validate data/onstandby.json schema and remote HTTPS image URLs
+npm run sheet:verify   # Validate data/onstandby.json schema, remote URLs, and required image_focus
+npm run focus:calibrate # Measure remote images and calibrate optical centering (image_focus)
+npm run focus:check    # CI gate: verify every remote image is optically centered within tolerance
 npm run images:check   # Verify every remote image_url resolves with HTTP 2xx
 ```
 

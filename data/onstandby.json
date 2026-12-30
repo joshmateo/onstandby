@@ -1,255 +1,320 @@
 {
   "source": "https://docs.google.com/spreadsheets/d/1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o/edit",
   "sheet": "OnStandby",
-  "synced_at": "2026-12-29T23:22:32Z",
+  "synced_at": "2026-12-30T02:02:29Z",
   "items": [
     {
-      "id": "ss-001",
-      "title": "Work Louder Creator Micro 2 Pro — Agent Bundle (Black, Silent)",
+      "id": "os-001",
+      "title": "Work Louder Creator Micro 2 Pro (Agent Bundle)",
       "brand": "Work Louder",
       "category": "Desk & Peripherals",
       "status": "open",
       "price_usd": 232,
-      "specs": "13 low-profile silent switches, CNC aluminum top/bottom frame, rotary dial, planar joystick, touch sensor, USB-C + Bluetooth, wrk. MX Agent icon keyset",
+      "specs": "Black CNC aluminum frame, 13 low-profile silent switches, rotary dial, planar joystick, touch sensor, USB-C + Bluetooth, wrk. MX Agent icon keyset",
       "url": "https://www.worklouder.cc/shop/keyboards/creator-micro-2-agent-bundle",
       "image_url": "https://work-louder.myshopify.com/cdn/shop/files/CM2-Pro-1.png?v=1791397322&width=1000",
+      "image_focus": {
+        "x": 50,
+        "y": 49.7
+      },
       "source_domain": "worklouder.cc",
       "added_date": "2026-12-29",
       "notes": ""
     },
     {
-      "id": "ss-002",
-      "title": "WoodUpp Embrace Room Divider — Basic Module 1 (BM1, 236–252 cm)",
+      "id": "os-002",
+      "title": "WoodUpp Embrace Room Divider (BM1)",
       "brand": "WoodUpp",
       "category": "Office & Home",
       "status": "open",
       "price_usd": 439,
-      "specs": "Natural oak veneer slats + brushed stainless steel, floor-to-ceiling tension/screw mount, compatible with Nell/Alva shelves & hooks",
+      "specs": "Basic Module 1 (236–252 cm), natural oak veneer slats, brushed stainless steel, floor-to-ceiling tension or screw mount, compatible with Nell and Alva shelves",
       "url": "https://woodupp.com/products/embrace-room-divider-basic-module-1-bm1-236-252-cm",
       "image_url": "https://woodupp.com/cdn/shop/files/3701_embrace_bm1_2360-2520mm_01.jpg?v=1777062262&width=1000",
       "image_backdrop": "light-grey",
+      "image_focus": {
+        "x": 49.7,
+        "y": 49.9
+      },
       "source_domain": "woodupp.com",
       "added_date": "2026-12-29",
       "notes": ""
     },
     {
-      "id": "ss-003",
-      "title": "Custom LEMO / FEMO Coiled USB-C to USB-C Keyboard Cable",
-      "brand": "Mechcables",
+      "id": "os-003",
+      "title": "Custom Coiled LEMO USB-C Keyboard Cable",
+      "brand": "Various makers",
       "category": "Desk & Peripherals",
       "status": "open",
       "price_usd": null,
-      "specs": "Mechcables / DogeMods / Space Cables — reverse-wound coil, slim-profile USB-C connector shell for Work Louder Knob1",
-      "url": "https://mechcables.com/products/22awg-black-silver-cnc-push-pull-cable",
-      "image_url": "https://mechcables.com/cdn/shop/products/DSC_0523_07f680b0-ff3c-424d-9823-34b18667bd92.jpg?width=1000",
-      "source_domain": "mechcables.com",
+      "specs": "Reverse-wound coil, push-pull LEMO/FEMO connector, slim-profile USB-C shell",
+      "url": null,
+      "image_url": null,
+      "source_domain": null,
       "added_date": "2026-12-29",
-      "notes": "~$65–$110"
+      "notes": "Comparing Mechcables, DogeMods, and Space Cables (~$65–$110). Pairs with Work Louder Knob1."
     },
     {
-      "id": "ss-004",
-      "title": "o-ii studio \"The Incense Burner\" - Edition 01",
+      "id": "os-004",
+      "title": "o-ii studio The Incense Burner (Edition 01)",
       "brand": "o-ii studio",
       "category": "Office & Home",
       "status": "open",
       "price_usd": 150,
-      "specs": "Bent anodized aluminum, numbered run of 150, fits sticks, cones, Hibi matches, and Palo Santo",
+      "specs": "Bent anodized aluminum, numbered edition of 150, fits sticks, cones, Hibi matches, and Palo Santo",
       "url": "https://o-ii.studio/products/metal-ash-incense-burner",
       "image_url": "https://o-ii.studio/cdn/shop/files/o-ii_studio_-_3_4_View_290679ba-87a2-42ed-a0a5-fbb581820141.jpg?v=1750253854&width=1000",
       "is_packshot": false,
       "image_backdrop": "mid-grey",
+      "image_focus": {
+        "x": 50.1,
+        "y": 67.5,
+        "position": "50% 100%"
+      },
       "source_domain": "o-ii.studio",
       "added_date": "2026-12-29",
       "notes": ""
     },
     {
-      "id": "ss-005",
-      "title": "KUXIU X36 Magnetic Flexible Stand for iPad",
+      "id": "os-005",
+      "title": "KUXIU X36 Magnetic iPad Stand",
       "brand": "KUXIU",
       "category": "Desk & Peripherals",
       "status": "open",
       "price_usd": null,
-      "specs": "CNC aluminum articulating clamp arm, native magnetic mount for iPad Air M4 11\"/13\"",
+      "specs": "CNC aluminum articulating clamp arm, native magnetic mount for iPad Air M4 (11\" / 13\")",
       "url": "https://kuxiu.co/products/x36-stand",
       "image_url": "https://kuxiu.co/cdn/shop/files/3_b8ab915c-0ca3-4487-990f-d98ef1bd21de.png?v=1752062987&width=1000",
       "is_packshot": false,
+      "image_focus": {
+        "x": 53,
+        "y": 55.8,
+        "position": "50% 68.6%"
+      },
       "source_domain": "kuxiu.co",
       "added_date": "2026-12-29",
-      "notes": "~$78–$120 depending on Standard/Hub/Pro MAX"
+      "notes": "~$78–$120 depending on Standard, Hub, or Pro MAX configuration."
     },
     {
-      "id": "ss-006",
-      "title": "Work Louder Knob1 (k•no•b•1)",
+      "id": "os-006",
+      "title": "Work Louder Knob1",
       "brand": "Work Louder",
       "category": "Desk & Peripherals",
       "status": "open",
       "price_usd": 439,
-      "specs": "Low-profile 75% CNC aluminum mechanical keyboard with dual rotary dials, 100×310 px LCD, USB-C + Bluetooth, 55g linear switches",
+      "specs": "Low-profile 75% CNC aluminum mechanical keyboard, dual rotary dials, 100×310 px LCD, 55g linear switches, USB-C + Bluetooth",
       "url": "https://www.worklouder.cc/shop/keyboards/knob1",
       "image_url": "https://work-louder.myshopify.com/cdn/shop/files/Knob1-1.png?v=1792169734&width=1000",
+      "image_focus": {
+        "x": 50,
+        "y": 50.1
+      },
       "source_domain": "worklouder.cc",
       "added_date": "2026-12-29",
       "notes": ""
     },
     {
-      "id": "ss-007",
-      "title": "KEF S3 Floor Stands (1 Pair / 2 Stands)",
+      "id": "os-007",
+      "title": "KEF S3 Floor Stands",
       "brand": "KEF",
       "category": "Hi-Fi Audio",
       "status": "open",
       "price_usd": null,
-      "specs": "24\" aluminum speaker stands with integrated cable management for KEF R3 Meta",
+      "specs": "24\" aluminum speaker stands (pair), integrated cable management, fillable pillar",
       "url": "https://us.kef.com/products/s3-floor-stand",
       "image_url": "https://us.kef.com/cdn/shop/files/s3-floor-stand_sp4062m_product_accessory_front-side_primary.png?v=1786950051&width=1000",
+      "image_focus": {
+        "x": 49.8,
+        "y": 51.7
+      },
       "source_domain": "us.kef.com",
       "added_date": "2026-12-29",
-      "notes": ""
+      "notes": "Pairs with KEF R3 Meta."
     },
     {
-      "id": "ss-008",
-      "title": "GEARit 14 AWG Braided OFC Speaker Wire with Banana Plugs (1 Pair / 2 Cables)",
+      "id": "os-008",
+      "title": "GEARit 14 AWG Braided Speaker Cables",
       "brand": "GEARit",
       "category": "Hi-Fi Audio",
       "status": "open",
       "price_usd": null,
-      "specs": "For Evo 150 to KEF R3 Meta",
+      "specs": "14 AWG oxygen-free copper speaker cables (pair), braided jacket, dual gold-plated banana plugs",
       "url": "https://www.gearit.com/products/gearit-14-gauge-premium-heavy-duty-braided-speaker-wire-dual-gold-plated-banana-plug-tips-ofc-oxygen-free-copper-cable-14awg",
       "image_url": "https://www.gearit.com/cdn/shop/files/GI-SPKRY-14AWG-BK-3FT.jpg?v=1793554658&width=1000",
+      "image_focus": {
+        "x": 50.1,
+        "y": 51.6
+      },
       "source_domain": "gearit.com",
       "added_date": "2026-12-29",
-      "notes": ""
+      "notes": "System cabling for Cambridge Audio Evo 150 to KEF R3 Meta."
     },
     {
-      "id": "ss-009",
-      "title": "DH Labs Silver Sonic D-750 Digital Coaxial Cable (1 Cable)",
+      "id": "os-009",
+      "title": "DH Labs Silver Sonic D-750 Digital Coaxial Cable",
       "brand": "DH Labs Silver Sonic",
       "category": "Hi-Fi Audio",
       "status": "open",
       "price_usd": null,
-      "specs": "75-ohm S/PDIF cable for Audiolab 6000CDT to Evo 150",
-      "url": "https://upscaleaudio.com/products/dh-labs-d-750-digital-interconnect",
-      "image_url": "https://tienda.lyricaudio.com/wp-content/uploads/2025/06/D-750-02.jpg",
-      "is_packshot": false,
-      "image_backdrop": "white",
-      "source_domain": "upscaleaudio.com",
+      "specs": "75-ohm S/PDIF silver-plated OFC digital coaxial interconnect",
+      "url": "https://silversonic.com/products/digital-cables/d-750/",
+      "image_url": "https://silversonic.com/wp-content/uploads/2017/03/D-750-01-e1492209009554.jpg",
+      "image_focus": {
+        "x": 49.9,
+        "y": 47
+      },
+      "source_domain": "silversonic.com",
       "added_date": "2026-12-29",
-      "notes": ""
+      "notes": "System cabling for Audiolab 6000CDT to Cambridge Audio Evo 150."
     },
     {
-      "id": "ss-010",
-      "title": "Shielded Single RCA Subwoofer Cable (1 Cable)",
-      "brand": "SVS",
+      "id": "os-010",
+      "title": "Shielded Single RCA Subwoofer Cable",
+      "brand": "Various makers",
       "category": "Hi-Fi Audio",
       "status": "open",
       "price_usd": null,
-      "specs": "e.g., SVS SoundPath or AudioQuest Black Lab, for Evo 150 to KEF KC62",
-      "url": "https://www.svsound.com/products/svs-soundpath-subwoofer-cable",
-      "image_url": "https://www.svsound.com/cdn/shop/products/soundpath_rca_connector_pair.jpg?v=1587659123&width=1400",
-      "source_domain": "svsound.com",
+      "specs": "75-ohm shielded single RCA LFE subwoofer interconnect",
+      "url": null,
+      "image_url": null,
+      "source_domain": null,
       "added_date": "2026-12-29",
-      "notes": ""
+      "notes": "Comparing SVS SoundPath and AudioQuest Black Lab. System cabling for Cambridge Audio Evo 150 to KEF KC62."
     },
     {
-      "id": "ss-011",
-      "title": "KEF KC62 Subwoofer (1 Unit)",
+      "id": "os-011",
+      "title": "KEF KC62 Subwoofer",
       "brand": "KEF",
       "category": "Hi-Fi Audio",
       "status": "open",
       "price_usd": null,
-      "specs": "Compact dual force-cancelling 6.5\" drivers, 1,000W RMS",
+      "specs": "Compact dual force-cancelling 6.5\" drivers, 1,000W RMS amplification",
       "url": "https://us.kef.com/products/kc62-subwoofer",
       "image_url": "https://us.kef.com/cdn/shop/files/kc62-subwoofer_sp3949h_product__front-side.png?v=1787120376&width=1000",
+      "image_focus": {
+        "x": 51.3,
+        "y": 50
+      },
       "source_domain": "us.kef.com",
       "added_date": "2026-12-29",
-      "notes": "~$1,299–$1,699"
+      "notes": "~$1,299–$1,699 depending on finish."
     },
     {
-      "id": "ss-012",
-      "title": "KEF R3 Meta (Walnut) (1 Pair / 2 Speakers)",
+      "id": "os-012",
+      "title": "KEF R3 Meta (Walnut)",
       "brand": "KEF",
       "category": "Hi-Fi Audio",
       "status": "open",
       "price_usd": 2499.99,
-      "specs": "Three-way bookshelf loudspeakers with 12th-gen Uni-Q driver and MAT",
-      "url": "https://us.kef.com/products/r3-meta?variant=67817943105785",
+      "specs": "Three-way bookshelf loudspeakers (pair), Walnut veneer, 12th-gen Uni-Q driver array with MAT",
+      "url": "https://us.kef.com/products/r3-meta",
       "image_url": "https://us.kef.com/cdn/shop/files/r3-meta_sp4053w0_product__front-side.png?v=1786948132&width=1000",
+      "image_focus": {
+        "x": 51,
+        "y": 49.7
+      },
       "source_domain": "us.kef.com",
       "added_date": "2026-12-29",
-      "notes": "Approximate (~$2,499.99)"
+      "notes": ""
     },
     {
-      "id": "ss-013",
+      "id": "os-013",
       "title": "Teenage Engineering CM-15",
       "brand": "Teenage Engineering",
       "category": "Desk & Peripherals",
       "status": "open",
       "price_usd": 1199,
-      "specs": "Portable battery-powered super-cardioid condenser mic, USB-C / mini-XLR / 3.5 mm",
-      "url": "https://teenage.engineering/store/cm-15",
+      "specs": "Portable battery-powered super-cardioid large-diaphragm condenser microphone, USB-C / mini-XLR / 3.5 mm",
+      "url": "https://teenage.engineering/products/cm-15",
       "image_url": "https://assets.teenage.engineering/_img/store/03ad3fb8a49ffe7842272c95290e91e7a8872824e9e5fcabca88f674f8c76033.webp",
+      "image_focus": {
+        "x": 48.8,
+        "y": 50.1
+      },
       "source_domain": "teenage.engineering",
       "added_date": "2026-12-29",
       "notes": ""
     },
     {
-      "id": "ss-014",
-      "title": "Audiolab 6000CDT (1 Unit)",
+      "id": "os-014",
+      "title": "Audiolab 6000CDT",
       "brand": "Audiolab",
       "category": "Hi-Fi Audio",
       "status": "open",
       "price_usd": 599,
-      "specs": "Dedicated slot-loading CD transport with read-ahead buffer, no built-in DAC",
+      "specs": "Dedicated slot-loading CD transport with read-ahead digital buffer, optical and coaxial S/PDIF outputs (no internal DAC)",
       "url": "https://www.audiolab.co.uk/products/6000cdt",
       "image_url": "https://www.audiolab.co.uk/cdn/shop/files/6000CDTBlack2048x2048jpg_2.jpg?v=1691045935&width=1400",
+      "image_focus": {
+        "x": 50,
+        "y": 45.4,
+        "shift": [
+          0,
+          4.6
+        ]
+      },
       "source_domain": "audiolab.co.uk",
       "added_date": "2026-12-29",
-      "notes": "Approximate (~$599)"
+      "notes": ""
     },
     {
-      "id": "ss-015",
+      "id": "os-015",
       "title": "BenQ ScreenBar Halo 2",
       "brand": "BenQ",
       "category": "Desk & Peripherals",
       "status": "owned",
       "price_usd": null,
-      "specs": "Monitor light bar",
-      "url": "https://www.benq.com/en-us/lighting/monitor-light/screenbar-halo-2/buy.html",
+      "specs": "Asymmetric optical monitor light bar, wireless rotary puck controller, adjustable color temperature and bias backlight",
+      "url": "https://www.benq.com/en-us/lighting/monitor-light/screenbar-halo-2.html",
       "image_url": "https://image.benq.com/is/image/benqco/together-45?$ResponsivePreset$&fmt=png-alpha",
+      "image_focus": {
+        "x": 49.8,
+        "y": 51.9
+      },
       "source_domain": "benq.com",
       "added_date": "2026-12-29",
-      "notes": "Checked in Google Keep"
+      "notes": ""
     },
     {
-      "id": "ss-016",
+      "id": "os-016",
       "title": "Apple HomeView",
       "brand": "Apple",
       "category": "Office & Home",
       "status": "open",
       "price_usd": null,
-      "specs": "Smart home display",
-      "url": "https://www.apple.com/shop/buy-home/apple-homeview/apple-homeview-space-gray",
+      "specs": "Wall- and desk-mountable smart home display",
+      "url": null,
       "image_url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/homeview-finish-select-202610-homeview-standalone-space-gray?wid=1200&hei=675&fmt=jpeg&qlt=90&.v=1790972412379",
       "is_packshot": false,
       "image_backdrop": "cool-white",
-      "source_domain": "apple.com",
+      "image_focus": {
+        "x": 55.4,
+        "y": 50.1,
+        "position": "71.7% 50%"
+      },
+      "source_domain": null,
       "added_date": "2026-12-29",
-      "notes": ""
+      "notes": "Unreleased / awaiting official Apple product overview page."
     },
     {
-      "id": "ss-017",
+      "id": "os-017",
       "title": "Electronic Materials Office Altar II",
       "brand": "Electronic Materials Office",
       "category": "Desk & Peripherals",
       "status": "owned",
       "price_usd": 329,
-      "specs": "Ultra-thin low-profile Mac mechanical keyboard",
+      "specs": "Ultra-thin low-profile machined aluminum mechanical keyboard for Mac",
       "url": "https://electronicmaterialsoffice.com/",
       "image_url": "https://electronicmaterialsoffice.com/assets/images/checkout-modal-altar-ii-us-layout.webp",
       "is_packshot": false,
       "image_backdrop": "mid-grey",
+      "image_focus": {
+        "x": 49.8,
+        "y": 49.7
+      },
       "source_domain": "electronicmaterialsoffice.com",
       "added_date": "2026-12-29",
-      "notes": "Pre-order, ships Summer 2027 (checked in Google Keep)"
+      "notes": "Pre-ordered; ships Summer 2027."
     }
   ]
 }

@@ -1,4 +1,5 @@
 import { escapeHtml } from '../utils.mjs';
+import { computeCostBreakdown } from '../catalog-model.mjs';
 
 function renderArchitecturalFallback(item) {
   return `<div class="well-fallback" aria-hidden="true">
@@ -23,10 +24,21 @@ function renderObjectCard(item, visibleHeroIndex) {
     if (item.imageBackdrop) {
       imgClasses.push(`object-img--backdrop-${item.imageBackdrop}`);
     }
+    const styleParts = [];
+    if (item.imageFocus?.position) {
+      styleParts.push(`--img-pos:${item.imageFocus.position}`);
+    }
+    if (item.imageFocus?.shiftX) {
+      styleParts.push(`--img-shift-x:${item.imageFocus.shiftX}%`);
+    }
+    if (item.imageFocus?.shiftY) {
+      styleParts.push(`--img-shift-y:${item.imageFocus.shiftY}%`);
+    }
+    const styleAttr = styleParts.length > 0 ? ` style="${escapeHtml(styleParts.join(';'))}"` : '';
     const isPriority = !item.isAccessory && visibleHeroIndex >= 0 && visibleHeroIndex < 2;
     const priorityAttrs = isPriority ? ' fetchpriority="high"' : ' loading="lazy"';
     const altText = `${item.fullTitle} by ${item.brand}`;
-    mediaMarkup = `<img class="${escapeHtml(imgClasses.join(' '))}" src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(altText)}" width="960" height="720" referrerpolicy="no-referrer" decoding="async"${priorityAttrs}>`;
+    mediaMarkup = `<img class="${escapeHtml(imgClasses.join(' '))}" src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(altText)}" width="960" height="720" referrerpolicy="no-referrer" decoding="async"${priorityAttrs}${styleAttr}>`;
   } else {
     mediaMarkup = renderArchitecturalFallback(item);
   }
@@ -111,6 +123,23 @@ export function createCatalogComponents({ siteData, catalogItems = [] }) {
         )
         .join('\n');
 
+      const initialBreakdown = computeCostBreakdown(catalogItems, {
+        category: 'all',
+        status: 'all',
+        showAccessories: false,
+      });
+
+      const costCellsHtml = initialBreakdown
+        .map((cell, idx) => {
+          const ledHtml = cell.led ? `<span class="status-led" aria-hidden="true"></span>` : '';
+          return `          <div class="cost-cell" data-cost-cell="${idx}">
+            <dt class="cost-label" data-cost-label="${idx}">${ledHtml}<span>${escapeHtml(cell.label)}</span></dt>
+            <dd class="cost-value" data-cost-value="${idx}">${escapeHtml(cell.value)}</dd>
+            <dd class="cost-meta" data-cost-meta="${idx}">${escapeHtml(cell.meta)}</dd>
+          </div>`;
+        })
+        .join('\n');
+
       let visibleHeroIdx = 0;
       const cardsHtml = catalogItems
         .map((item) => {
@@ -144,6 +173,10 @@ ${statusPillsHtml}
 
 ${accessoryToggleHtml}
         </search>
+
+        <dl class="cost-strip" id="cost-breakdown" aria-label="Cost breakdown">
+${costCellsHtml}
+        </dl>
 
         <ul class="object-grid" id="catalog-list" aria-label="OnStandby objects">
 ${cardsHtml}
