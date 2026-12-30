@@ -1,1196 +1,867 @@
 (function () {
   'use strict';
 
-  const DATA_URL = './data/onstandby.json';
-
-  const usdFormatter = new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-
-  const VALID_SORTS = new Set(['id', 'price_usd', 'title']);
-  const VALID_DIRS = new Set(['asc', 'desc']);
-  const VALID_VIEWS = new Set(['list', 'grid']);
+  const VALID_CATEGORIES = new Set(['all', 'desk', 'hifi', 'office']);
+  const VALID_STATUSES = new Set(['all', 'standby', 'rotation']);
   const VALID_IMAGE_BACKDROPS = new Set(['white', 'cool-white', 'light-grey', 'mid-grey']);
 
   const state = {
     items: [],
+    byOsId: new Map(),
+    byLegacyId: new Map(),
     category: 'all',
     status: 'all',
-    query: '',
-    sortField: 'id',
-    sortDir: 'asc',
-    viewMode: 'list',
+    showAccessories: false,
+    activeInspectId: null,
+    modalQuery: '',
+    modalCategory: 'all',
+    modalStatus: 'all',
     modalActiveIndex: 0,
-    colophonInView: false,
   };
 
-  const STATUS_META = {
-    open: { label: 'On Standby', glyph: '○', className: 'status-open' },
-    owned: { label: 'In Rotation', glyph: '●', className: 'status-owned' },
-    archived: { label: 'Archived', glyph: '×', className: 'status-archived' },
-  };
-
-  const SORT_LABELS = {
-    id: 'ID',
-    price_usd: 'Price',
-    title: 'Title',
-  };
-
-  const els = {
-    metaSheet: document.getElementById('meta-sheet'),
-    metaSynced: document.getElementById('meta-synced'),
-    footerMetaSheet: document.getElementById('footer-meta-sheet'),
-    footerMetaSynced: document.getElementById('footer-meta-synced'),
-    footerMetaCount: document.getElementById('footer-meta-count'),
-    footerSheetLink: document.getElementById('footer-sheet-link'),
-    scoreTotal: document.getElementById('score-total'),
-    scoreOpen: document.getElementById('score-open'),
-    scoreOwned: document.getElementById('score-owned'),
-    scoreOpenCost: document.getElementById('score-open-cost'),
-    scoreTotalCost: document.getElementById('score-total-cost'),
-    scoreOpenPricedNote: document.getElementById('score-open-priced-note'),
-    scoreTotalPricedNote: document.getElementById('score-total-priced-note'),
+  const dom = {
+    dataScript: document.getElementById('onstandby-data'),
+    catalogList: document.getElementById('catalog-list'),
     categoryTabs: document.getElementById('category-tabs'),
     statusTabs: document.getElementById('status-tabs'),
-    queryInput: document.getElementById('catalog-query'),
-    inlineClearBtn: document.getElementById('inline-query-clear'),
-    inlineQueryKbd: document.getElementById('inline-query-kbd'),
-    resultsSummary: document.getElementById('results-summary'),
-    list: document.getElementById('catalog-list'),
+    accessoryToggle: document.getElementById('accessory-toggle'),
     emptyState: document.getElementById('empty-state'),
-    emptyStateMessage: document.getElementById('empty-state-message'),
-    errorState: document.getElementById('error-state'),
-    errorMessage: document.getElementById('error-message'),
-    resetBtn: document.getElementById('reset-filters-btn'),
-    brandsList: document.getElementById('attributed-brands-list'),
-    searchTrigger: document.getElementById('search-trigger'),
-    searchTriggerLabel: document.getElementById('search-trigger-label'),
+    resetFiltersBtn: document.getElementById('reset-filters-btn'),
+    // Inspection drawer
+    inspectDialog: document.getElementById('inspect-dialog'),
+    inspectCategory: document.getElementById('inspect-category'),
+    inspectStatus: document.getElementById('inspect-status'),
+    inspectStatusLabel: document.getElementById('inspect-status-label'),
+    inspectWell: document.getElementById('inspect-well'),
+    inspectTitle: document.getElementById('inspect-title'),
+    inspectPrice: document.getElementById('inspect-price'),
+    inspectBrand: document.getElementById('inspect-brand'),
+    inspectSpecsSection: document.getElementById('inspect-specs-section'),
+    inspectSpecsList: document.getElementById('inspect-specs-list'),
+    inspectNotesSection: document.getElementById('inspect-notes-section'),
+    inspectNotes: document.getElementById('inspect-notes'),
+    inspectRelatedSection: document.getElementById('inspect-related-section'),
+    inspectRelatedList: document.getElementById('inspect-related-list'),
+    inspectFoot: document.getElementById('inspect-foot'),
+    inspectOutboundLink: document.getElementById('inspect-outbound-link'),
+    inspectOutboundLabel: document.getElementById('inspect-outbound-label'),
+    // Search dialog
     searchDialog: document.getElementById('search-dialog'),
     modalInput: document.getElementById('modal-search-input'),
-    modalClearBtn: document.getElementById('modal-search-clear'),
+    modalClear: document.getElementById('modal-search-clear'),
     modalFacetStrip: document.getElementById('modal-facet-strip'),
     modalResults: document.getElementById('modal-search-results'),
     modalEmpty: document.getElementById('modal-search-empty'),
     modalResetBtn: document.getElementById('modal-reset-btn'),
     modalStatus: document.getElementById('modal-search-status'),
-    siteMenu: document.getElementById('site-menu'),
-    colophon: document.getElementById('colophon'),
   };
 
-  function safeHttpUrl(raw, httpsOnly = false) {
-    if (typeof raw !== 'string' || !raw.trim()) return null;
+  function safeHttpUrl(raw, requireHttps) {
+    if (!raw || typeof raw !== 'string') return null;
     try {
-      const parsed = new URL(raw.trim());
-      if (httpsOnly) {
-        return parsed.protocol === 'https:' ? parsed.href : null;
-      }
-      return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null;
-    } catch (_e) {
+      const parsed = new URL(raw);
+      if (requireHttps) return parsed.protocol === 'https:' ? parsed.toString() : null;
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : null;
+    } catch {
       return null;
     }
   }
 
-  function formatUsd(amount) {
-    return usdFormatter.format(amount);
+  function createFallbackNode(item) {
+    const box = document.createElement('div');
+    box.className = 'well-fallback';
+    box.setAttribute('aria-hidden', 'true');
+
+    const monogram = document.createElement('span');
+    monogram.className = 'well-fallback-monogram';
+    monogram.textContent = item.monogram || 'OS';
+
+    const meta = document.createElement('span');
+    meta.className = 'well-fallback-meta';
+    meta.textContent = `${item.brand || 'Object'} · ${item.categoryShort || item.category || ''}`;
+
+    box.append(monogram, meta);
+    return box;
   }
 
-  function formatSyncedAt(iso) {
-    if (!iso) return '—';
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return iso;
-    return date.toISOString().slice(0, 10);
+  function hydratePreRenderedImages() {
+    if (!dom.catalogList) return;
+    dom.catalogList.querySelectorAll('.object-grid-item').forEach((li) => {
+      const osId = li.dataset.osId;
+      const item = state.byOsId.get(osId);
+      if (!item) return;
+      const well = li.querySelector('.object-well');
+      const img = well ? well.querySelector('img') : null;
+      if (!well || !img) return;
+
+      const swapToFallback = () => {
+        well.classList.remove('object-well--packshot', 'object-well--lifestyle');
+        well.classList.add('object-well--fallback');
+        img.remove();
+        if (!well.querySelector('.well-fallback')) {
+          well.append(createFallbackNode(item));
+        }
+      };
+
+      img.addEventListener('error', swapToFallback, { once: true });
+      if (img.complete && img.naturalWidth === 0) {
+        swapToFallback();
+      }
+    });
   }
 
-  function extractRangeHint(notes) {
-    if (!notes) return '';
-    const rangeMatch = notes.match(/~\$[\d,]+(?:\.\d+)?(?:[–-]\$?[\d,]+(?:\.\d+)?)?/);
-    return rangeMatch ? rangeMatch[0] : '';
+  function resolveHashToOsId(hash) {
+    const clean = String(hash || '').replace(/^#/, '').trim().toLowerCase();
+    if (!clean) return null;
+    if (state.byOsId.has(clean)) return clean;
+    if (state.byLegacyId.has(clean)) return state.byLegacyId.get(clean).osId;
+    return null;
   }
 
-  function tokenizeQuery(raw) {
-    return String(raw || '')
+  function readStateFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const cat = String(params.get('category') || 'all').toLowerCase();
+    const st = String(params.get('status') || 'all').toLowerCase();
+    const acc = params.get('accessories');
+
+    state.category = VALID_CATEGORIES.has(cat) ? cat : 'all';
+    state.status = VALID_STATUSES.has(st) ? st : 'all';
+    state.showAccessories = acc === '1' || acc === 'true';
+
+    const rawHash = window.location.hash;
+    const resolvedOsId = resolveHashToOsId(rawHash);
+    if (resolvedOsId && rawHash.toLowerCase() !== `#${resolvedOsId}`) {
+      // Backward-compatible redirect from legacy #ss-XXX to #os-XXX
+      writeStateToUrl(resolvedOsId);
+    }
+    return resolvedOsId;
+  }
+
+  function writeStateToUrl(inspectIdOverride) {
+    if (typeof window.history?.replaceState !== 'function') return;
+    const url = new URL(window.location.href);
+
+    if (state.category !== 'all') url.searchParams.set('category', state.category);
+    else url.searchParams.delete('category');
+
+    if (state.status !== 'all') url.searchParams.set('status', state.status);
+    else url.searchParams.delete('status');
+
+    if (state.showAccessories) url.searchParams.set('accessories', '1');
+    else url.searchParams.delete('accessories');
+
+    const targetId = inspectIdOverride !== undefined ? inspectIdOverride : state.activeInspectId;
+    url.hash = targetId ? `#${targetId}` : '';
+
+    const next = `${url.pathname}${url.search}${url.hash}`;
+    const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (next !== current) {
+      window.history.replaceState(null, '', next);
+    }
+  }
+
+  function updateCounts() {
+    const pool = state.showAccessories ? state.items : state.items.filter((it) => !it.isAccessory);
+
+    // Category pill counts reflect current status + accessory scope
+    const statusPool = state.status === 'all' ? pool : pool.filter((it) => it.statusSlug === state.status);
+    const catCounts = { all: statusPool.length, desk: 0, hifi: 0, office: 0 };
+    for (const it of statusPool) {
+      if (it.categorySlug in catCounts) catCounts[it.categorySlug] += 1;
+    }
+
+    // Status pill counts reflect current category + accessory scope
+    const catPool = state.category === 'all' ? pool : pool.filter((it) => it.categorySlug === state.category);
+    const statusCounts = { all: catPool.length, standby: 0, rotation: 0 };
+    for (const it of catPool) {
+      if (it.statusSlug in statusCounts) statusCounts[it.statusSlug] += 1;
+    }
+
+    document.querySelectorAll('[data-count-for]').forEach((badge) => {
+      const key = badge.dataset.countFor || '';
+      const [group, slug] = key.split(':');
+      if (group === 'cat' && slug in catCounts) {
+        badge.textContent = String(catCounts[slug]);
+      } else if (group === 'status' && slug in statusCounts) {
+        badge.textContent = String(statusCounts[slug]);
+      }
+    });
+  }
+
+  function syncControlStates() {
+    if (dom.categoryTabs) {
+      dom.categoryTabs.querySelectorAll('[data-category]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.category === state.category));
+      });
+    }
+
+    if (dom.statusTabs) {
+      dom.statusTabs.querySelectorAll('[data-status]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.status === state.status));
+      });
+    }
+
+    if (dom.accessoryToggle) {
+      dom.accessoryToggle.setAttribute('aria-pressed', String(state.showAccessories));
+    }
+  }
+
+  function applyGalleryFilters() {
+    if (!dom.catalogList) return;
+    let visibleCount = 0;
+
+    dom.catalogList.querySelectorAll('.object-grid-item').forEach((li) => {
+      const isAcc = li.dataset.accessory === 'true';
+      const cat = li.dataset.category;
+      const st = li.dataset.status;
+
+      const matchesAccessory = state.showAccessories || !isAcc;
+      const matchesCat = state.category === 'all' || cat === state.category;
+      const matchesStatus = state.status === 'all' || st === state.status;
+
+      const show = matchesAccessory && matchesCat && matchesStatus;
+      li.hidden = !show;
+      if (show) visibleCount += 1;
+    });
+
+    if (dom.emptyState) {
+      dom.emptyState.hidden = visibleCount > 0;
+    }
+
+    syncControlStates();
+    updateCounts();
+  }
+
+  /* ------------------------------------------------------------------------
+     Inspection Drawer (<dialog id="inspect-dialog">)
+     ------------------------------------------------------------------------ */
+  function populateInspectDrawer(item) {
+    if (!dom.inspectDialog || !item) return;
+
+    if (dom.inspectCategory) {
+      dom.inspectCategory.textContent = item.category;
+    }
+
+    if (dom.inspectStatus) {
+      dom.inspectStatus.hidden = !item.isInRotation;
+      if (dom.inspectStatusLabel) {
+        dom.inspectStatusLabel.textContent = 'In Rotation';
+      }
+    }
+
+    // Populate studio image plinth
+    if (dom.inspectWell) {
+      dom.inspectWell.className = 'inspect-well';
+      dom.inspectWell.replaceChildren();
+      const imageUrl = safeHttpUrl(item.imageUrl, true);
+
+      const showInspectFallback = () => {
+        dom.inspectWell.classList.remove('inspect-well--packshot', 'inspect-well--lifestyle');
+        dom.inspectWell.classList.add('inspect-well--fallback');
+        dom.inspectWell.replaceChildren(createFallbackNode(item));
+      };
+
+      if (imageUrl) {
+        dom.inspectWell.classList.add(item.isPackshot ? 'inspect-well--packshot' : 'inspect-well--lifestyle');
+        const img = document.createElement('img');
+        img.className = item.isPackshot ? 'object-img object-img--packshot' : 'object-img object-img--lifestyle';
+        if (VALID_IMAGE_BACKDROPS.has(item.imageBackdrop)) {
+          img.classList.add(`object-img--backdrop-${item.imageBackdrop}`);
+        }
+        img.alt = `${item.fullTitle} by ${item.brand}`;
+        img.width = 960;
+        img.height = 720;
+        img.referrerPolicy = 'no-referrer';
+        img.decoding = 'async';
+        img.onerror = showInspectFallback;
+        img.src = imageUrl;
+        dom.inspectWell.append(img);
+      } else {
+        showInspectFallback();
+      }
+    }
+
+    if (dom.inspectTitle) {
+      dom.inspectTitle.textContent = item.displayTitle;
+    }
+
+    if (dom.inspectPrice) {
+      if (item.displayPrice) {
+        dom.inspectPrice.textContent = item.displayPrice;
+        dom.inspectPrice.hidden = false;
+      } else {
+        dom.inspectPrice.textContent = '';
+        dom.inspectPrice.hidden = true;
+      }
+    }
+
+    if (dom.inspectBrand) {
+      dom.inspectBrand.textContent = item.brand;
+    }
+
+    // Specifications rendered as clean scannable tokens/pills
+    if (dom.inspectSpecsSection && dom.inspectSpecsList) {
+      dom.inspectSpecsList.replaceChildren();
+      const tokens = Array.isArray(item.specTokens) ? item.specTokens : [];
+      if (tokens.length > 0) {
+        const frag = document.createDocumentFragment();
+        for (const tok of tokens) {
+          const li = document.createElement('li');
+          li.className = 'spec-pill';
+          li.textContent = tok;
+          frag.append(li);
+        }
+        dom.inspectSpecsList.append(frag);
+        dom.inspectSpecsSection.hidden = false;
+      } else {
+        dom.inspectSpecsSection.hidden = true;
+      }
+    }
+
+    // Sanitized human notes
+    if (dom.inspectNotesSection && dom.inspectNotes) {
+      if (item.sanitizedNotes) {
+        dom.inspectNotes.textContent = item.sanitizedNotes;
+        dom.inspectNotesSection.hidden = false;
+      } else {
+        dom.inspectNotes.textContent = '';
+        dom.inspectNotesSection.hidden = true;
+      }
+    }
+
+    // Paired / Related Objects
+    if (dom.inspectRelatedSection && dom.inspectRelatedList) {
+      dom.inspectRelatedList.replaceChildren();
+      const related = (item.relatedIds || []).map((id) => state.byOsId.get(id)).filter(Boolean);
+      if (related.length > 0) {
+        const frag = document.createDocumentFragment();
+        for (const rel of related) {
+          const li = document.createElement('li');
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'related-item-btn';
+          btn.dataset.inspectId = rel.osId;
+
+          const thumb = document.createElement('span');
+          thumb.className = rel.isPackshot ? 'related-thumb related-thumb--packshot' : 'related-thumb';
+          const relImgUrl = safeHttpUrl(rel.imageUrl, true);
+          if (relImgUrl) {
+            const img = document.createElement('img');
+            img.className = rel.isPackshot ? 'object-img--packshot' : 'object-img--lifestyle';
+            if (VALID_IMAGE_BACKDROPS.has(rel.imageBackdrop)) {
+              img.classList.add(`object-img--backdrop-${rel.imageBackdrop}`);
+            }
+            img.alt = '';
+            img.width = 72;
+            img.height = 54;
+            img.referrerPolicy = 'no-referrer';
+            img.loading = 'lazy';
+            img.decoding = 'async';
+            img.onerror = () => {
+              const fb = document.createElement('span');
+              fb.className = 'search-result-thumb-fallback';
+              fb.textContent = rel.monogram;
+              thumb.replaceChildren(fb);
+            };
+            img.src = relImgUrl;
+            thumb.append(img);
+          } else {
+            const fb = document.createElement('span');
+            fb.className = 'search-result-thumb-fallback';
+            fb.textContent = rel.monogram;
+            thumb.append(fb);
+          }
+
+          const meta = document.createElement('span');
+          meta.className = 'related-meta';
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'related-title';
+          titleSpan.textContent = rel.displayTitle;
+          const subSpan = document.createElement('span');
+          subSpan.className = 'related-sub';
+          subSpan.textContent = rel.brand;
+          meta.append(titleSpan, subSpan);
+
+          const arrow = document.createElement('span');
+          arrow.className = 'related-arrow';
+          arrow.setAttribute('aria-hidden', 'true');
+          arrow.textContent = '→';
+
+          btn.append(thumb, meta, arrow);
+          li.append(btn);
+          frag.append(li);
+        }
+        dom.inspectRelatedList.append(frag);
+        dom.inspectRelatedSection.hidden = false;
+      } else {
+        dom.inspectRelatedSection.hidden = true;
+      }
+    }
+
+    // Primary outbound maker link (suppressed for undecided multi-brand items)
+    const outbound = safeHttpUrl(item.outboundUrl, false);
+    if (dom.inspectFoot && dom.inspectOutboundLink && dom.inspectOutboundLabel) {
+      if (outbound && item.outboundDomain) {
+        dom.inspectOutboundLink.href = outbound;
+        dom.inspectOutboundLabel.textContent = item.outboundDomain;
+        dom.inspectFoot.hidden = false;
+      } else {
+        dom.inspectOutboundLink.removeAttribute('href');
+        dom.inspectOutboundLabel.textContent = '';
+        dom.inspectFoot.hidden = true;
+      }
+    }
+  }
+
+  function openInspectDrawer(osId, syncUrl) {
+    const item = state.byOsId.get(osId);
+    if (!item || !dom.inspectDialog) return;
+
+    state.activeInspectId = item.osId;
+    populateInspectDrawer(item);
+
+    if (!dom.inspectDialog.open && typeof dom.inspectDialog.showModal === 'function') {
+      dom.inspectDialog.showModal();
+    }
+
+    const body = document.getElementById('inspect-body');
+    if (body) body.scrollTop = 0;
+
+    if (syncUrl !== false) {
+      writeStateToUrl(item.osId);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Command-Palette Search Dialog (<dialog id="search-dialog">)
+     ------------------------------------------------------------------------ */
+  function tokenizeQuery(query) {
+    return String(query || '')
       .trim()
       .toLowerCase()
       .split(/\s+/)
       .filter(Boolean);
   }
 
-  function itemHaystack(item) {
-    return `${item.id} ${item.brand || ''} ${item.title || ''} ${item.category || ''} ${item.specs || ''} ${item.notes || ''} ${item.source_domain || ''}`.toLowerCase();
-  }
-
-  function matchesFilters(item, tokens) {
-    if (state.category !== 'all' && item.category !== state.category) return false;
-    if (state.status !== 'all' && item.status !== state.status) return false;
-    if (tokens.length > 0) {
-      const hay = itemHaystack(item);
-      for (const tok of tokens) {
-        if (!hay.includes(tok)) return false;
-      }
-    }
-    return true;
-  }
-
-  function getFilteredItems() {
-    const tokens = tokenizeQuery(state.query);
-    return state.items.filter((item) => matchesFilters(item, tokens)).sort(compareItems);
-  }
-
-  // Safe DOM text highlighter (zero innerHTML usage)
-  function appendHighlightedText(target, text, tokens) {
+  function appendHighlightedText(parent, text, tokens) {
     const str = String(text || '');
-    const cleanTokens = Array.isArray(tokens) ? tokens.filter(Boolean) : [];
-    if (!str || cleanTokens.length === 0) {
-      target.append(document.createTextNode(str));
+    if (!tokens.length || !str) {
+      parent.append(document.createTextNode(str));
       return;
     }
-
-    const escaped = cleanTokens
-      .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-      .sort((a, b) => b.length - a.length);
-    const re = new RegExp(`(${escaped.join('|')})`, 'gi');
-
-    let lastIdx = 0;
-    let match;
-    while ((match = re.exec(str)) !== null) {
-      if (match.index > lastIdx) {
-        target.append(document.createTextNode(str.slice(lastIdx, match.index)));
-      }
-      const mark = document.createElement('mark');
-      mark.className = 'search-hit';
-      mark.textContent = match[0];
-      target.append(mark);
-      lastIdx = match.index + match[0].length;
-    }
-    if (lastIdx < str.length) {
-      target.append(document.createTextNode(str.slice(lastIdx)));
-    }
-  }
-
-  function compareItems(a, b) {
-    const dir = state.sortDir === 'asc' ? 1 : -1;
-
-    if (state.sortField === 'price_usd') {
-      const aNull = a.price_usd === null;
-      const bNull = b.price_usd === null;
-      if (aNull && bNull) return a.id.localeCompare(b.id);
-      if (aNull) return 1;
-      if (bNull) return -1;
-      if (a.price_usd !== b.price_usd) {
-        return (a.price_usd - b.price_usd) * dir;
-      }
-      return a.id.localeCompare(b.id);
-    }
-
-    if (state.sortField === 'title') {
-      const cmp = a.title.localeCompare(b.title, 'en', { sensitivity: 'base' });
-      return cmp !== 0 ? cmp * dir : a.id.localeCompare(b.id);
-    }
-
-    const numA = Number.parseInt(a.id.slice(3), 10);
-    const numB = Number.parseInt(b.id.slice(3), 10);
-    return (numA - numB) * dir;
-  }
-
-  function hydrateStateFromUrl() {
-    state.category = 'all';
-    state.status = 'all';
-    state.query = '';
-    state.sortField = 'id';
-    state.sortDir = 'asc';
-    state.viewMode = 'list';
-
-    const params = new URLSearchParams(window.location.search);
-    const cat = params.get('category');
-    const st = params.get('status');
-    const q = params.get('q');
-    const sort = params.get('sort');
-    const dir = params.get('dir');
-    const view = params.get('view');
-
-    if (cat) state.category = cat;
-    if (st) state.status = st;
-    if (q) state.query = q;
-    if (sort && VALID_SORTS.has(sort)) state.sortField = sort;
-    if (dir && VALID_DIRS.has(dir)) state.sortDir = dir;
-    if (view && VALID_VIEWS.has(view)) state.viewMode = view;
-  }
-
-  function syncUrlFromState() {
-    const params = new URLSearchParams();
-    if (state.category !== 'all') params.set('category', state.category);
-    if (state.status !== 'all') params.set('status', state.status);
-    if (state.query.trim()) params.set('q', state.query.trim());
-    if (state.sortField !== 'id') params.set('sort', state.sortField);
-    if (state.sortDir !== 'asc') params.set('dir', state.sortDir);
-    if (state.viewMode !== 'list') params.set('view', state.viewMode);
-
-    const qs = params.toString();
-    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
-    try {
-      window.history.replaceState(null, '', nextUrl);
-    } catch (_e) {}
-  }
-
-  function validateHydratedFilters(items) {
-    if (!items || items.length === 0) return;
-    const validCategories = new Set(['all', ...items.map((i) => i.category)]);
-    const validStatuses = new Set(['all', ...items.map((i) => i.status)]);
-    if (!validCategories.has(state.category)) state.category = 'all';
-    if (!validStatuses.has(state.status)) state.status = 'all';
-  }
-
-  function renderScorecard(items) {
-    const total = items.length;
-    let openCount = 0;
-    let ownedCount = 0;
-    let openCost = 0;
-    let totalCost = 0;
-    let openPricedCount = 0;
-    let totalPricedCount = 0;
-
-    for (const item of items) {
-      const hasPrice = typeof item.price_usd === 'number' && Number.isFinite(item.price_usd);
-      if (item.status === 'open') {
-        openCount += 1;
-        if (hasPrice) {
-          openCost += item.price_usd;
-          openPricedCount += 1;
-        }
-      } else if (item.status === 'owned') {
-        ownedCount += 1;
-      }
-      if (hasPrice) {
-        totalCost += item.price_usd;
-        totalPricedCount += 1;
-      }
-    }
-
-    els.scoreTotal.textContent = String(total);
-    els.scoreOpen.textContent = String(openCount);
-    els.scoreOwned.textContent = String(ownedCount);
-    els.scoreOpenCost.textContent = formatUsd(openCost);
-    els.scoreTotalCost.textContent = formatUsd(totalCost);
-    els.scoreOpenPricedNote.textContent = `${openPricedCount} of ${openCount} on standby priced`;
-    els.scoreTotalPricedNote.textContent = `${totalPricedCount} of ${total} items priced`;
-    if (els.footerMetaCount) {
-      els.footerMetaCount.textContent = `${total} items`;
-    }
-  }
-
-  function renderBrandAttributionList(items) {
-    const uniqueBrands = [...new Set(items.map((item) => item.brand).filter(Boolean))];
-    if (uniqueBrands.length > 0 && els.brandsList) {
-      els.brandsList.textContent = uniqueBrands.join(', ');
-    }
-  }
-
-  function ensureDynamicTabs(items) {
-    const hasArchived = items.some((item) => item.status === 'archived');
-    if (hasArchived && !els.statusTabs.querySelector('[data-status="archived"]')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'filter-tab';
-      btn.dataset.status = 'archived';
-      btn.id = 'status-tab-archived';
-      btn.setAttribute('aria-pressed', 'false');
-      const label = document.createElement('span');
-      label.textContent = 'Archived';
-      const count = document.createElement('span');
-      count.className = 'filter-count';
-      count.dataset.countFor = 'status:archived';
-      btn.append(label, count);
-      els.statusTabs.append(btn);
-    }
-  }
-
-  function updateFilterCounts(items) {
-    const catCounts = new Map();
-    const statusCounts = new Map();
-
-    for (const item of items) {
-      catCounts.set(item.category, (catCounts.get(item.category) || 0) + 1);
-      statusCounts.set(item.status, (statusCounts.get(item.status) || 0) + 1);
-    }
-
-    for (const badge of document.querySelectorAll('[data-count-for]')) {
-      const key = badge.dataset.countFor;
-      if (key === 'cat:all') {
-        badge.textContent = `(${items.length})`;
-      } else if (key.startsWith('cat:')) {
-        badge.textContent = `(${catCounts.get(key.slice(4)) || 0})`;
-      } else if (key === 'status:all') {
-        badge.textContent = `(${items.length})`;
-      } else if (key.startsWith('status:')) {
-        badge.textContent = `(${statusCounts.get(key.slice(7)) || 0})`;
-      }
-    }
-  }
-
-  function createMediaFallback(item, isLinked) {
-    const box = document.createElement('div');
-    box.className = 'entry-media-fallback';
-    if (isLinked) {
-      box.setAttribute('aria-hidden', 'true');
-    }
-
-    const head = document.createElement('div');
-    head.className = 'fallback-head';
-
-    const brand = document.createElement('span');
-    brand.className = 'fallback-brand';
-    brand.textContent = item.brand || 'Unattributed';
-
-    const category = document.createElement('span');
-    category.className = 'fallback-category';
-    category.textContent = item.category;
-
-    head.append(brand, category);
-
-    const title = document.createElement('span');
-    title.className = 'fallback-title';
-    title.textContent = item.title;
-
-    const spec = document.createElement('span');
-    spec.className = 'fallback-spec';
-    spec.textContent = item.specs || item.id;
-
-    box.append(head, title, spec);
-    return box;
-  }
-
-  function buildCatalogEntry(item, _index, tokens) {
-    const li = document.createElement('li');
-    li.className = 'catalog-entry';
-    li.id = `item-${item.id}`;
-
-    const itemUrl = safeHttpUrl(item.url);
-    const imageUrl = safeHttpUrl(item.image_url, true);
-    const isPackshot = item.is_packshot !== false;
-    const isLinked = Boolean(itemUrl);
-
-    const mediaWrapper = isLinked ? document.createElement('a') : document.createElement('div');
-    mediaWrapper.className = isPackshot
-      ? 'entry-media entry-media--packshot'
-      : 'entry-media entry-media--lifestyle';
-
-    if (isLinked) {
-      mediaWrapper.href = itemUrl;
-      mediaWrapper.target = '_blank';
-      mediaWrapper.rel = 'noopener noreferrer';
-      mediaWrapper.setAttribute(
-        'aria-label',
-        `${item.title} — official product page at ${item.source_domain || item.brand}`
-      );
-    }
-
-    const showFallback = () => {
-      mediaWrapper.classList.remove('entry-media--packshot', 'entry-media--lifestyle');
-      mediaWrapper.classList.add('entry-media--fallback');
-      mediaWrapper.replaceChildren(createMediaFallback(item, isLinked));
-    };
-
-    if (imageUrl) {
-      const img = document.createElement('img');
-      img.className = isPackshot
-        ? 'entry-img entry-img--packshot'
-        : 'entry-img entry-img--lifestyle';
-      if (VALID_IMAGE_BACKDROPS.has(item.image_backdrop)) {
-        img.classList.add(`entry-img--backdrop-${item.image_backdrop}`);
-      }
-      img.alt = `${item.title} product photograph courtesy of ${item.brand || item.source_domain}`;
-      img.width = 960;
-      img.height = 768;
-      img.referrerPolicy = 'no-referrer';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.onerror = showFallback;
-      img.src = imageUrl;
-      mediaWrapper.append(img);
-    } else {
-      showFallback();
-    }
-
-    const body = document.createElement('div');
-    body.className = 'entry-body';
-
-    const kicker = document.createElement('div');
-    kicker.className = 'entry-kicker';
-
-    const idSpan = document.createElement('span');
-    idSpan.className = 'entry-id';
-    appendHighlightedText(idSpan, item.id, tokens);
-
-    const sep1 = document.createElement('span');
-    sep1.className = 'entry-sep';
-    sep1.setAttribute('aria-hidden', 'true');
-    sep1.textContent = '·';
-
-    const brandSpan = document.createElement('span');
-    brandSpan.className = 'entry-brand';
-    appendHighlightedText(brandSpan, item.brand || 'Manufacturer', tokens);
-
-    const sep2 = document.createElement('span');
-    sep2.className = 'entry-sep';
-    sep2.setAttribute('aria-hidden', 'true');
-    sep2.textContent = '·';
-
-    const catSpan = document.createElement('span');
-    catSpan.className = 'entry-category';
-    appendHighlightedText(catSpan, item.category, tokens);
-
-    kicker.append(idSpan, sep1, brandSpan, sep2, catSpan);
-
-    const h3 = document.createElement('h3');
-    h3.className = 'entry-title';
-    if (isLinked) {
-      const titleLink = document.createElement('a');
-      titleLink.className = 'entry-title-link';
-      titleLink.href = itemUrl;
-      titleLink.target = '_blank';
-      titleLink.rel = 'noopener noreferrer';
-      appendHighlightedText(titleLink, item.title, tokens);
-      h3.append(titleLink);
-    } else {
-      appendHighlightedText(h3, item.title, tokens);
-    }
-
-    body.append(kicker, h3);
-
-    if (item.specs) {
-      const specsP = document.createElement('p');
-      specsP.className = 'entry-specs';
-      appendHighlightedText(specsP, item.specs, tokens);
-      body.append(specsP);
-    }
-
-    if (item.notes) {
-      const notesP = document.createElement('p');
-      notesP.className = 'entry-notes';
-      notesP.append(document.createTextNode('Note — '));
-      appendHighlightedText(notesP, item.notes, tokens);
-      body.append(notesP);
-    }
-
-    if (isLinked && item.source_domain) {
-      const prov = document.createElement('p');
-      prov.className = 'entry-provenance';
-      const provText = document.createElement('span');
-      provText.textContent = `Figures & imagery © ${item.brand} · Source:`;
-      const provLink = document.createElement('a');
-      provLink.className = 'provenance-link';
-      provLink.href = itemUrl;
-      provLink.target = '_blank';
-      provLink.rel = 'noopener noreferrer';
-      appendHighlightedText(provLink, item.source_domain, tokens);
-      provLink.append(document.createTextNode(' ↗'));
-      prov.append(provText, provLink);
-      body.append(prov);
-    }
-
-    const aside = document.createElement('div');
-    aside.className = 'entry-aside';
-
-    const priceBlock = document.createElement('div');
-    priceBlock.className = 'price-block';
-    if (typeof item.price_usd === 'number' && Number.isFinite(item.price_usd)) {
-      const priceSpan = document.createElement('span');
-      priceSpan.className = 'price-figure';
-      priceSpan.textContent = formatUsd(item.price_usd);
-      priceBlock.append(priceSpan);
-    } else {
-      const unsetSpan = document.createElement('span');
-      unsetSpan.className = 'price-unset';
-      unsetSpan.textContent = 'Unquoted';
-      priceBlock.append(unsetSpan);
-
-      const rangeHint = extractRangeHint(item.notes);
-      if (rangeHint) {
-        const hintSpan = document.createElement('span');
-        hintSpan.className = 'price-subnote';
-        hintSpan.textContent = `${rangeHint} est.`;
-        priceBlock.append(hintSpan);
-      }
-    }
-
-    const meta = STATUS_META[item.status] || {
-      label: item.status,
-      glyph: '·',
-      className: 'status-open',
-    };
-    const statusSpan = document.createElement('span');
-    statusSpan.className = `status-mark ${meta.className}`;
-    const glyphSpan = document.createElement('span');
-    glyphSpan.className = 'status-glyph';
-    glyphSpan.setAttribute('aria-hidden', 'true');
-    glyphSpan.textContent = meta.glyph;
-    const labelSpan = document.createElement('span');
-    labelSpan.textContent = meta.label;
-    statusSpan.append(glyphSpan, labelSpan);
-
-    const dateEl = document.createElement('time');
-    dateEl.className = 'entry-date';
-    dateEl.dateTime = item.added_date;
-    dateEl.textContent = `Added ${item.added_date}`;
-
-    aside.append(priceBlock, statusSpan, dateEl);
-
-    if (isLinked) {
-      const cta = document.createElement('a');
-      cta.className = 'source-cta';
-      cta.href = itemUrl;
-      cta.target = '_blank';
-      cta.rel = 'noopener noreferrer';
-      cta.textContent = `View at ${item.brand || item.source_domain} ↗`;
-      aside.append(cta);
-    }
-
-    li.append(mediaWrapper, body, aside);
-    return li;
-  }
-
-  function buildModalResultItem(item, index, tokens) {
-    const isActive = index === state.modalActiveIndex;
-    const li = document.createElement('li');
-    li.className = 'search-result-item';
-    li.id = `modal-hit-${item.id}`;
-    li.setAttribute('role', 'option');
-    li.setAttribute('aria-selected', String(isActive));
-    li.dataset.active = String(isActive);
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'search-result-btn';
-    btn.tabIndex = -1;
-    btn.dataset.itemId = item.id;
-
-    const isPackshot = item.is_packshot !== false;
-    const imageUrl = safeHttpUrl(item.image_url, true);
-    const thumb = document.createElement('div');
-    thumb.className = isPackshot
-      ? 'search-result-thumb search-result-thumb--packshot'
-      : 'search-result-thumb search-result-thumb--lifestyle';
-
-    const showThumbFallback = () => {
-      thumb.classList.remove('search-result-thumb--packshot', 'search-result-thumb--lifestyle');
-      const fb = document.createElement('span');
-      fb.className = 'search-result-thumb-fallback';
-      fb.textContent = item.id;
-      thumb.replaceChildren(fb);
-    };
-
-    if (imageUrl) {
-      const img = document.createElement('img');
-      if (VALID_IMAGE_BACKDROPS.has(item.image_backdrop)) {
-        img.className = `entry-img--backdrop-${item.image_backdrop}`;
-      }
-      img.alt = '';
-      img.width = 96;
-      img.height = 77;
-      img.referrerPolicy = 'no-referrer';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.onerror = showThumbFallback;
-      img.src = imageUrl;
-      thumb.append(img);
-    } else {
-      showThumbFallback();
-    }
-
-    const main = document.createElement('div');
-    main.className = 'search-result-main';
-
-    const kicker = document.createElement('span');
-    kicker.className = 'search-result-kicker';
-    appendHighlightedText(kicker, `${item.id} · ${item.brand || 'Manufacturer'} · ${item.category}`, tokens);
-
-    const title = document.createElement('span');
-    title.className = 'search-result-title';
-    appendHighlightedText(title, item.title, tokens);
-
-    main.append(kicker, title);
-
-    if (item.specs) {
-      const specs = document.createElement('span');
-      specs.className = 'search-result-specs';
-      appendHighlightedText(specs, item.specs, tokens);
-      main.append(specs);
-    }
-
-    const metaCol = document.createElement('div');
-    metaCol.className = 'search-result-meta';
-
-    const price = document.createElement('span');
-    price.className = 'search-result-price';
-    if (typeof item.price_usd === 'number' && Number.isFinite(item.price_usd)) {
-      price.textContent = formatUsd(item.price_usd);
-    } else {
-      price.textContent = extractRangeHint(item.notes) || 'Unquoted';
-    }
-
-    const statusMeta = STATUS_META[item.status] || STATUS_META.open;
-    const status = document.createElement('span');
-    status.className = 'search-result-status';
-    status.textContent = `${statusMeta.glyph} ${statusMeta.label}`;
-
-    metaCol.append(price, status);
-    btn.append(thumb, main, metaCol);
-    li.append(btn);
-    return li;
-  }
-
-  function syncNavCurrentState() {
-    if (!els.siteMenu) return;
-    for (const link of els.siteMenu.querySelectorAll('a')) {
-      const navCat = link.dataset.navCategory;
-      let isCurrent = false;
-      if (state.colophonInView) {
-        isCurrent = link.getAttribute('href') === '#colophon';
-      } else if (navCat) {
-        isCurrent = navCat === state.category;
-      }
-      if (isCurrent) {
-        link.setAttribute('aria-current', 'true');
+    const escaped = tokens.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const regex = new RegExp(`(${escaped.join('|')})`, 'gi');
+    const parts = str.split(regex);
+    for (let i = 0; i < parts.length; i += 1) {
+      if (!parts[i]) continue;
+      if (i % 2 === 1) {
+        const mark = document.createElement('mark');
+        mark.className = 'search-hit-mark';
+        mark.textContent = parts[i];
+        parent.append(mark);
       } else {
-        link.removeAttribute('aria-current');
+        parent.append(document.createTextNode(parts[i]));
       }
     }
   }
 
-  function syncControlStates() {
-    syncPressedButtons(els.categoryTabs, 'category', state.category);
-    syncPressedButtons(els.statusTabs, 'status', state.status);
-
-    for (const b of document.querySelectorAll('.view-btn')) {
-      b.setAttribute('aria-pressed', String(b.dataset.view === state.viewMode));
-    }
-    syncSortButtons();
-
-    if (els.queryInput && els.queryInput.value !== state.query) {
-      els.queryInput.value = state.query;
-    }
-    if (els.modalInput && els.modalInput.value !== state.query) {
-      els.modalInput.value = state.query;
-    }
-
-    const hasQuery = state.query.trim().length > 0;
-    if (els.inlineClearBtn) els.inlineClearBtn.hidden = !hasQuery;
-    if (els.inlineQueryKbd) els.inlineQueryKbd.hidden = hasQuery;
-    if (els.modalClearBtn) els.modalClearBtn.hidden = !hasQuery;
-
-    if (els.searchTrigger && els.searchTriggerLabel) {
-      const nextLabel = hasQuery ? `“${state.query.trim()}”` : 'Search';
-      const labelChanged = els.searchTriggerLabel.textContent !== nextLabel;
-      els.searchTrigger.dataset.hasQuery = String(hasQuery);
-      els.searchTriggerLabel.textContent = nextLabel;
-      if (labelChanged && window.__OS && typeof window.__OS.syncNavLayout === 'function') {
-        window.__OS.syncNavLayout();
-      }
-    }
-
-    if (els.modalFacetStrip) {
-      for (const pill of els.modalFacetStrip.querySelectorAll('[data-modal-category]')) {
-        pill.setAttribute('aria-pressed', String(pill.dataset.modalCategory === state.category));
-      }
-      for (const pill of els.modalFacetStrip.querySelectorAll('[data-modal-status]')) {
-        pill.setAttribute('aria-pressed', String(pill.dataset.modalStatus === state.status));
-      }
-    }
-
-    syncNavCurrentState();
-  }
-
-  function syncModalActiveDescendant(filtered) {
-    if (!els.modalInput) return;
-    const activeItem = filtered[state.modalActiveIndex];
-    if (activeItem) {
-      els.modalInput.setAttribute('aria-activedescendant', `modal-hit-${activeItem.id}`);
-    } else {
-      els.modalInput.removeAttribute('aria-activedescendant');
-    }
-  }
-
-  function renderModalResults(filtered, tokens) {
-    if (!els.modalResults) return;
-    if (state.modalActiveIndex >= filtered.length) {
-      state.modalActiveIndex = Math.max(0, filtered.length - 1);
-    }
-
-    els.modalResults.replaceChildren(
-      ...filtered.map((item, idx) => buildModalResultItem(item, idx, tokens))
-    );
-
-    const hasResults = filtered.length > 0;
-    els.modalResults.hidden = !hasResults;
-    if (els.modalEmpty) els.modalEmpty.hidden = hasResults;
-    if (els.modalInput) {
-      els.modalInput.setAttribute('aria-expanded', String(hasResults));
-    }
-    syncModalActiveDescendant(filtered);
-
-    const sum = filtered.reduce(
-      (acc, item) => (typeof item.price_usd === 'number' ? acc + item.price_usd : acc),
-      0
-    );
-    if (els.modalStatus) {
-      els.modalStatus.textContent = hasResults
-        ? `${filtered.length} of ${state.items.length} · ${formatUsd(sum)} known`
-        : '0 matches';
-    }
-  }
-
-  function updateAllViews(skipUrlSync = false) {
-    syncControlStates();
-    if (!skipUrlSync) {
-      syncUrlFromState();
-    }
-
-    const tokens = tokenizeQuery(state.query);
-    const filtered = getFilteredItems();
-
-    els.list.dataset.view = state.viewMode;
-    els.list.replaceChildren(...filtered.map((item, idx) => buildCatalogEntry(item, idx, tokens)));
-
-    const hasResults = filtered.length > 0;
-    els.list.hidden = !hasResults;
-    els.emptyState.hidden = hasResults;
-
-    if (!hasResults && els.emptyStateMessage) {
-      els.emptyStateMessage.textContent = state.query.trim()
-        ? `No catalog records match “${state.query.trim()}” under the active filters.`
-        : 'No catalog records match the active filter combination.';
-    }
-
-    const filteredSum = filtered.reduce(
-      (acc, item) => (typeof item.price_usd === 'number' ? acc + item.price_usd : acc),
-      0
-    );
-
-    if (filtered.length === state.items.length) {
-      els.resultsSummary.textContent = `Showing all ${state.items.length} records`;
-    } else {
-      els.resultsSummary.textContent = `Showing ${filtered.length} of ${state.items.length} · ${formatUsd(filteredSum)} known`;
-    }
-
-    if (els.searchDialog && els.searchDialog.open) {
-      renderModalResults(filtered, tokens);
-    }
-  }
-
-  function syncPressedButtons(container, attrName, activeValue) {
-    if (!container) return;
-    for (const btn of container.querySelectorAll('[aria-pressed]')) {
-      btn.setAttribute('aria-pressed', String(btn.dataset[attrName] === activeValue));
-    }
-  }
-
-  function syncSortButtons() {
-    for (const btn of document.querySelectorAll('.sort-btn')) {
-      const field = btn.dataset.sort;
-      const baseLabel = SORT_LABELS[field] || field;
-      if (state.sortField === field) {
-        btn.setAttribute('aria-pressed', 'true');
-        btn.textContent = `${baseLabel} ${state.sortDir === 'asc' ? '↑' : '↓'}`;
-      } else {
-        btn.setAttribute('aria-pressed', 'false');
-        btn.textContent = baseLabel;
-      }
-    }
-  }
-
-  function enableArrowKeyNavigation(strip) {
-    if (!strip) return;
-    strip.addEventListener('keydown', (event) => {
-      if (
-        event.key !== 'ArrowRight' &&
-        event.key !== 'ArrowLeft' &&
-        event.key !== 'Home' &&
-        event.key !== 'End'
-      ) {
-        return;
-      }
-      const buttons = [...strip.querySelectorAll('.filter-tab')];
-      const idx = buttons.indexOf(document.activeElement);
-      if (idx === -1) return;
-
-      event.preventDefault();
-      let nextIdx = idx;
-      if (event.key === 'ArrowRight') nextIdx = (idx + 1) % buttons.length;
-      if (event.key === 'ArrowLeft') nextIdx = (idx - 1 + buttons.length) % buttons.length;
-      if (event.key === 'Home') nextIdx = 0;
-      if (event.key === 'End') nextIdx = buttons.length - 1;
-
-      buttons[nextIdx].focus();
-      buttons[nextIdx].click();
+  function getModalMatches() {
+    const tokens = tokenizeQuery(state.modalQuery);
+    return state.items.filter((item) => {
+      if (state.modalCategory !== 'all' && item.categorySlug !== state.modalCategory) return false;
+      if (state.modalStatus !== 'all' && item.statusSlug !== state.modalStatus) return false;
+      if (tokens.length > 0 && !tokens.every((tok) => item.searchIndex.includes(tok))) return false;
+      return true;
     });
   }
 
-  function spotlightCatalogItem(itemId) {
-    const row = document.getElementById(`item-${itemId}`);
-    if (!row) return;
-    const prefersReduced =
-      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    row.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth', block: 'center' });
-    row.classList.add('is-spotlighted');
-    const focusTarget = row.querySelector('.entry-title-link, .entry-media');
-    if (focusTarget) {
-      focusTarget.focus({ preventScroll: true });
-    }
-    window.setTimeout(() => {
-      row.classList.remove('is-spotlighted');
-    }, 1400);
+  function syncModalFacets() {
+    if (!dom.modalFacetStrip) return;
+    dom.modalFacetStrip.querySelectorAll('[data-modal-category]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.modalCategory === state.modalCategory));
+    });
+    dom.modalFacetStrip.querySelectorAll('[data-modal-status]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.modalStatus === state.modalStatus));
+    });
   }
 
-  function resetAllFilters() {
-    state.category = 'all';
-    state.status = 'all';
-    state.query = '';
-    state.modalActiveIndex = 0;
-    updateAllViews();
-  }
-
-  function updateModalActiveHighlight(items) {
-    if (!els.modalResults || items.length === 0) return;
-    const rows = [...els.modalResults.querySelectorAll('.search-result-item')];
+  function updateActiveModalRow() {
+    if (!dom.modalResults) return;
+    const rows = dom.modalResults.querySelectorAll('.search-result-item');
     rows.forEach((row, idx) => {
       const isActive = idx === state.modalActiveIndex;
       row.dataset.active = String(isActive);
       row.setAttribute('aria-selected', String(isActive));
-      if (isActive) {
+      if (isActive && dom.modalInput) {
+        dom.modalInput.setAttribute('aria-activedescendant', row.id);
         row.scrollIntoView({ block: 'nearest' });
       }
     });
-    syncModalActiveDescendant(items);
   }
 
-  function ensureModalPopulated() {
-    const tokens = tokenizeQuery(state.query);
-    const filtered = getFilteredItems();
-    renderModalResults(filtered, tokens);
-  }
+  function renderModalResults() {
+    if (!dom.modalResults) return;
+    const matches = getModalMatches();
+    const tokens = tokenizeQuery(state.modalQuery);
 
-  function openSearchDialog() {
-    ensureModalPopulated();
-    if (window.__OS && typeof window.__OS.openSearchModal === 'function') {
-      window.__OS.openSearchModal();
-    } else if (els.searchDialog && !els.searchDialog.open) {
-      els.searchDialog.showModal();
+    if (state.modalActiveIndex >= matches.length) {
+      state.modalActiveIndex = Math.max(0, matches.length - 1);
     }
+
+    if (dom.modalClear) {
+      dom.modalClear.hidden = !state.modalQuery.trim();
+    }
+
+    dom.modalResults.replaceChildren();
+
+    if (matches.length === 0) {
+      if (dom.modalEmpty) dom.modalEmpty.hidden = false;
+      if (dom.modalStatus) dom.modalStatus.textContent = '0 matches';
+      if (dom.modalInput) dom.modalInput.removeAttribute('aria-activedescendant');
+      syncModalFacets();
+      return;
+    }
+
+    if (dom.modalEmpty) dom.modalEmpty.hidden = true;
+    if (dom.modalStatus) {
+      dom.modalStatus.textContent = `${matches.length} ${matches.length === 1 ? 'object' : 'objects'}`;
+    }
+
+    const frag = document.createDocumentFragment();
+    matches.forEach((item, idx) => {
+      const li = document.createElement('li');
+      li.className = 'search-result-item';
+      li.id = `modal-hit-${item.osId}`;
+      li.setAttribute('role', 'option');
+      const isActive = idx === state.modalActiveIndex;
+      li.setAttribute('aria-selected', String(isActive));
+      li.dataset.active = String(isActive);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'search-result-btn';
+      btn.tabIndex = -1;
+      btn.dataset.inspectId = item.osId;
+
+      const thumb = document.createElement('div');
+      thumb.className = item.isPackshot
+        ? 'search-result-thumb search-result-thumb--packshot'
+        : 'search-result-thumb search-result-thumb--lifestyle';
+
+      const showThumbFallback = () => {
+        thumb.classList.remove('search-result-thumb--packshot', 'search-result-thumb--lifestyle');
+        const fb = document.createElement('span');
+        fb.className = 'search-result-thumb-fallback';
+        fb.textContent = item.monogram;
+        thumb.replaceChildren(fb);
+      };
+
+      const imgUrl = safeHttpUrl(item.imageUrl, true);
+      if (imgUrl) {
+        const img = document.createElement('img');
+        if (VALID_IMAGE_BACKDROPS.has(item.imageBackdrop)) {
+          img.className = `object-img--backdrop-${item.imageBackdrop}`;
+        }
+        img.alt = '';
+        img.width = 84;
+        img.height = 63;
+        img.referrerPolicy = 'no-referrer';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.onerror = showThumbFallback;
+        img.src = imgUrl;
+        thumb.append(img);
+      } else {
+        showThumbFallback();
+      }
+
+      const main = document.createElement('div');
+      main.className = 'search-result-main';
+
+      const title = document.createElement('span');
+      title.className = 'search-result-title';
+      appendHighlightedText(title, item.displayTitle, tokens);
+
+      const kicker = document.createElement('span');
+      kicker.className = 'search-result-kicker';
+      const kickerParts = [item.brand, item.categoryShort];
+      if (item.isInRotation) kickerParts.push('In Rotation');
+      appendHighlightedText(kicker, kickerParts.join(' · '), tokens);
+
+      main.append(title, kicker);
+      btn.append(thumb, main);
+
+      if (item.displayPrice) {
+        const price = document.createElement('span');
+        price.className = 'search-result-price';
+        price.textContent = item.displayPrice;
+        btn.append(price);
+      }
+
+      li.append(btn);
+      frag.append(li);
+    });
+
+    dom.modalResults.append(frag);
+    syncModalFacets();
+    updateActiveModalRow();
   }
 
+  function selectModalItem(osId) {
+    if (dom.searchDialog && dom.searchDialog.open) {
+      dom.searchDialog.close();
+    }
+    window.setTimeout(() => {
+      openInspectDrawer(osId, true);
+    }, 0);
+  }
+
+  /* ------------------------------------------------------------------------
+     Event Wiring
+     ------------------------------------------------------------------------ */
   function bindEvents() {
-    if (els.searchTrigger) {
-      els.searchTrigger.addEventListener('click', ensureModalPopulated);
+    if (dom.categoryTabs) {
+      dom.categoryTabs.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-category]');
+        if (!btn) return;
+        const next = btn.dataset.category;
+        if (!VALID_CATEGORIES.has(next)) return;
+        state.category = next;
+        applyGalleryFilters();
+        writeStateToUrl();
+      });
     }
 
-    window.addEventListener('popstate', () => {
-      hydrateStateFromUrl();
-      validateHydratedFilters(state.items);
-      state.modalActiveIndex = 0;
-      updateAllViews(true);
-    });
+    if (dom.statusTabs) {
+      dom.statusTabs.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-status]');
+        if (!btn) return;
+        const next = btn.dataset.status;
+        if (!VALID_STATUSES.has(next)) return;
+        state.status = next;
+        applyGalleryFilters();
+        writeStateToUrl();
+      });
+    }
 
-    els.categoryTabs.addEventListener('click', (event) => {
-      const btn = event.target.closest('.filter-tab');
-      if (!btn) return;
-      state.category = btn.dataset.category;
-      state.modalActiveIndex = 0;
-      btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      updateAllViews();
-    });
+    if (dom.accessoryToggle) {
+      dom.accessoryToggle.addEventListener('click', () => {
+        state.showAccessories = !state.showAccessories;
+        applyGalleryFilters();
+        writeStateToUrl();
+      });
+    }
 
-    els.statusTabs.addEventListener('click', (event) => {
-      const btn = event.target.closest('.filter-tab');
-      if (!btn) return;
-      state.status = btn.dataset.status;
-      state.modalActiveIndex = 0;
-      btn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      updateAllViews();
-    });
+    if (dom.resetFiltersBtn) {
+      dom.resetFiltersBtn.addEventListener('click', () => {
+        state.category = 'all';
+        state.status = 'all';
+        state.showAccessories = false;
+        applyGalleryFilters();
+        writeStateToUrl();
+      });
+    }
 
-    enableArrowKeyNavigation(els.categoryTabs);
-    enableArrowKeyNavigation(els.statusTabs);
+    // Open inspection drawer from gallery card trigger (domain links bypass naturally)
+    if (dom.catalogList) {
+      dom.catalogList.addEventListener('click', (event) => {
+        const domainLink = event.target.closest('.object-domain-link');
+        if (domainLink) return;
+        const trigger = event.target.closest('[data-inspect-id]');
+        if (!trigger) return;
+        openInspectDrawer(trigger.dataset.inspectId, true);
+      });
+    }
 
-    // Primary Masthead Navigation category switching
-    if (els.siteMenu) {
-      els.siteMenu.addEventListener('click', (event) => {
-        const link = event.target.closest('a[data-nav-category]');
-        if (!link) return;
-        state.category = link.dataset.navCategory;
-        state.colophonInView = false;
+    // Switch inspection drawer when clicking a paired/related object
+    if (dom.inspectRelatedList) {
+      dom.inspectRelatedList.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-inspect-id]');
+        if (!btn) return;
+        openInspectDrawer(btn.dataset.inspectId, true);
+      });
+    }
+
+    // Clear active hash and returnValue when inspection drawer closes
+    if (dom.inspectDialog) {
+      dom.inspectDialog.addEventListener('close', () => {
+        dom.inspectDialog.returnValue = '';
+        state.activeInspectId = null;
+        writeStateToUrl(null);
+      });
+    }
+
+    // Search dialog input, facets, keyboard navigation, and selection
+    if (dom.searchDialog) {
+      dom.searchDialog.addEventListener('close', () => {
+        dom.searchDialog.returnValue = '';
+      });
+    }
+
+    if (dom.modalInput) {
+      dom.modalInput.addEventListener('input', () => {
+        state.modalQuery = dom.modalInput.value;
         state.modalActiveIndex = 0;
-        updateAllViews();
-      });
-    }
-
-    // Structured Footer category, status, search, and theme action links
-    if (els.colophon) {
-      els.colophon.addEventListener('click', (event) => {
-        const link = event.target.closest('a');
-        if (!link) return;
-
-        if (link.dataset.footerCategory) {
-          state.category = link.dataset.footerCategory;
-          state.status = 'all';
-          state.colophonInView = false;
-          updateAllViews();
-          return;
-        }
-
-        if (link.dataset.footerStatus) {
-          state.status = link.dataset.footerStatus;
-          state.category = 'all';
-          state.colophonInView = false;
-          updateAllViews();
-          return;
-        }
-
-        if (link.dataset.footerAction === 'open-search') {
-          event.preventDefault();
-          openSearchDialog();
-          return;
-        }
-
-        if (link.dataset.footerAction === 'toggle-theme') {
-          event.preventDefault();
-          if (window.__OS && typeof window.__OS.toggleTheme === 'function') {
-            window.__OS.toggleTheme();
-          }
-        }
-      });
-    }
-
-    // Inline filter input & clear button
-    els.queryInput.addEventListener('input', () => {
-      state.query = els.queryInput.value;
-      state.modalActiveIndex = 0;
-      updateAllViews();
-    });
-
-    if (els.inlineClearBtn) {
-      els.inlineClearBtn.addEventListener('click', () => {
-        state.query = '';
-        state.modalActiveIndex = 0;
-        updateAllViews();
-        els.queryInput.focus();
-      });
-    }
-
-    // Modal search input, clear button, facets, results & keyboard navigation
-    if (els.modalInput) {
-      els.modalInput.addEventListener('input', () => {
-        state.query = els.modalInput.value;
-        state.modalActiveIndex = 0;
-        updateAllViews();
+        renderModalResults();
       });
 
-      els.modalInput.addEventListener('keydown', (event) => {
-        if (event.isComposing || event.keyCode === 229) return;
-        const filtered = getFilteredItems();
-        if (filtered.length === 0) return;
-
+      dom.modalInput.addEventListener('keydown', (event) => {
+        const matches = getModalMatches();
         if (event.key === 'ArrowDown') {
           event.preventDefault();
-          state.modalActiveIndex = (state.modalActiveIndex + 1) % filtered.length;
-          updateModalActiveHighlight(filtered);
+          if (matches.length > 0) {
+            state.modalActiveIndex = (state.modalActiveIndex + 1) % matches.length;
+            updateActiveModalRow();
+          }
         } else if (event.key === 'ArrowUp') {
           event.preventDefault();
-          state.modalActiveIndex = (state.modalActiveIndex - 1 + filtered.length) % filtered.length;
-          updateModalActiveHighlight(filtered);
+          if (matches.length > 0) {
+            state.modalActiveIndex = (state.modalActiveIndex - 1 + matches.length) % matches.length;
+            updateActiveModalRow();
+          }
         } else if (event.key === 'Enter') {
-          event.preventDefault();
-          const chosen = filtered[state.modalActiveIndex] || filtered[0];
-          if (!chosen) return;
-          const externalUrl = safeHttpUrl(chosen.url);
-          if ((event.metaKey || event.ctrlKey) && externalUrl) {
-            window.open(externalUrl, '_blank', 'noopener,noreferrer');
-          } else {
-            if (els.searchDialog) els.searchDialog.close('select');
-            spotlightCatalogItem(chosen.id);
+          const active = matches[state.modalActiveIndex];
+          if (active) {
+            event.preventDefault();
+            selectModalItem(active.osId);
           }
         }
       });
     }
 
-    if (els.modalClearBtn) {
-      els.modalClearBtn.addEventListener('click', () => {
-        state.query = '';
+    if (dom.modalClear) {
+      dom.modalClear.addEventListener('click', () => {
+        state.modalQuery = '';
         state.modalActiveIndex = 0;
-        updateAllViews();
-        if (els.modalInput) els.modalInput.focus();
+        if (dom.modalInput) {
+          dom.modalInput.value = '';
+          dom.modalInput.focus();
+        }
+        renderModalResults();
       });
     }
 
-    if (els.modalFacetStrip) {
-      els.modalFacetStrip.addEventListener('click', (event) => {
+    if (dom.modalFacetStrip) {
+      dom.modalFacetStrip.addEventListener('click', (event) => {
         const catBtn = event.target.closest('[data-modal-category]');
         if (catBtn) {
-          state.category = catBtn.dataset.modalCategory;
+          state.modalCategory = catBtn.dataset.modalCategory || 'all';
           state.modalActiveIndex = 0;
-          updateAllViews();
-          if (els.modalInput) els.modalInput.focus();
+          renderModalResults();
           return;
         }
         const stBtn = event.target.closest('[data-modal-status]');
         if (stBtn) {
-          const clickedStatus = stBtn.dataset.modalStatus;
-          state.status = state.status === clickedStatus ? 'all' : clickedStatus;
+          const clicked = stBtn.dataset.modalStatus || 'all';
+          state.modalStatus = state.modalStatus === clicked ? 'all' : clicked;
           state.modalActiveIndex = 0;
-          updateAllViews();
-          if (els.modalInput) els.modalInput.focus();
+          renderModalResults();
         }
       });
     }
 
-    if (els.modalResults) {
-      els.modalResults.addEventListener('click', (event) => {
-        const btn = event.target.closest('.search-result-btn');
+    if (dom.modalResetBtn) {
+      dom.modalResetBtn.addEventListener('click', () => {
+        state.modalQuery = '';
+        state.modalCategory = 'all';
+        state.modalStatus = 'all';
+        state.modalActiveIndex = 0;
+        if (dom.modalInput) {
+          dom.modalInput.value = '';
+          dom.modalInput.focus();
+        }
+        renderModalResults();
+      });
+    }
+
+    if (dom.modalResults) {
+      dom.modalResults.addEventListener('click', (event) => {
+        const btn = event.target.closest('[data-inspect-id]');
         if (!btn) return;
-        const itemId = btn.dataset.itemId;
-        if (els.searchDialog) els.searchDialog.close('select');
-        spotlightCatalogItem(itemId);
+        selectModalItem(btn.dataset.inspectId);
       });
     }
 
-    if (els.modalResetBtn) {
-      els.modalResetBtn.addEventListener('click', () => {
-        resetAllFilters();
-        if (els.modalInput) els.modalInput.focus();
-      });
-    }
-
-    if (els.searchDialog) {
-      els.searchDialog.addEventListener('close', () => {
-        els.searchDialog.returnValue = '';
-      });
-    }
-
-    // Global keyboard shortcuts: ⌘K / Ctrl+K opens/closes modal; "/" opens modal outside text fields
+    // Global keyboard shortcuts: ⌘K / Ctrl+K and / open command-palette search
     document.addEventListener('keydown', (event) => {
+      const target = event.target;
+      const isEditable =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        if (els.searchDialog && els.searchDialog.open) {
-          els.searchDialog.close();
-        } else {
-          openSearchDialog();
+        if (dom.inspectDialog && dom.inspectDialog.open) {
+          dom.inspectDialog.close();
+        }
+        if (window.__OS && typeof window.__OS.openSearchModal === 'function') {
+          window.__OS.openSearchModal();
+          renderModalResults();
         }
         return;
       }
 
-      if (
-        event.key === '/' &&
-        !event.metaKey &&
-        !event.ctrlKey &&
-        !event.altKey &&
-        !(els.searchDialog && els.searchDialog.open)
-      ) {
-        const active = document.activeElement;
-        const tag = active ? active.tagName : '';
-        const isEditable =
-          tag === 'INPUT' ||
-          tag === 'TEXTAREA' ||
-          tag === 'SELECT' ||
-          (active && active.isContentEditable);
-        if (!isEditable) {
+      if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && !isEditable) {
+        if (dom.searchDialog && !dom.searchDialog.open && (!dom.inspectDialog || !dom.inspectDialog.open)) {
           event.preventDefault();
-          openSearchDialog();
+          if (window.__OS && typeof window.__OS.openSearchModal === 'function') {
+            window.__OS.openSearchModal();
+            renderModalResults();
+          }
         }
       }
     });
 
-    document.querySelectorAll('.sort-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const field = btn.dataset.sort;
-        if (state.sortField === field) {
-          state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
-        } else {
-          state.sortField = field;
-          state.sortDir = field === 'price_usd' ? 'desc' : 'asc';
-        }
-        updateAllViews();
+    const searchTrigger = document.getElementById('search-trigger');
+    if (searchTrigger) {
+      searchTrigger.addEventListener('click', () => {
+        renderModalResults();
       });
-    });
-
-    document.querySelectorAll('.view-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (state.viewMode === btn.dataset.view) return;
-        state.viewMode = btn.dataset.view;
-        updateAllViews();
-      });
-    });
-
-    els.resetBtn.addEventListener('click', resetAllFilters);
-
-    // Highlight Colophon nav link when scrolled into the footer
-    if ('IntersectionObserver' in window && els.colophon) {
-      const colophonObserver = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            state.colophonInView = entry.isIntersecting;
-          }
-          syncNavCurrentState();
-        },
-        { threshold: 0.35 }
-      );
-      colophonObserver.observe(els.colophon);
     }
+
+    // Sync URL changes (back/forward or hash navigation including #ss-XXX -> #os-XXX)
+    const handleLocationSync = () => {
+      const hashOsId = readStateFromUrl();
+      applyGalleryFilters();
+      if (hashOsId) {
+        openInspectDrawer(hashOsId, false);
+      } else if (dom.inspectDialog && dom.inspectDialog.open) {
+        dom.inspectDialog.close();
+      }
+    };
+
+    window.addEventListener('popstate', handleLocationSync);
+    window.addEventListener('hashchange', handleLocationSync);
   }
 
-  async function init() {
-    hydrateStateFromUrl();
+  function hydrate() {
+    let parsed = [];
+    if (dom.dataScript && dom.dataScript.textContent) {
+      try {
+        parsed = JSON.parse(dom.dataScript.textContent);
+      } catch {
+        parsed = [];
+      }
+    }
+
+    state.items = Array.isArray(parsed) ? parsed : [];
+    state.byOsId = new Map(state.items.map((it) => [it.osId, it]));
+    state.byLegacyId = new Map(state.items.map((it) => [it.legacyId, it]));
+
+    hydratePreRenderedImages();
     bindEvents();
 
-    try {
-      const response = await fetch(DATA_URL, { headers: { Accept: 'application/json' } });
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status} ${response.statusText}`);
-      }
-      const catalog = await response.json();
-      if (!catalog || !Array.isArray(catalog.items)) {
-        throw new Error('Malformed catalog payload');
-      }
+    const initialHashId = readStateFromUrl();
+    applyGalleryFilters();
+    renderModalResults();
 
-      state.items = catalog.items;
-      validateHydratedFilters(state.items);
-
-      const sheetLabel = catalog.sheet || 'OnStandby';
-      const syncedDate = formatSyncedAt(catalog.synced_at);
-
-      els.metaSheet.textContent = sheetLabel;
-      els.metaSynced.textContent = syncedDate;
-      if (els.footerMetaSheet) els.footerMetaSheet.textContent = sheetLabel;
-      if (els.footerMetaSynced) els.footerMetaSynced.textContent = syncedDate;
-
-      const sourceUrl = safeHttpUrl(catalog.source);
-      if (sourceUrl) {
-        const heroLink = document.createElement('a');
-        heroLink.href = sourceUrl;
-        heroLink.target = '_blank';
-        heroLink.rel = 'noopener noreferrer';
-        heroLink.className = 'masthead-link';
-        heroLink.textContent = sheetLabel;
-        els.metaSheet.replaceChildren(heroLink);
-
-        if (els.footerSheetLink) {
-          els.footerSheetLink.href = sourceUrl;
-        }
-      }
-
-      ensureDynamicTabs(state.items);
-      renderScorecard(state.items);
-      renderBrandAttributionList(state.items);
-      updateFilterCounts(state.items);
-      updateAllViews(true);
-    } catch (err) {
-      els.list.hidden = true;
-      els.resultsSummary.textContent = 'Catalog unavailable';
-      els.errorMessage.textContent = `Unable to load ./data/onstandby.json (${err.message}).`;
-      els.errorState.hidden = false;
+    if (initialHashId) {
+      openInspectDrawer(initialHashId, false);
     }
   }
 
-  init();
+  hydrate();
 })();

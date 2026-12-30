@@ -43,12 +43,12 @@ export function validateOutput(html, fileName, { cssHash, jsHashes = {}, compile
     errors.push(`${fileName}: unresolved component tag "${leakedUi[0]}" in compiled output`);
   }
 
-  // 2. Root scrollbar flicker guard (same as joshmateo/portfolio)
+  // 2. Root scrollbar flicker guard
   for (const sel of findRootScrollbarRules(compiledCss)) {
     errors.push(`${fileName}: root-level custom scrollbar styling (${sel}) flickers in macOS Chrome; scope it to a rail`);
   }
 
-  // 3. Single <h1> per page (excluding modal <dialog> scopes, which per Modern Web Guidance may use h2 or visually-hidden headings; we keep one <h1> in document flow)
+  // 3. Single <h1> per page in document flow (excluding modal <dialog> scopes)
   const htmlWithoutDialogs = html.replace(/<dialog\b[\s\S]*?<\/dialog>/gi, '');
   const h1Count = (htmlWithoutDialogs.match(/<h1\b/gi) || []).length;
   if (h1Count !== 1) {
@@ -74,11 +74,14 @@ export function validateOutput(html, fileName, { cssHash, jsHashes = {}, compile
   if (!/<meta\s+name="color-scheme"\s+content="light dark"/i.test(html)) {
     errors.push(`${fileName}: missing <meta name="color-scheme" content="light dark">`);
   }
-  if (!/<nav\b[^>]*aria-label="Primary"/i.test(html)) {
-    errors.push(`${fileName}: missing <nav aria-label="Primary"> landmark`);
+  if (!/<header\b[^>]*id="site-header"/i.test(html)) {
+    errors.push(`${fileName}: missing <header id="site-header"> landmark`);
   }
   if (!/<dialog\b[^>]*id="search-dialog"[^>]*closedby="any"/i.test(html)) {
     errors.push(`${fileName}: missing <dialog id="search-dialog" closedby="any"> modal search surface`);
+  }
+  if (!/<dialog\b[^>]*id="inspect-dialog"[^>]*closedby="any"/i.test(html)) {
+    errors.push(`${fileName}: missing <dialog id="inspect-dialog" closedby="any"> inspection drawer`);
   }
   if (/<dialog\b[^>]*(?:role="dialog"|aria-modal=)/i.test(html)) {
     errors.push(`${fileName}: native <dialog> must not declare redundant role="dialog" or aria-modal`);
@@ -87,19 +90,30 @@ export function validateOutput(html, fileName, { cssHash, jsHashes = {}, compile
     errors.push(`${fileName}: missing <footer id="colophon"> landmark`);
   }
 
-  // 7. Same-page #fragment anchor integrity
-  const pageIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+  // 7. Gallery copy & pre-rendering contracts: zero em-dashes and pre-rendered cards
   const htmlNoScripts = html
     .replace(/<script\b[\s\S]*?<\/script>/gi, '')
     .replace(/<style\b[\s\S]*?<\/style>/gi, '');
 
+  if (htmlNoScripts.includes('\u2014')) {
+    errors.push(`${fileName}: em-dash (—) detected in rendered HTML copy`);
+  }
+  if (/Loading catalog/i.test(htmlNoScripts)) {
+    errors.push(`${fileName}: found "Loading catalog" placeholder; gallery cards must be pre-rendered at build time`);
+  }
+  if (!htmlNoScripts.includes('class="object-card"')) {
+    errors.push(`${fileName}: missing pre-rendered .object-card elements in compiled HTML`);
+  }
+
+  // 8. Same-page #fragment anchor integrity
+  const pageIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
   for (const m of htmlNoScripts.matchAll(/\bhref="#([^"]+)"/g)) {
     if (!pageIds.has(m[1])) {
       errors.push(`${fileName}: broken same-page anchor #${m[1]}`);
     }
   }
 
-  // 8. Local relative asset verification in dist/
+  // 9. Local relative asset verification in dist/
   for (const m of htmlNoScripts.matchAll(/\b(?:src|href)="(\.\/[^"?#]+)(?:\?[^"#]*)?"/g)) {
     const relTarget = m[1].slice(2);
     if (!fs.existsSync(path.join(distDir, relTarget))) {
@@ -107,7 +121,7 @@ export function validateOutput(html, fileName, { cssHash, jsHashes = {}, compile
     }
   }
 
-  // 9. Compiled CSS & JS cache-busted asset links
+  // 10. Compiled CSS & JS cache-busted asset links
   if (cssHash && !html.includes(`./styles/main.css?v=${cssHash}`)) {
     errors.push(`${fileName}: missing compiled stylesheet "./styles/main.css?v=${cssHash}"`);
   }

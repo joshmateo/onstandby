@@ -11,12 +11,13 @@ import {
   minifyCss,
   buildCss,
 } from '../compiler/tokens.mjs';
+import { buildCatalogViewModel } from '../compiler/catalog-model.mjs';
 import { renderTemplate } from '../compiler/components/parser.mjs';
 import { validateOutput, validateStagedCatalog } from '../compiler/gates.mjs';
 import { runBuild } from '../build.mjs';
 import { buildSystemCatalog } from '../.agents/skills/onstandby-design-system/scripts/sync-catalog.mjs';
 
-test('runBuild compiles dist/ cleanly and passes all 6 design-system gates', () => {
+test('runBuild compiles dist/ cleanly with pre-rendered gallery cards and passes all gates', () => {
   const summary = runBuild();
   assert.equal(summary.pages, 1);
   assert.ok(summary.items >= 17);
@@ -26,6 +27,54 @@ test('runBuild compiles dist/ cleanly and passes all 6 design-system gates', () 
   assert.ok(fs.existsSync(path.join(DIST, 'scripts', 'catalog.js')));
   assert.ok(fs.existsSync(path.join(DIST, 'data', 'onstandby.json')));
   assert.equal(fs.existsSync(path.join(DIST, 'assets', 'items')), false);
+
+  const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  assert.ok(html.includes('<title>OnStandby · Josh Mateo</title>'));
+  assert.equal(html.includes('\u2014'), false, 'compiled HTML must contain zero em-dashes');
+  assert.equal(html.includes('Est. Standby Cost'), false, 'KPI dollar totals must not appear in UI');
+  assert.equal(html.includes('Total Known Cost'), false, 'KPI dollar totals must not appear in UI');
+  assert.ok((html.match(/class="object-card"/g) || []).length >= 17, 'all catalog cards must be pre-rendered');
+});
+
+test('catalog-model normalizes IDs, titles, notes, links, accessories, and cross-links deterministically', () => {
+  const raw = JSON.parse(read('data/onstandby.json'));
+  const items = buildCatalogViewModel(raw);
+  const byId = new Map(items.map((it) => [it.osId, it]));
+
+  assert.equal(JSON.stringify(items).includes('\u2014'), false, 'normalized view-model must have zero em-dashes');
+  assert.equal(byId.get('os-001').legacyId, 'ss-001');
+  assert.equal(byId.get('os-001').displayPrice, '$232');
+
+  // Undecided multi-brand comparisons suppress outbound links and flag as accessories
+  assert.equal(byId.get('os-003').outboundUrl, null);
+  assert.equal(byId.get('os-003').isAccessory, true);
+  assert.ok(byId.get('os-003').relatedIds.includes('os-006'));
+  assert.ok(byId.get('os-006').relatedIds.includes('os-003'));
+
+  assert.equal(byId.get('os-010').outboundUrl, null);
+  assert.equal(byId.get('os-010').isAccessory, true);
+  assert.ok(byId.get('os-010').relatedIds.includes('os-011'));
+  assert.ok(byId.get('os-011').relatedIds.includes('os-010'));
+
+  // Variant params stripped, quantity moved out of title, duplicate Approximate note removed
+  const r3 = byId.get('os-012');
+  assert.equal(r3.displayTitle, 'R3 Meta (Walnut)');
+  assert.equal(r3.outboundUrl, 'https://us.kef.com/products/r3-meta');
+  assert.equal(r3.outboundDomain, 'us.kef.com');
+  assert.equal(r3.displayPrice, '~$2,500');
+  assert.equal(r3.sanitizedNotes, '');
+  assert.ok(r3.specTokens.some((t) => /1 Pair/i.test(t)));
+  assert.ok(r3.relatedIds.includes('os-007'));
+  assert.ok(r3.relatedIds.includes('os-008'));
+
+  // Checkout-funnel URLs rewritten to canonical product overview URLs & Google Keep scraps stripped
+  assert.equal(
+    byId.get('os-015').outboundUrl,
+    'https://www.benq.com/en-us/lighting/monitor-light/screenbar-halo-2.html'
+  );
+  assert.equal(byId.get('os-015').sanitizedNotes, '');
+  assert.equal(byId.get('os-016').outboundUrl, 'https://www.apple.com/apple-homeview/');
+  assert.equal(byId.get('os-017').sanitizedNotes, 'Pre-order, ships Summer 2027');
 });
 
 test('WCAG 2.2 AA contrast gate passes current tokens (including plate-bg fills) and rejects insufficient contrast', () => {
@@ -66,10 +115,10 @@ test('<ui-*> balanced parser expands nested components, ignores HTML comments, a
   };
 
   const out = renderTemplate(
-    '<!-- <ui-nonexistent /> --><ui-shell page="home"><ui-badge label="Ledger" /></ui-shell>',
+    '<!-- <ui-nonexistent /> --><ui-shell page="home"><ui-badge label="Gallery" /></ui-shell>',
     registry
   );
-  assert.equal(out, '<div data-page="home"><span>Ledger</span></div>');
+  assert.equal(out, '<div data-page="home"><span>Gallery</span></div>');
 
   assert.throws(() => renderTemplate('<ui-unknown />', registry), /Unknown component <ui-unknown>/);
   assert.throws(() => renderTemplate('<ui-shell page="home">', registry), /Unclosed <ui-shell>/);
@@ -90,7 +139,7 @@ test('validateStagedCatalog rejects non-HTTPS self-hosted image_url entries', ()
   }
 });
 
-test('HTML output gate enforces single h1, anchor integrity, and required landmarks', () => {
+test('HTML output gate enforces single h1, zero em-dashes, anchor integrity, and required landmarks', () => {
   const validHtml = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
   const tokens = JSON.parse(read('src/tokens.json'));
   const cssBundle = buildCss(tokens);
@@ -103,10 +152,16 @@ test('HTML output gate enforces single h1, anchor integrity, and required landma
     })
   );
 
-  const brokenAnchorHtml = validHtml.replace('href="#colophon"', 'href="#missing-target"');
+  const brokenAnchorHtml = validHtml.replace('href="#top"', 'href="#missing-target"');
   assert.throws(
     () => validateOutput(brokenAnchorHtml, 'index.html', { cssHash: cssBundle.hash, distDir: DIST }),
     /broken same-page anchor #missing-target/
+  );
+
+  const emDashHtml = validHtml.replace('Unsponsored.', 'Unsponsored \u2014 personal.');
+  assert.throws(
+    () => validateOutput(emDashHtml, 'index.html', { cssHash: cssBundle.hash, distDir: DIST }),
+    /em-dash/
   );
 });
 
@@ -115,5 +170,5 @@ test('design system catalog skill has zero drift against src/tokens.json, src/st
   assert.ok(fs.existsSync(catalogPath), 'references/catalog.md must exist');
   const actual = fs.readFileSync(catalogPath, 'utf8');
   const expected = buildSystemCatalog(ROOT);
-  assert.equal(actual, expected, 'references/catalog.md drifted — run npm run catalog:sync');
+  assert.equal(actual, expected, 'references/catalog.md drifted: run npm run catalog:sync');
 });

@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
 import { SRC, PUBLIC, DATA_DIR, DIST, read, write, copyDirRecursive } from './compiler/utils.mjs';
 import { buildCss } from './compiler/tokens.mjs';
+import { buildCatalogViewModel } from './compiler/catalog-model.mjs';
 import { renderTemplate, createRegistry } from './compiler/components.mjs';
 import { checkByteBudgets, validateOutput, validateStagedCatalog } from './compiler/gates.mjs';
 
@@ -24,6 +25,8 @@ function walkPages(dir, base = dir) {
 export function runBuild() {
   const tokens = JSON.parse(read('src/tokens.json'));
   const siteData = JSON.parse(read('src/data/site.json'));
+  const rawCatalog = JSON.parse(read('data/onstandby.json'));
+  const catalogItems = buildCatalogViewModel(rawCatalog);
 
   // Clean and prepare dist/
   fs.rmSync(DIST, { recursive: true, force: true });
@@ -56,8 +59,14 @@ export function runBuild() {
   copyDirRecursive(DATA_DIR, path.join(DIST, 'data'));
   write('.nojekyll', '');
 
-  // 5. Compile <ui-*> page templates and run HTML / a11y / asset quality gates
-  const registry = createRegistry(siteData, cssBundle.hash, jsBundles, cssBundle.themeColors);
+  // 5. Compile <ui-*> page templates with pre-rendered gallery cards and run quality gates
+  const registry = createRegistry(
+    siteData,
+    cssBundle.hash,
+    jsBundles,
+    cssBundle.themeColors,
+    catalogItems
+  );
   const pagesDir = path.join(SRC, 'pages');
   const pageFiles = walkPages(pagesDir);
 
@@ -89,6 +98,6 @@ const isCli = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(
 if (isCli) {
   const summary = runBuild();
   console.log(
-    `Built ${summary.pages} page(s) · ${summary.items} catalog items · CSS ${summary.cssKb} (${summary.cssHash}) · JS ${summary.jsKb} → dist/`
+    `Built ${summary.pages} page(s) · ${summary.items} catalog items · CSS ${summary.cssKb} (${summary.cssHash}) · JS ${summary.jsKb} -> dist/`
   );
 }

@@ -1,11 +1,6 @@
 (function () {
   'use strict';
 
-  // Conditional Popover polyfill for pre-2025 browsers (pinned version, ES5-safe feature check)
-  if (typeof HTMLElement !== 'undefined' && !('popover' in HTMLElement.prototype)) {
-    import('https://unpkg.com/@oddbird/popover-polyfill@0.6.0/dist/popover.min.js').catch(function () {});
-  }
-
   var STORAGE_KEY = 'os-theme';
   var root = document.documentElement;
   var themeBtn = document.getElementById('theme-toggle');
@@ -28,8 +23,7 @@
   }
 
   function getRenderedPolarity() {
-    var stored = getStoredTheme();
-    return stored || getSystemPolarity();
+    return getStoredTheme() || getSystemPolarity();
   }
 
   function applyThemeState(storedOverride, animate) {
@@ -39,7 +33,7 @@
       transitionTimer = setTimeout(function () {
         root.classList.remove('theme-transitioning');
         transitionTimer = null;
-      }, 320);
+      }, 300);
     }
 
     var resolved = storedOverride || getSystemPolarity();
@@ -109,14 +103,14 @@
     }
   });
 
-  // 2. Platform shortcut hint (⌘K on Apple devices, Ctrl K elsewhere)
+  // Platform shortcut hint (⌘K on Apple devices, Ctrl K elsewhere)
   var shortcutKbd = document.getElementById('search-shortcut-kbd');
   if (shortcutKbd) {
     var isApple = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
     shortcutKbd.textContent = isApple ? '⌘K' : 'Ctrl K';
   }
 
-  // 3. Fixed Masthead Frosted Blur on Scroll
+  // Fixed Masthead Frosted Blur on Scroll
   var navBlurStack = document.querySelector('.nav-blur-stack');
   var siteHeader = document.getElementById('site-header');
   if (navBlurStack || siteHeader) {
@@ -132,97 +126,7 @@
     window.addEventListener('scroll', syncScrollState, { passive: true });
   }
 
-  // 4. Responsive Site Navigation (ResizeObserver track-aware measurement + native popover sync)
-  var headerInner = siteHeader ? siteHeader.querySelector('.header-inner') : null;
-  var mastBrand = siteHeader ? siteHeader.querySelector('.mast-brand') : null;
-  var mastCenter = siteHeader ? siteHeader.querySelector('.mast-center') : null;
-  var mastActions = siteHeader ? siteHeader.querySelector('.mast-actions') : null;
-  var siteMenu = document.getElementById('site-menu');
-  var forceSyncNavLayout = function () {};
-
-  if (siteHeader && headerInner && siteMenu) {
-    var lastCollapsedWidth = 0;
-
-    var fitsWithoutTrackOverlap = function () {
-      var rootFontPx = parseFloat(window.getComputedStyle(root).fontSize) || 16;
-      if (window.innerWidth < rootFontPx * 45) return false;
-      if (headerInner.scrollWidth > headerInner.clientWidth + 1) return false;
-      if (mastBrand && mastBrand.scrollWidth > mastBrand.clientWidth + 1) return false;
-      if (mastCenter && mastCenter.scrollWidth > mastCenter.clientWidth + 1) return false;
-      if (mastActions && mastActions.scrollWidth > mastActions.clientWidth + 1) return false;
-      if (mastCenter && mastActions) {
-        var centerRect = mastCenter.getBoundingClientRect();
-        var actionsRect = mastActions.getBoundingClientRect();
-        if (centerRect.right > actionsRect.left - 8) return false;
-      }
-      return true;
-    };
-
-    var syncNavLayout = function (forceMeasure) {
-      var currentlyWide = siteHeader.classList.contains('is-wide');
-      var currentWidth = siteHeader.clientWidth;
-
-      if (!currentlyWide && !forceMeasure && currentWidth <= lastCollapsedWidth) {
-        return;
-      }
-
-      var wasOpen = false;
-      try {
-        wasOpen = !currentlyWide && siteMenu.matches(':popover-open');
-      } catch (_e) {
-        wasOpen = false;
-      }
-
-      siteHeader.classList.add('is-measuring', 'is-wide');
-      siteMenu.removeAttribute('popover');
-
-      var fitsInline = fitsWithoutTrackOverlap();
-
-      if (fitsInline) {
-        lastCollapsedWidth = 0;
-      } else {
-        lastCollapsedWidth = currentWidth;
-        siteHeader.classList.remove('is-wide');
-        siteMenu.setAttribute('popover', 'auto');
-        if (wasOpen && typeof siteMenu.showPopover === 'function') {
-          try {
-            siteMenu.showPopover();
-          } catch (_e) {}
-        }
-      }
-
-      window.requestAnimationFrame(function () {
-        siteHeader.classList.remove('is-measuring');
-      });
-    };
-
-    forceSyncNavLayout = function () {
-      syncNavLayout(true);
-    };
-
-    syncNavLayout(true);
-
-    if ('ResizeObserver' in window) {
-      var navObserver = new ResizeObserver(function () {
-        syncNavLayout(false);
-      });
-      navObserver.observe(siteHeader);
-    } else {
-      window.addEventListener('resize', forceSyncNavLayout, { passive: true });
-    }
-
-    siteMenu.addEventListener('click', function (event) {
-      var link = event.target.closest('a');
-      if (!link) return;
-      if (!siteHeader.classList.contains('is-wide') && typeof siteMenu.hidePopover === 'function') {
-        try {
-          siteMenu.hidePopover();
-        } catch (_e) {}
-      }
-    });
-  }
-
-  // 5. Fallback for <dialog closedby="any"> light-dismiss & declarative command="show-modal"
+  // Fallback for <dialog closedby="any"> light-dismiss in Safari
   if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
     var isOutsideDialog = function (event, dialog) {
       var r = dialog.getBoundingClientRect();
@@ -243,12 +147,13 @@
     });
   }
 
+  // Progressive fallback for declarative command="show-modal" on #search-trigger
   var searchTrigger = document.getElementById('search-trigger');
   var searchDialog = document.getElementById('search-dialog');
   var supportsInvokerCommands =
     typeof HTMLButtonElement !== 'undefined' && 'commandForElement' in HTMLButtonElement.prototype;
 
-  function focusAndSelectModalInput() {
+  function focusSearchInput() {
     var input = document.getElementById('modal-search-input');
     if (input) {
       input.focus();
@@ -261,7 +166,7 @@
     if (!searchDialog.open && typeof searchDialog.showModal === 'function') {
       searchDialog.showModal();
     }
-    focusAndSelectModalInput();
+    focusSearchInput();
   }
 
   if (searchTrigger) {
@@ -269,7 +174,7 @@
       if (!supportsInvokerCommands) {
         openSearchModal();
       } else {
-        window.requestAnimationFrame(focusAndSelectModalInput);
+        window.requestAnimationFrame(focusSearchInput);
       }
     });
   }
@@ -278,6 +183,5 @@
     toggleTheme: toggleTheme,
     openSearchModal: openSearchModal,
     getRenderedPolarity: getRenderedPolarity,
-    syncNavLayout: forceSyncNavLayout,
   };
 })();
