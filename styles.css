@@ -11,7 +11,7 @@
   --paper-elevated: #eeece4;
   --paper-hover: #ece9df;
   --plate-bg: #f4f4f2;
-  --plate-bg-hover: #ecece8;
+  --plate-bg-hover: #f4f4f2;
   --plate-ink: #111110;
   --plate-ink-secondary: #43423e;
   --plate-ink-muted: #65635d;
@@ -36,8 +36,8 @@
     --paper: #111110;
     --paper-elevated: #191917;
     --paper-hover: #1d1d1a;
-    --plate-bg: #eceae4;
-    --plate-bg-hover: #e5e3dc;
+    --plate-bg: #f4f4f2;
+    --plate-bg-hover: #f4f4f2;
     --plate-ink: #111110;
     --plate-ink-secondary: #43423e;
     --plate-ink-muted: #5c5a54;
@@ -552,16 +552,40 @@ body {
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Pure white or transparent packshots: multiply ONLY (never combine filter + mix-blend-mode
+   on the same element; iOS/iPadOS 26 WebKit drops multiply when filter is present). */
 .entry-img--packshot {
   object-fit: contain;
   mix-blend-mode: multiply;
-  filter: brightness(1.05) contrast(1.06) saturate(0.95);
+  filter: none;
 }
 
 .entry-img--lifestyle {
   object-fit: cover;
   mix-blend-mode: normal;
   filter: none;
+}
+
+/* Calibrated studio-sweep backdrop harmonization (never combine filter + mix-blend-mode: multiply
+   on the same element due to the iOS/iPadOS 26 WebKit compositor bug). */
+.entry-img--backdrop-white {
+  mix-blend-mode: multiply;
+  filter: none;
+}
+
+.entry-img--backdrop-cool-white {
+  mix-blend-mode: normal;
+  filter: brightness(0.986) sepia(0.032);
+}
+
+.entry-img--backdrop-light-grey {
+  mix-blend-mode: normal;
+  filter: brightness(1.021) sepia(0.015);
+}
+
+.entry-img--backdrop-mid-grey {
+  mix-blend-mode: normal;
+  filter: brightness(1.068) contrast(1.01) sepia(0.03);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -955,7 +979,7 @@ body {
     border-color: ButtonText;
   }
 
-  .entry-img--packshot {
+  .entry-img {
     mix-blend-mode: normal;
     filter: none;
   }

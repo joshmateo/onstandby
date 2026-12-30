@@ -43,7 +43,8 @@ export const SHEET_COLUMNS = Object.freeze([
 ]);
 
 // Deterministic output keys for every item in data/onstandby.json
-// Optional `is_packshot` (boolean, defaults to true when omitted) appears immediately after `image_url` when set.
+// Optional `is_packshot` (boolean) and `image_backdrop` ("cool-white" | "light-grey" | "mid-grey")
+// appear immediately after `image_url` in that order when set.
 export const ITEM_KEYS = Object.freeze([
   'id',
   'title',
@@ -59,21 +60,7 @@ export const ITEM_KEYS = Object.freeze([
   'notes',
 ]);
 
-export const ITEM_KEYS_WITH_PACKSHOT = Object.freeze([
-  'id',
-  'title',
-  'brand',
-  'category',
-  'status',
-  'price_usd',
-  'specs',
-  'url',
-  'image_url',
-  'is_packshot',
-  'source_domain',
-  'added_date',
-  'notes',
-]);
+export const VALID_IMAGE_BACKDROPS = new Set(['white', 'cool-white', 'light-grey', 'mid-grey']);
 
 export const VALID_STATUSES = new Set(['open', 'owned', 'archived']);
 const ID_PATTERN = /^ss-\d{3,}$/;
@@ -316,7 +303,7 @@ export function extractRawObjects(rawContent, formatHint = '') {
   return matrixToObjects(parseCsv(rawContent));
 }
 
-const OPTIONAL_SHEET_COLUMNS = Object.freeze(['brand', 'image_url', 'is_packshot']);
+const OPTIONAL_SHEET_COLUMNS = Object.freeze(['brand', 'image_url', 'is_packshot', 'image_backdrop']);
 const ALL_KNOWN_SHEET_COLUMNS = Object.freeze([...SHEET_COLUMNS, ...OPTIONAL_SHEET_COLUMNS]);
 
 function matrixToObjects(matrix) {
@@ -483,6 +470,18 @@ function normalizeOptionalPackshot(rawValue, id) {
   throw new Error(`Invalid is_packshot value for ${id}: "${rawValue}" (expected boolean)`);
 }
 
+function normalizeOptionalBackdrop(rawValue, id) {
+  if (rawValue === undefined || rawValue === null) return undefined;
+  const text = String(rawValue).trim().toLowerCase();
+  if (!text) return undefined;
+  if (!VALID_IMAGE_BACKDROPS.has(text)) {
+    throw new Error(
+      `Invalid image_backdrop "${rawValue}" for ${id} (expected one of: ${[...VALID_IMAGE_BACKDROPS].join(', ')})`
+    );
+  }
+  return text;
+}
+
 function buildCanonicalItem(fields) {
   const item = {
     id: fields.id,
@@ -497,6 +496,9 @@ function buildCanonicalItem(fields) {
   };
   if (typeof fields.is_packshot === 'boolean') {
     item.is_packshot = fields.is_packshot;
+  }
+  if (typeof fields.image_backdrop === 'string' && fields.image_backdrop) {
+    item.image_backdrop = fields.image_backdrop;
   }
   item.source_domain = fields.source_domain;
   item.added_date = fields.added_date;
@@ -1017,6 +1019,7 @@ export function normalizeItems(rawObjects) {
     const url = normalizeUrl(raw.url, id, 'url');
     const image_url = normalizeImageUrl(raw.image_url, id);
     const is_packshot = normalizeOptionalPackshot(raw.is_packshot, id);
+    const image_backdrop = normalizeOptionalBackdrop(raw.image_backdrop, id);
     const source_domain = extractSourceDomain(url);
     const brand = inferBrand({
       title,
@@ -1041,6 +1044,7 @@ export function normalizeItems(rawObjects) {
       url,
       image_url,
       is_packshot,
+      image_backdrop,
       source_domain,
       added_date,
       notes,
@@ -1076,6 +1080,13 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       const resolvedPackshot =
         typeof item.is_packshot === 'boolean' ? item.is_packshot : cachedPackshot;
 
+      const cachedBackdrop =
+        cached && cached.url === item.url && VALID_IMAGE_BACKDROPS.has(cached.image_backdrop)
+          ? cached.image_backdrop
+          : undefined;
+      const resolvedBackdrop =
+        typeof item.image_backdrop === 'string' ? item.image_backdrop : cachedBackdrop;
+
       if (
         !refreshImages &&
         !item.image_url &&
@@ -1095,6 +1106,7 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
           url: item.url,
           image_url: cached.image_url,
           is_packshot: resolvedPackshot,
+          image_backdrop: resolvedBackdrop,
           source_domain: item.source_domain,
           added_date: item.added_date,
           notes: item.notes,
@@ -1106,6 +1118,7 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
         results[idx] = buildCanonicalItem({
           ...item,
           is_packshot: resolvedPackshot,
+          image_backdrop: resolvedBackdrop,
         });
         continue;
       }
@@ -1129,6 +1142,7 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
         url: item.url,
         image_url,
         is_packshot: resolvedPackshot,
+        image_backdrop: resolvedBackdrop,
         source_domain: item.source_domain,
         added_date: item.added_date,
         notes: item.notes,
@@ -1170,7 +1184,23 @@ export function validateCatalogDocument(doc) {
   for (const item of doc.items) {
     const keys = Object.keys(item);
     const hasPackshotKey = Object.prototype.hasOwnProperty.call(item, 'is_packshot');
-    const expectedKeys = hasPackshotKey ? ITEM_KEYS_WITH_PACKSHOT : ITEM_KEYS;
+    const hasBackdropKey = Object.prototype.hasOwnProperty.call(item, 'image_backdrop');
+    const expectedKeys = [
+      'id',
+      'title',
+      'brand',
+      'category',
+      'status',
+      'price_usd',
+      'specs',
+      'url',
+      'image_url',
+      ...(hasPackshotKey ? ['is_packshot'] : []),
+      ...(hasBackdropKey ? ['image_backdrop'] : []),
+      'source_domain',
+      'added_date',
+      'notes',
+    ];
     if (JSON.stringify(keys) !== JSON.stringify(expectedKeys)) {
       throw new Error(
         `Item ${item?.id ?? '<unknown>'} keys must match [${expectedKeys.join(', ')}] in order; got [${keys.join(', ')}]`
@@ -1213,6 +1243,11 @@ export function validateCatalogDocument(doc) {
     }
     if (hasPackshotKey && typeof item.is_packshot !== 'boolean') {
       throw new Error(`Invalid is_packshot for ${item.id}: expected boolean`);
+    }
+    if (hasBackdropKey && !VALID_IMAGE_BACKDROPS.has(item.image_backdrop)) {
+      throw new Error(
+        `Invalid image_backdrop "${item.image_backdrop}" for ${item.id} (expected one of: ${[...VALID_IMAGE_BACKDROPS].join(', ')})`
+      );
     }
     if (item.source_domain !== null && (typeof item.source_domain !== 'string' || !item.source_domain.trim())) {
       throw new Error(`Invalid source_domain for ${item.id}`);

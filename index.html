@@ -415,9 +415,13 @@
 
       if (item.image_url) {
         const img = document.createElement('img');
+        const validBackdrops = new Set(['white', 'cool-white', 'light-grey', 'mid-grey']);
         img.className = isPackshot
           ? 'entry-img entry-img--packshot'
           : 'entry-img entry-img--lifestyle';
+        if (validBackdrops.has(item.image_backdrop)) {
+          img.classList.add(`entry-img--backdrop-${item.image_backdrop}`);
+        }
         img.alt = `${item.title} product photograph courtesy of ${item.brand || item.source_domain}`;
         img.referrerPolicy = 'no-referrer';
         img.loading = 'lazy';

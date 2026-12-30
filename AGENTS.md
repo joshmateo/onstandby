@@ -56,17 +56,18 @@ Every item object must preserve this exact key order:
 7. `specs` (`string`, required): Trimmed technical specification summary (`""` if blank).
 8. `url` (`string | null`, required): Valid `http://` or `https://` official manufacturer or authorized dealer link, or `null` if unset.
 9. `image_url` (`string | null`, required): Verified remote `https://` official manufacturer or authorized dealer image URL (hotlinked directly — **never** a local/relative self-hosted path), or `null` if unavailable.
-10. `is_packshot` (`boolean`, optional — defaults to `true` when omitted): Present immediately after `image_url` when set explicitly. `true` (or omitted) renders studio packshots with `object-fit: contain`, internal padding, `mix-blend-mode: multiply`, and subtle contrast/saturation normalization; `false` renders lifestyle or dark-backdrop photos full-bleed with `object-fit: cover` and no blend mode or padding.
-11. `source_domain` (`string | null`, required): Lowercase hostname of `url` (without `www.`) for transparent per-item source credit, or `null` if `url` is unset.
-12. `added_date` (`string`, required): Valid ISO-8601 calendar date (`YYYY-MM-DD`).
-13. `notes` (`string`, required): Trimmed freeform notes, pricing ranges, or fulfillment annotations (`""` if blank).
+10. `is_packshot` (`boolean`, optional — defaults to `true` when omitted): Present immediately after `image_url` when set explicitly. `true` (or omitted) renders studio packshots with `object-fit: contain` and uniform internal padding; `false` renders edge-to-edge full-bleed with `object-fit: cover` and no padding.
+11. `image_backdrop` (`"white" | "cool-white" | "light-grey" | "mid-grey"`, optional): Present after `image_url` / `is_packshot` for studio photographs needing explicit backdrop harmonization. `"white"` applies `mix-blend-mode: multiply` with `filter: none` to full-bleed white-sweep shots (`is_packshot: false`). `"cool-white"`, `"light-grey"`, and `"mid-grey"` apply `mix-blend-mode: normal` with a calibrated brightness/warmth filter matched to `--plate-bg` (`#f4f4f2`) for uniform off-white or grey sweeps (e.g., `#f5f5f7`, `#efefef`, `#e0e0e0`), avoiding the iOS/iPadOS 26 WebKit bug where combining `filter` + `mix-blend-mode: multiply` drops blending and renders opaque white boxes.
+12. `source_domain` (`string | null`, required): Lowercase hostname of `url` (without `www.`) for transparent per-item source credit, or `null` if `url` is unset.
+13. `added_date` (`string`, required): Valid ISO-8601 calendar date (`YYYY-MM-DD`).
+14. `notes` (`string`, required): Trimmed freeform notes, pricing ranges, or fulfillment annotations (`""` if blank).
 
 ---
 
 ## Attribution & No Self-Hosted Third-Party Imagery Policy
 
 - **No Self-Hosted Third-Party Images:** Never download, commit, or re-host manufacturer or dealer product photographs in this repository (do **not** create `assets/items/` or store third-party media files in git). This repository contains only source code and factual catalog metadata under the MIT license.
-- **Direct Hotlinking & CSS Harmonization:** Render remote `image_url` assets directly with `referrerpolicy="no-referrer"`, `loading="lazy"`, and `decoding="async"` inside fixed-aspect tinted containers (`--plate-bg`). Packshots (`is_packshot !== false`) use `object-fit: contain`, uniform padding, `mix-blend-mode: multiply`, and `filter: brightness(1.05) contrast(1.06) saturate(0.95)`; lifestyle shots (`is_packshot === false`) use full-bleed `object-fit: cover` without `multiply` or padding.
+- **Direct Hotlinking & WebKit-Safe CSS Harmonization:** Render remote `image_url` assets directly with `referrerpolicy="no-referrer"`, `loading="lazy"`, and `decoding="async"` inside fixed-aspect tinted containers (`--plate-bg: #f4f4f2`). Pure white or transparent packshots (`is_packshot !== false`, no `image_backdrop`) use `object-fit: contain`, uniform padding, and `mix-blend-mode: multiply` with **no `filter`** (never combine `filter` and `mix-blend-mode` on the same element due to the iOS/iPadOS 26 WebKit compositor bug). Studio-sweep photos with `image_backdrop` (`cool-white`, `light-grey`, `mid-grey`) use `mix-blend-mode: normal` with a calibrated tone filter matched to `--plate-bg`.
 - **Resilient Typographic Fallback:** Every `<img>` must attach an `onerror` fallback handler that swaps a failed image (e.g., 403/404) with a minimal typographic fallback card displaying the item's brand, title, and category/specs so the grid never breaks.
 - **Brand & Source Provenance:** Every item displayed in the UI must credit its `brand` and link directly to its `url` (`source_domain`), alongside the editorial rights and non-affiliation disclosure in the page colophon.
 
