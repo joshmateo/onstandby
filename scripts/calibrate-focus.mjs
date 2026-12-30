@@ -259,6 +259,7 @@ function rebuildItemWithFocus(item, focus) {
     'is_packshot',
     'image_backdrop',
     'image_focus',
+    'image_locked',
     'source_domain',
     'added_date',
     'notes',

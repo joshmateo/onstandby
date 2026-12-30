@@ -49,11 +49,14 @@
       "price_usd": 90,
       "specs": "Shielded 22 AWG reverse-wound coiled cable, black paracord with silver/black sleeving, CNC aluminum USB-C to USB-A, detachable 1B push-pull connector",
       "url": "https://mechcables.com/products/22awg-black-silver-cnc-push-pull-cable",
-      "image_url": "https://mechcables.com/cdn/shop/products/DSC_0457.jpg?v=1668727625&width=1000",
+      "image_url": "https://cdn.shopify.com/s/files/1/0298/7845/2361/products/DSC_0456.jpg?v=1668727625",
+      "is_packshot": false,
       "image_focus": {
-        "x": 49.9,
-        "y": 49.9
+        "x": 48.9,
+        "y": 44.7,
+        "position": "50% 28.8%"
       },
+      "image_locked": true,
       "source_domain": "mechcables.com",
       "added_date": "2026-12-29",
       "notes": "Frontrunner; also comparing DogeMods and Space Cables (~$65-$110). Pairs with Work Louder Knob1."
@@ -88,11 +91,13 @@
       "price_usd": 79.99,
       "specs": "CNC aluminum articulating clamp arm, foldable 360-degree swivel joints, native magnetic mount for iPad Air M4 (11\" / 13\")",
       "url": "https://kuxiu.co/products/x36-stand",
-      "image_url": "https://kuxiu.co/cdn/shop/files/2_b348edb9-e75b-4d28-b30e-abda5a1aa899.png?v=1752062987&width=1000",
+      "image_url": "https://cdn.shopify.com/s/files/1/0548/8594/1300/files/X36_1.png?v=1752062987",
+      "is_packshot": false,
       "image_focus": {
-        "x": 50.4,
-        "y": 57.9
+        "x": 49.8,
+        "y": 49.9
       },
+      "image_locked": true,
       "source_domain": "kuxiu.co",
       "added_date": "2026-12-29",
       "notes": "Base price ($119.99 list); up to $120 depending on Hub or Pro MAX configuration."
@@ -293,11 +298,12 @@
       "price_usd": 299,
       "specs": "Recycled aluminum domed base with stainless steel tilt hinge (Tabletop) or flush aluminum enclosure (Wall Mounted), 7\" square Liquid Retina Multi-Touch display (1088x1088 at 220 ppi, 0.3-500 nits, True Tone), A18 chip with Secure Exclaves and Siri AI, 12MP Center Stage camera, Spatial Audio speaker array with down-firing woofer and four beamforming mics, Wi-Fi 6E + Bluetooth 6.0 + Thread",
       "url": "https://www.apple.com/apple-homeview/",
-      "image_url": "https://www.apple.com/v/apple-homeview/c/images/meta/apple-homeview__lk7n65hb6bm2_og.png",
+      "image_url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/homeview-select-silver-202610?wid=1600&hei=1600&fmt=png-alpha",
       "image_focus": {
         "x": 49.9,
-        "y": 51
+        "y": 50.1
       },
+      "image_locked": true,
       "source_domain": "apple.com",
       "added_date": "2026-12-29",
       "notes": "Both Tabletop (Silver, Starlight, Rose Pink, Space Gray) and Wall Mounted (Silver, Space Gray; optional Power Mount $59.95-$79.95) models retail at $299."
@@ -311,13 +317,13 @@
       "price_usd": 329,
       "specs": "4.75 mm ultra-thin 75% machined aluminum mechanical keyboard for Mac, configurable haptic feedback, swappable M-Dial, USB-C + Bluetooth",
       "url": "https://electronicmaterialsoffice.com/",
-      "image_url": "https://electronicmaterialsoffice.com/assets/images/checkout-modal-altar-ii-us-layout.webp",
+      "image_url": "https://electronicmaterialsoffice.com/assets/images/altar-ii-hero-last-frame.webp",
       "is_packshot": false,
-      "image_backdrop": "mid-grey",
       "image_focus": {
-        "x": 49.8,
-        "y": 49.7
+        "x": 49.9,
+        "y": 51.6
       },
+      "image_locked": true,
       "source_domain": "electronicmaterialsoffice.com",
       "added_date": "2026-12-29",
       "notes": "Pre-ordered; ships Summer 2027."
@@ -393,13 +399,12 @@
       "price_usd": 1599,
       "specs": "Machined aluminum enclosure with 100x100 mm VESA mount adapter, 27\" 5K Retina IPS panel (5120x2880 at 218 ppi, 600 nits, P3 wide color), 12MP Ultra Wide Center Stage camera, six-speaker Spatial Audio array, Thunderbolt host port (96W charging) + three USB-C ports",
       "url": "https://www.apple.com/studio-display/",
-      "image_url": "https://www.apple.com/v/studio-display/f/images/meta/studio-display_overview__cc7vair07fjm_og.png",
-      "is_packshot": false,
-      "image_backdrop": "white",
+      "image_url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/studio-display-og-202603?wid=1600&hei=1600&fmt=png-alpha",
       "image_focus": {
-        "x": 49.9,
-        "y": 50.8
+        "x": 50.1,
+        "y": 49.9
       },
+      "image_locked": true,
       "source_domain": "apple.com",
       "added_date": "2026-12-29",
       "notes": "Pairs with Ergotron LX Pro Desk Monitor Arm (Tall Pole), BenQ ScreenBar Halo 2, and CAMVATE VESA Monitor Cheese Plate."
@@ -497,11 +502,12 @@
       "price_usd": 117.9,
       "specs": "Unbalanced 75-ohm miniature coaxial copper conductors with 100% coverage Ultra High Density Spiral Shield, 3 ft stereo pair (two GOLD RCA-RCA-03 mono cables), dual gold-contact straight male RCA plugs",
       "url": "https://mogamicable.com/category/products/gold-RCA-RCA_6_12.php",
-      "image_url": "https://mogamicable.com/category/images/large/GOLD_RCA-RCA.jpg",
+      "image_url": "https://cdn.shopify.com/s/files/1/0268/0972/9087/files/74139244-bf5a-425d-bcdc-09127c10d17e_9279c8b0-5836-478c-8e02-e019a9d19462.jpg?v=1796198329&width=1600",
       "image_focus": {
-        "x": 50.8,
-        "y": 49.1
+        "x": 37.3,
+        "y": 62.6
       },
+      "image_locked": true,
       "source_domain": "mogamicable.com",
       "added_date": "2026-12-29",
       "notes": "Pair price (2 x $58.95 for 3 ft). System cabling for Victrola Stream Carbon to Cambridge Audio Evo 150."

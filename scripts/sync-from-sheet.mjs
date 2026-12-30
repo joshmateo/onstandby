@@ -524,6 +524,9 @@ function buildCanonicalItem(fields) {
   if (fields.image_focus && typeof fields.image_focus === 'object' && !Array.isArray(fields.image_focus)) {
     item.image_focus = fields.image_focus;
   }
+  if (fields.image_locked === true) {
+    item.image_locked = true;
+  }
   item.source_domain = fields.source_domain;
   item.added_date = fields.added_date;
   item.notes = fields.notes;
@@ -1174,6 +1177,24 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       const cached = existingById.get(item.id);
       const isComparison = isMultiBrandComparisonRow(item);
 
+      // Curated, human-verified imagery: never re-resolve or overwrite (edit data/onstandby.json to change).
+      if (
+        cached &&
+        cached.image_locked === true &&
+        typeof cached.image_url === 'string' &&
+        /^https:\/\//i.test(cached.image_url)
+      ) {
+        results[idx] = buildCanonicalItem({
+          ...item,
+          image_url: cached.image_url,
+          is_packshot: typeof cached.is_packshot === 'boolean' ? cached.is_packshot : undefined,
+          image_backdrop: VALID_IMAGE_BACKDROPS.has(cached.image_backdrop) ? cached.image_backdrop : undefined,
+          image_focus: cached.image_focus,
+          image_locked: true,
+        });
+        continue;
+      }
+
       if (!item.url) {
         if (
           !isComparison &&
@@ -1372,6 +1393,7 @@ export function validateCatalogDocument(doc) {
     const hasPackshotKey = Object.prototype.hasOwnProperty.call(item, 'is_packshot');
     const hasBackdropKey = Object.prototype.hasOwnProperty.call(item, 'image_backdrop');
     const hasFocusKey = Object.prototype.hasOwnProperty.call(item, 'image_focus');
+    const hasLockedKey = Object.prototype.hasOwnProperty.call(item, 'image_locked');
     const expectedKeys = [
       'id',
       'title',
@@ -1385,6 +1407,7 @@ export function validateCatalogDocument(doc) {
       ...(hasPackshotKey ? ['is_packshot'] : []),
       ...(hasBackdropKey ? ['image_backdrop'] : []),
       ...(hasFocusKey ? ['image_focus'] : []),
+      ...(hasLockedKey ? ['image_locked'] : []),
       'source_domain',
       'added_date',
       'notes',
@@ -1435,6 +1458,9 @@ export function validateCatalogDocument(doc) {
       }
     } else if (hasFocusKey) {
       throw new Error(`Item ${item.id} must omit image_focus when image_url is null`);
+    }
+    if (hasLockedKey && item.image_locked !== true) {
+      throw new Error(`Invalid image_locked for ${item.id}: expected true (omit the key when unlocked)`);
     }
     if (hasPackshotKey && typeof item.is_packshot !== 'boolean') {
       throw new Error(`Invalid is_packshot for ${item.id}: expected boolean`);
