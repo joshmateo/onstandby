@@ -88,6 +88,8 @@ const KNOWN_BRAND_RULES = [
   { test: /^benq\b/i, brand: 'BenQ' },
   { test: /^apple\b/i, brand: 'Apple' },
   { test: /^electronic materials office\b/i, brand: 'Electronic Materials Office' },
+  { test: /^bright tangerine\b/i, brand: 'Bright Tangerine' },
+  { test: /^camvate\b/i, brand: 'CAMVATE' },
   { test: /^svs\b/i, brand: 'SVS' },
   { test: /^mechcables\b/i, brand: 'Mechcables' },
 ];
@@ -110,10 +112,12 @@ const DOMAIN_BRAND_MAP = new Map([
   ['benq.com', 'BenQ'],
   ['apple.com', 'Apple'],
   ['electronicmaterialsoffice.com', 'Electronic Materials Office'],
+  ['brighttangerine.com', 'Bright Tangerine'],
+  ['camvate.com', 'CAMVATE'],
 ]);
 
 const NON_PRODUCT_ASSET_RE =
-  /(?:favicon|apple-touch-icon|\/cursors?\/|echo\.png|fc-free-badge|designaward|award|chevron|close\.svg|\.svg(?:\?|$)|sticker-\d|wrk_?mat|wrk_cable|accessories-thumb|accessories-(?:mat|case|cap|booster)|m-dial-pack|desk-mat|rigid-case|typical-contents|in-the-box|native-app-|logo\.png)/i;
+  /(?:favicon|apple-touch-icon|\/cursors?\/|echo\.png|fc-free-badge|designaward|award|chevron|close\.svg|\.svg(?:\?|$)|sticker-\d|wrk_?mat|wrk_cable|accessories-thumb|accessories-(?:mat|case|cap|booster)|m-dial-pack|desk-mat|rigid-case|typical-contents|in-the-box|native-app-|logo\.png|\/u_file\/[^/]+\/[^/]+\/\d+\/(?:\d+\/)?photo\/)/i;
 
 const LIFESTYLE_OR_BANNER_RE =
   /(?:lifestyle|in[_-]?context|in[_-]?situ|insitu|environmental|open-graph|og-card|og[_-]image|film-poster|framerusercontent\.com\/assets\/|framerusercontent\.com\/images\/|unselect-gallery|stakes|monitor-lighting|comprehensive-lighting)/i;
@@ -878,7 +882,7 @@ function extractCandidatesFromHtml(html, pageUrl) {
   return { candidates, vendorHint, shopifyOriginOverride };
 }
 
-export async function fetchProductSourceMedia(pageUrl) {
+export async function fetchProductSourceMedia(pageUrl, { title = '' } = {}) {
   if (!pageUrl) return { image_url: null, vendorHint: null };
 
   const rawCandidates = [];
@@ -918,6 +922,48 @@ export async function fetchProductSourceMedia(pageUrl) {
                 isVariantMatch: matchesVariant,
                 isPrimaryProduct: numericVariant !== null ? matchesVariant : idx === 0,
                 position: matchesVariant ? 0 : idx,
+              });
+            }
+          });
+        }
+      }
+    } catch {
+      // Fall through to HTML metadata parsing
+    }
+  }
+
+  const collectionPathMatch = !isShopifyProductJson
+    ? parsedUrl.pathname.match(/^(.*\/collections\/[^/?#]+)\/?$/i)
+    : null;
+  if (collectionPathMatch) {
+    try {
+      const jsonEndpoint = `${parsedUrl.origin}${collectionPathMatch[1]}/products.json?limit=50`;
+      const res = await fetch(jsonEndpoint, {
+        headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.ok && (res.headers.get('content-type') || '').includes('json')) {
+        const data = await res.json();
+        const products = Array.isArray(data?.products) ? data.products : [];
+        const parenMatch = String(title || '').match(/\(([^)]+)\)/);
+        const variantPhrase = parenMatch ? parenMatch[1].trim().toLowerCase() : '';
+        const matching = variantPhrase
+          ? products.filter((p) => String(p?.title || '').toLowerCase().includes(variantPhrase))
+          : products;
+        const chosen = matching[0] || products[0];
+        if (chosen) {
+          isShopifyProductJson = true;
+          if (chosen.vendor) vendorHint = String(chosen.vendor).trim();
+          const images = Array.isArray(chosen.images) ? chosen.images : [];
+          images.slice(0, 4).forEach((img, idx) => {
+            if (!img?.src) return;
+            const rewritten = rewriteShopifyCdnToStorefront(img.src, pageUrl);
+            if (rewritten) {
+              rawCandidates.push({
+                url: rewritten,
+                isVariantMatch: Boolean(variantPhrase),
+                isPrimaryProduct: idx === 0,
+                position: idx,
               });
             }
           });
@@ -1228,7 +1274,7 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
         continue;
       }
 
-      const { image_url, vendorHint } = await fetchProductSourceMedia(item.url);
+      const { image_url, vendorHint } = await fetchProductSourceMedia(item.url, { title: item.title });
       const brand = inferBrand({
         title: item.title,
         specs: item.specs,

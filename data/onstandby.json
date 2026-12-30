@@ -1,7 +1,7 @@
 {
   "source": "https://docs.google.com/spreadsheets/d/1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o/edit",
   "sheet": "OnStandby",
-  "synced_at": "2026-12-30T02:02:29Z",
+  "synced_at": "2026-12-30T03:34:53Z",
   "items": [
     {
       "id": "os-001",
@@ -158,10 +158,13 @@
       "price_usd": null,
       "specs": "75-ohm S/PDIF silver-plated OFC digital coaxial interconnect",
       "url": "https://silversonic.com/products/digital-cables/d-750/",
-      "image_url": "https://silversonic.com/wp-content/uploads/2017/03/D-750-01-e1492209009554.jpg",
+      "image_url": "https://tienda.lyricaudio.com/wp-content/uploads/2025/06/D-750-02.jpg",
+      "is_packshot": false,
+      "image_backdrop": "white",
       "image_focus": {
-        "x": 49.9,
-        "y": 47
+        "x": 50.9,
+        "y": 50.1,
+        "position": "57.7% 50%"
       },
       "source_domain": "silversonic.com",
       "added_date": "2026-12-29",
@@ -315,6 +318,46 @@
       "source_domain": "electronicmaterialsoffice.com",
       "added_date": "2026-12-29",
       "notes": "Pre-ordered; ships Summer 2027."
+    },
+    {
+      "id": "os-018",
+      "title": "Bright Tangerine Titan Arm 2 (London Fog)",
+      "brand": "Bright Tangerine",
+      "category": "Desk & Peripherals",
+      "status": "open",
+      "price_usd": 199,
+      "specs": "Matte black anodized aluminum and stainless steel articulating arm, 11\" reach, 11 lb load capacity, gradient friction clutch, interchangeable 3/8\"-16 and 1/4\"-20 adapters",
+      "url": "https://brighttangerine.com/collections/titan-arm-2",
+      "image_url": "https://brighttangerine.com/cdn/shop/files/B3000_0034-Titan-Arm-2-Ti-3-8-AT-1-4-AT-London-Fog_00_web.png?v=1772900147&width=1000",
+      "image_focus": {
+        "x": 49.7,
+        "y": 46.8,
+        "shift": [
+          0,
+          3.2
+        ]
+      },
+      "source_domain": "brighttangerine.com",
+      "added_date": "2026-12-29",
+      "notes": "Mounts Teenage Engineering CM-15 off Studio Display VESA plate."
+    },
+    {
+      "id": "os-019",
+      "title": "CAMVATE VESA Monitor Cheese Plate",
+      "brand": "CAMVATE",
+      "category": "Desk & Peripherals",
+      "status": "open",
+      "price_usd": 59.94,
+      "specs": "Black anodized aluminum, 75x75 / 100x100 / 200x100 mm VESA patterns, 1/4\"-20 and 3/8\"-16 ARRI anti-twist threads (removable handle)",
+      "url": "https://www.camvate.com/products/camvate-multipurpose-cheese-plate-with-vesa-mount-75-x-75mm,-100-x-100mm,-200-x-100mm,-300-x-100mm-3875",
+      "image_url": "https://ueeshop.ly200-cdn.com/u_file/UPBE/UPBE188/2507/31/products/C3875-1.jpg",
+      "image_focus": {
+        "x": 50,
+        "y": 49.9
+      },
+      "source_domain": "camvate.com",
+      "added_date": "2026-12-29",
+      "notes": "Sandwich behind Studio Display VESA mount with M4 x 16 mm black oxide socket screws for Bright Tangerine Titan Arm 2."
     }
   ]
 }

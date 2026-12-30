@@ -29,13 +29,17 @@ test('runBuild compiles dist/ cleanly with pre-rendered gallery cards and passes
   assert.ok(fs.existsSync(path.join(DIST, 'data', 'onstandby.json')));
   assert.equal(fs.existsSync(path.join(DIST, 'assets', 'items')), false);
 
+  const raw = JSON.parse(read('data/onstandby.json'));
+  const viewModel = buildCatalogViewModel(raw);
+  const initialCells = computeCostBreakdown(viewModel, { category: 'all', status: 'all', showAccessories: false });
+
   const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
   assert.ok(html.includes('<title>OnStandby · Josh Mateo</title>'));
   assert.equal(html.includes('\u2014'), false, 'compiled HTML must contain zero em-dashes');
   assert.ok(html.includes('id="cost-breakdown"'), 'filter-reactive cost breakdown strip must be pre-rendered');
-  assert.ok(html.includes('$5,557.99'), 'pre-rendered Standby cost total must appear in initial HTML');
-  assert.ok(html.includes('$329'), 'pre-rendered In Rotation cost total must appear in initial HTML');
-  assert.ok((html.match(/class="object-card"/g) || []).length >= 17, 'all catalog cards must be pre-rendered');
+  assert.ok(html.includes(initialCells[0].value), 'pre-rendered Standby cost total must appear in initial HTML');
+  assert.ok(html.includes(initialCells[1].value), 'pre-rendered In Rotation cost total must appear in initial HTML');
+  assert.ok((html.match(/class="object-card"/g) || []).length >= 19, 'all catalog cards must be pre-rendered');
   assert.ok(html.includes('--img-pos:50% 100%'), 'off-center cover shots must emit calibrated --img-pos');
   assert.ok(html.includes('--img-shift-y:4.6%'), 'off-center packshots must emit calibrated --img-shift-y');
 });
@@ -101,23 +105,30 @@ test('catalog-model normalizes IDs, titles, notes, links, accessories, cross-lin
   assert.equal(byId.get('os-016').outboundUrl, null);
   assert.equal(byId.get('os-017').sanitizedNotes, 'Pre-ordered; ships Summer 2027.');
 
+  // Studio Display VESA mounting chain cross-links (CM-15 <-> Titan Arm 2 <-> CAMVATE Cheese Plate)
+  assert.equal(byId.get('os-018').brand, 'Bright Tangerine');
+  assert.ok(byId.get('os-018').relatedIds.includes('os-013'));
+  assert.ok(byId.get('os-018').relatedIds.includes('os-019'));
+  assert.equal(byId.get('os-019').brand, 'CAMVATE');
+  assert.ok(byId.get('os-019').relatedIds.includes('os-018'));
+
   // Filter-reactive cost breakdown across All / Standby / In Rotation / Accessories
   const allCells = computeCostBreakdown(items, { category: 'all', status: 'all', showAccessories: false });
-  assert.equal(allCells[0].value, '$5,557.99');
+  assert.equal(allCells[0].value, '$5,816.93');
   assert.equal(allCells[1].value, '$329');
-  assert.equal(allCells[2].value, '$5,886.99');
+  assert.equal(allCells[2].value, '$6,145.93');
 
   const standbyCells = computeCostBreakdown(items, { category: 'all', status: 'standby', showAccessories: false });
-  assert.equal(standbyCells[0].value, '$5,557.99');
+  assert.equal(standbyCells[0].value, '$5,816.93');
   assert.equal(standbyCells[1].value, '+$1,377-$1,819');
-  assert.equal(standbyCells[2].value, '~$6,935-$7,377');
+  assert.equal(standbyCells[2].value, '~$7,194-$7,636');
 
   const standbyWithAcc = computeCostBreakdown(items, { category: 'all', status: 'standby', showAccessories: true });
   assert.equal(standbyWithAcc[1].value, '+$1,442-$1,929');
 
   const rotationCells = computeCostBreakdown(items, { category: 'all', status: 'rotation', showAccessories: false });
   assert.equal(rotationCells[0].value, '$329');
-  assert.equal(rotationCells[1].value, '5.6%');
+  assert.equal(rotationCells[1].value, '5.4%');
   assert.equal(rotationCells[2].value, '1 of 2');
 });
 
