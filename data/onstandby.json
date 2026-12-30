@@ -374,7 +374,15 @@
       "price_usd": 3299,
       "specs": "Anodized black aluminum chassis with interchangeable walnut side panels, 317 mm compact width with 6.8\" color LCD and dual-concentric dial, 150W per channel Class D Hypex Ncore amplification, ESS Sabre ES9018K2M DAC, MM phono stage, XLR / RCA / coaxial / optical / HDMI ARC + StreamMagic",
       "url": "https://www.cambridgeaudio.com/usa/en/products/evo/evo-150",
-      "image_url": null,
+      "image_url": "https://cdn.shopify.com/s/files/1/0653/5587/files/Cambridge_Audio_Evo_150_06.png?v=1690399026",
+      "image_focus": {
+        "x": 50,
+        "y": 54.7,
+        "shift": [
+          0,
+          -4.7
+        ]
+      },
       "source_domain": "cambridgeaudio.com",
       "added_date": "2026-12-29",
       "notes": "Pairs with Audiolab 6000CDT, KEF R3 Meta, and KEF KC62."
@@ -408,7 +416,15 @@
       "price_usd": 283,
       "specs": "Matte black aluminum construction (part 45-695-292), 12\" tall pole with 13\" vertical lift and up to 25\" extension, 4-22 lb load capacity, 100x100 / 75x75 mm VESA pivot with integrated cable management and rotation stop",
       "url": "https://www.ergotron.com/en-us/products/product-details/45-695",
-      "image_url": null,
+      "image_url": "https://media.ergotron.com/reserved/parts/lxpro-45-695-292_rear-desk-orig.jpg",
+      "image_focus": {
+        "x": 51.9,
+        "y": 53.2,
+        "shift": [
+          0,
+          -3.2
+        ]
+      },
       "source_domain": "ergotron.com",
       "added_date": "2026-12-29",
       "notes": "Ergotron direct price ($335 MSRP). Replaces Herman Miller Ollin arm for extra vertical clearance with Apple Studio Display."
