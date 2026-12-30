@@ -1423,9 +1423,10 @@ export function validateCatalogDocument(doc) {
     if (typeof item.specs !== 'string') {
       throw new Error(`Invalid specs for ${item.id}`);
     }
-    if (item.url !== null) {
-      normalizeUrl(item.url, item.id, 'url');
+    if (typeof item.url !== 'string' || !item.url.trim()) {
+      throw new Error(`Item ${item.id} has an empty url; every catalog row needs a product url in the Sheet`);
     }
+    normalizeUrl(item.url, item.id, 'url');
     if (item.image_url !== null) {
       normalizeImageUrl(item.image_url, item.id);
       const focusErrors = validateImageFocusObject(item.image_focus, item.id);

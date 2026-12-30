@@ -178,6 +178,37 @@ async function checkImageUrl(item, timeoutMs) {
   }
 }
 
+/**
+ * Product `url` validation: every row needs a non-empty http(s) url that resolves with HTTP 2xx.
+ * Bot-protection responses (401/403/429/999) cannot be verified from CI and are reported as
+ * warnings rather than failures; 404/410/5xx, DNS errors, and timeouts fail the run.
+ */
+const BOT_WALL_STATUSES = new Set([401, 403, 429, 999]);
+
+async function checkProductUrl(item, timeoutMs) {
+  const base = { id: item.id, title: item.title, url: item.url };
+  if (typeof item.url !== 'string' || !item.url.trim()) {
+    return { ...base, level: 'fail', reason: 'empty url' };
+  }
+  if (!/^https?:\/\//i.test(item.url)) {
+    return { ...base, level: 'fail', reason: 'url must be http(s)' };
+  }
+  const headers = { 'User-Agent': USER_AGENT, Accept: 'text/html,*/*;q=0.8' };
+  try {
+    let res = await fetch(item.url, { method: 'HEAD', redirect: 'follow', headers, signal: AbortSignal.timeout(timeoutMs) });
+    if (res.status === 405 || res.status === 501 || res.status === 404 || res.status === 403) {
+      // Some storefronts reject HEAD; confirm with GET before judging.
+      res = await fetch(item.url, { method: 'GET', redirect: 'follow', headers, signal: AbortSignal.timeout(timeoutMs) });
+      if (res.body) await res.body.cancel().catch(() => {});
+    }
+    if (res.status >= 200 && res.status < 300) return { ...base, level: 'ok', status: res.status };
+    if (BOT_WALL_STATUSES.has(res.status)) return { ...base, level: 'warn', status: res.status, reason: `HTTP ${res.status} (bot protection, not verifiable)` };
+    return { ...base, level: 'fail', status: res.status, reason: `HTTP ${res.status}` };
+  } catch (err) {
+    return { ...base, level: 'fail', reason: err?.name === 'TimeoutError' ? `Timed out after ${timeoutMs}ms` : err.message };
+  }
+}
+
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   if (options.help) {
@@ -229,6 +260,36 @@ async function main() {
   );
 
   if (broken.length > 0) {
+    process.exitCode = 1;
+  }
+
+  // Product url validation (empty or non-2xx fails CI).
+  const urlResults = new Array(catalog.items.length);
+  let urlCursor = 0;
+  async function urlWorker() {
+    while (urlCursor < catalog.items.length) {
+      const idx = urlCursor;
+      urlCursor += 1;
+      urlResults[idx] = await checkProductUrl(catalog.items[idx], options.timeoutMs);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(options.concurrency, catalog.items.length) }, () => urlWorker()));
+
+  let urlFails = 0;
+  let urlWarns = 0;
+  for (const r of urlResults) {
+    if (r.level === 'fail') {
+      urlFails += 1;
+      console.error(`[BAD URL] ${r.id} — ${r.title}\n  Reason: ${r.reason}\n  URL:    ${r.url}`);
+    } else if (r.level === 'warn') {
+      urlWarns += 1;
+      console.warn(`[WARN URL] ${r.id} — ${r.reason}: ${r.url}`);
+    }
+  }
+  console.log(
+    `Checked ${urlResults.length} product URLs: ${urlResults.length - urlFails - urlWarns} OK, ${urlWarns} unverifiable (bot protection), ${urlFails} failing.`
+  );
+  if (urlFails > 0) {
     process.exitCode = 1;
   }
 }

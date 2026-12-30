@@ -1,7 +1,7 @@
 {
   "source": "https://docs.google.com/spreadsheets/d/1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o/edit",
   "sheet": "OnStandby",
-  "synced_at": "2026-12-30T04:01:12Z",
+  "synced_at": "2026-12-30T04:13:49Z",
   "items": [
     {
       "id": "os-001",
@@ -87,13 +87,13 @@
       "status": "open",
       "price_usd": 79.99,
       "specs": "CNC aluminum articulating clamp arm, foldable 360-degree swivel joints, native magnetic mount for iPad Air M4 (11\" / 13\")",
-      "url": "https://kuxiu.com/products/x36-stand",
-      "image_url": "https://kuxiu.com/cdn/shop/files/2_b348edb9-e75b-4d28-b30e-abda5a1aa899.png?v=1752062987&width=1000",
+      "url": "https://kuxiu.co/products/x36-stand",
+      "image_url": "https://kuxiu.co/cdn/shop/files/2_b348edb9-e75b-4d28-b30e-abda5a1aa899.png?v=1752062987&width=1000",
       "image_focus": {
         "x": 50.4,
         "y": 57.9
       },
-      "source_domain": "kuxiu.com",
+      "source_domain": "kuxiu.co",
       "added_date": "2026-12-29",
       "notes": "Base price ($119.99 list); up to $120 depending on Hub or Pro MAX configuration."
     },
@@ -290,20 +290,17 @@
       "brand": "Apple",
       "category": "Office & Home",
       "status": "open",
-      "price_usd": null,
-      "specs": "Wall- and desk-mountable smart home display",
-      "url": null,
-      "image_url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/homeview-finish-select-202610-homeview-standalone-space-gray?wid=1200&hei=675&fmt=jpeg&qlt=90&.v=1790972412379",
-      "is_packshot": false,
-      "image_backdrop": "cool-white",
+      "price_usd": 299,
+      "specs": "Recycled aluminum domed base with stainless steel tilt hinge (Tabletop) or flush aluminum enclosure (Wall Mounted), 7\" square Liquid Retina Multi-Touch display (1088x1088 at 220 ppi, 0.3-500 nits, True Tone), A18 chip with Secure Exclaves and Siri AI, 12MP Center Stage camera, Spatial Audio speaker array with down-firing woofer and four beamforming mics, Wi-Fi 6E + Bluetooth 6.0 + Thread",
+      "url": "https://www.apple.com/apple-homeview/",
+      "image_url": "https://www.apple.com/v/apple-homeview/c/images/meta/apple-homeview__lk7n65hb6bm2_og.png",
       "image_focus": {
-        "x": 55.4,
-        "y": 50.1,
-        "position": "71.7% 50%"
+        "x": 49.9,
+        "y": 51
       },
-      "source_domain": null,
+      "source_domain": "apple.com",
       "added_date": "2026-12-29",
-      "notes": "Unreleased / awaiting official Apple product overview page."
+      "notes": "Both Tabletop (Silver, Starlight, Rose Pink, Space Gray) and Wall Mounted (Silver, Space Gray; optional Power Mount $59.95-$79.95) models retail at $299."
     },
     {
       "id": "os-017",
@@ -514,7 +511,7 @@
       "title": "Symbol Audio MAX Turntable Stand",
       "brand": "Symbol Audio",
       "category": "Office & Home",
-      "status": "open",
+      "status": "owned",
       "price_usd": 995,
       "specs": "1\" thick 17-ply Baltic Birch plywood (Black Laminate or Natural Birch), 28\" W x 15.5\" D x 31\" H footprint (up to 175 LPs), vibration-isolated 19.5\" x 15\" turntable platform and passive-ventilated 18.5\" x 15\" x 7\" amplifier shelf, tool-free Tension Lock joinery with removable headphone hook and leveling feet",
       "url": "https://www.symbolaudio.com/products/max-turntable-stand",
