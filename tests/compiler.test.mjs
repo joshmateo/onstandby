@@ -214,6 +214,16 @@ test('HTML output gate enforces single h1, zero em-dashes, anchor integrity, and
     () => validateOutput(emDashHtml, 'index.html', { cssHash: cssBundle.hash, distDir: DIST }),
     /em-dash/
   );
+
+  assert.throws(
+    () =>
+      validateOutput(validHtml, 'index.html', {
+        cssHash: cssBundle.hash,
+        compiledCss: '.object-well--packshot { padding: 1rem; }',
+        distDir: DIST,
+      }),
+    /packshot well rule/
+  );
 });
 
 test('design system catalog skill has zero drift against src/tokens.json, src/styles, and components', () => {

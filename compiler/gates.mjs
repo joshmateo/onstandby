@@ -18,6 +18,23 @@ function findRootScrollbarRules(css) {
   return hits;
 }
 
+function findPaddedPackshotWellRules(css) {
+  const hits = [];
+  const cleaned = (css || '').replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of cleaned.matchAll(/([^{}@][^{}]*)\{([^{}]*)\}/g)) {
+    const selectors = m[1].split(',').map((s) => s.trim());
+    const isWell = selectors.some((s) =>
+      /\.(?:object-well|inspect-well|related-thumb|search-result-thumb)--packshot\b/.test(s)
+    );
+    if (!isWell) continue;
+    const padMatch = m[2].match(/(?:^|[;\s])padding(?:-[a-z-]+)?\s*:\s*([^;]+)/i);
+    if (padMatch && !/^0(?:px|rem|em|%)?(?:\s+0(?:px|rem|em|%)?)*$/i.test(padMatch[1].trim())) {
+      hits.push(`${selectors.join(', ')} { padding: ${padMatch[1].trim()} }`);
+    }
+  }
+  return hits;
+}
+
 export function checkByteBudgets(cssBytes, jsBundles = {}) {
   const fmtKb = (b) => `${(b / 1024).toFixed(1)} KB`;
   if (cssBytes > MAIN_CSS_BUDGET_BYTES) {
@@ -46,6 +63,13 @@ export function validateOutput(html, fileName, { cssHash, jsHashes = {}, compile
   // 2. Root scrollbar flicker guard
   for (const sel of findRootScrollbarRules(compiledCss)) {
     errors.push(`${fileName}: root-level custom scrollbar styling (${sel}) flickers in macOS Chrome; scope it to a rail`);
+  }
+
+  // 2b. WebKit aspect-ratio + padding downward shift guard on packshot wells
+  for (const rule of findPaddedPackshotWellRules(compiledCss)) {
+    errors.push(
+      `${fileName}: packshot well rule (${rule}) must use --well-pad with an absolutely positioned <img> instead of container padding (prevents WebKit downward shift)`
+    );
   }
 
   // 3. Single <h1> per page in document flow (excluding modal <dialog> scopes)
