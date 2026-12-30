@@ -108,7 +108,11 @@ export function normalizeTitle(rawTitle) {
  */
 export function isMultiBrandComparison(item) {
   const combined = `${item.title || ''} ${item.specs || ''} ${item.notes || ''}`;
-  if (/\be\.g\.,?\s+/i.test(item.specs || '') || /\be\.g\.,?\s+/i.test(item.notes || '')) {
+  if (
+    /^comparing\b/i.test(String(item.notes || '').trim()) ||
+    /\be\.g\.,?\s+/i.test(item.specs || '') ||
+    /\be\.g\.,?\s+/i.test(item.notes || '')
+  ) {
     return true;
   }
   if (/^[A-Z][\w.-]+(?:\s+[A-Z][\w.-]+)?\s*\/\s*[A-Z][\w.-]+(?:\s+[A-Z][\w.-]+)?\s*\/\s*[A-Z][\w.-]+/.test(String(item.specs || '').trim())) {
@@ -177,8 +181,31 @@ export function normalizeOutboundLink(item) {
  */
 export function detectAccessory(item) {
   if (typeof item.is_accessory === 'boolean') return item.is_accessory;
-  const text = `${item.title || ''} ${item.specs || ''}`.toLowerCase();
-  return /\b(speaker wire|subwoofer cable|coaxial cable|keyboard cable|coiled usb-c|rca subwoofer)\b/.test(text);
+  const text = `${item.title || ''} ${item.specs || ''} ${item.notes || ''}`.toLowerCase();
+  return /\b(speaker wire|speaker cables?|subwoofer cable|coaxial cable|keyboard cable|coiled usb-c|rca subwoofer|system cabling)\b/.test(
+    text
+  );
+}
+
+/**
+ * Parse an estimated USD price range (e.g., "~$78–$120" or "~$1,299–$1,699") from notes
+ * when exact price_usd is null, for accurate filter-reactive cost breakdowns.
+ */
+export function parsePriceRange(item) {
+  if (typeof item.price_usd === 'number' && Number.isFinite(item.price_usd)) {
+    return null;
+  }
+  const notes = String(item.notes || '').trim();
+  const rangeMatch = notes.match(
+    /~?\s*\$(\d[\d,]*(?:\.\d{2})?)\s*[\u2013-]\s*\$?(\d[\d,]*(?:\.\d{2})?)/
+  );
+  if (!rangeMatch) return null;
+  const min = Number(rangeMatch[1].replace(/,/g, ''));
+  const max = Number(rangeMatch[2].replace(/,/g, ''));
+  if (!Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max < min) {
+    return null;
+  }
+  return { min, max };
 }
 
 /**
@@ -225,12 +252,16 @@ export function sanitizeNotes(rawNotes, item, displayPrice) {
   note = note.replace(/^checked in google keep\.?$/gi, '');
   note = note.replace(/\bchecked in google keep\.?/gi, '');
 
-  // Remove duplicate "Approximate (~$...)" when price is already shown
+  // Remove duplicate "Approximate (~$...)" and price ranges when price is already shown
   if (displayPrice) {
     note = note.replace(/^approximate\s*\([^)]*\)\.?$/gi, '');
+    note = note.replace(
+      /\s*\(\s*~?\s*\$\d[\d,]*(?:\.\d{2})?(?:\s*[\u2013-]\s*\$?\d[\d,]*(?:\.\d{2})?)?\s*\)/gi,
+      ''
+    );
     note = note.replace(/^~?\s*\$\d[\d,]*(?:\.\d{2})?(?:\s*[\u2013-]\s*\$?\d[\d,]*(?:\.\d{2})?)?\s*/i, '');
     if (/^depending on\b/i.test(note)) {
-      note = note.replace(/^depending on\s+/i, 'Varies by edition: ');
+      note = note.replace(/^depending on\s+/i, 'Varies by ');
     }
   }
 
@@ -343,6 +374,7 @@ export function buildCatalogViewModel(rawPayload) {
 
   const preliminary = rawItems.map((item) => {
     const osId = mapToOsId(item.id);
+    const legacyId = /^os-\d{3,}$/.test(osId) ? osId.replace(/^os-/, 'ss-') : String(item.id || '').trim().toLowerCase();
     const { displayTitle: fullTitle, extractedChips } = normalizeTitle(item.title);
     const brand = stripEmDashes(item.brand || '', ' ');
     const displayTitle = stripLeadingBrand(fullTitle, brand);
@@ -354,6 +386,7 @@ export function buildCatalogViewModel(rawPayload) {
       shortLabel: String(item.category || 'Other'),
     };
     const statusInfo = STATUS_META[item.status] || { slug: 'standby', label: 'Standby' };
+    const priceRange = parsePriceRange(item);
     const displayPrice = formatDisplayPrice(item);
     const { outboundUrl, outboundDomain } = normalizeOutboundLink(item);
     const specTokens = tokenizeSpecs(item.specs, extractedChips);
@@ -380,7 +413,7 @@ export function buildCatalogViewModel(rawPayload) {
 
     return {
       osId,
-      legacyId: String(item.id || '').trim().toLowerCase(),
+      legacyId,
       displayTitle,
       fullTitle,
       brand,
@@ -393,6 +426,7 @@ export function buildCatalogViewModel(rawPayload) {
       statusLabel: statusInfo.label,
       isInRotation: item.status === 'owned',
       priceUsd: typeof item.price_usd === 'number' && Number.isFinite(item.price_usd) ? item.price_usd : null,
+      priceRange,
       displayPrice,
       specTokens,
       sanitizedNotes,
@@ -425,3 +459,165 @@ export function buildCatalogViewModel(rawPayload) {
   const withLinks = attachCrossLinks(preliminary).map(({ rawSpecs, rawNotes, ...pub }) => pub);
   return withLinks;
 }
+
+export function formatUsd(amount) {
+  const num = Number.isFinite(amount) ? amount : 0;
+  const isWhole = Math.abs(num - Math.round(num)) < 0.005;
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: isWhole ? 0 : 2,
+    maximumFractionDigits: isWhole ? 0 : 2,
+  }).format(isWhole ? Math.round(num) : num);
+}
+
+function formatUsdRange(min, max) {
+  return `${formatUsd(Math.round(min))}-${formatUsd(Math.round(max))}`;
+}
+
+function summarizeCostGroup(list) {
+  let exactTotal = 0;
+  let exactCount = 0;
+  let rangeMin = 0;
+  let rangeMax = 0;
+  let rangeCount = 0;
+
+  for (const it of list) {
+    if (typeof it.priceUsd === 'number' && Number.isFinite(it.priceUsd)) {
+      exactTotal += it.priceUsd;
+      exactCount += 1;
+    } else if (it.priceRange && typeof it.priceRange.min === 'number' && typeof it.priceRange.max === 'number') {
+      rangeMin += it.priceRange.min;
+      rangeMax += it.priceRange.max;
+      rangeCount += 1;
+    }
+  }
+
+  return {
+    count: list.length,
+    exactTotal: Math.round(exactTotal * 100) / 100,
+    exactCount,
+    rangeMin: Math.round(rangeMin * 100) / 100,
+    rangeMax: Math.round(rangeMax * 100) / 100,
+    rangeCount,
+    unpricedCount: list.length - exactCount - rangeCount,
+  };
+}
+
+/**
+ * Compute the 3-cell Swiss cost breakdown strip for the active category, status, and accessory filters.
+ */
+export function computeCostBreakdown(items, { category = 'all', status = 'all', showAccessories = false } = {}) {
+  const scopePool = items.filter((it) => {
+    if (!showAccessories && it.isAccessory) return false;
+    if (category !== 'all' && it.categorySlug !== category) return false;
+    return true;
+  });
+
+  const standby = summarizeCostGroup(scopePool.filter((it) => it.statusSlug === 'standby'));
+  const rotation = summarizeCostGroup(scopePool.filter((it) => it.statusSlug === 'rotation'));
+  const all = summarizeCostGroup(scopePool);
+
+  if (status === 'standby') {
+    const quotedCount = standby.exactCount + standby.rangeCount;
+    const rangeMeta =
+      standby.rangeCount > 0
+        ? `${standby.rangeCount} range-quoted ${standby.rangeCount === 1 ? 'item' : 'items'}`
+        : 'No range estimates';
+    const projectedValue =
+      standby.rangeCount > 0
+        ? `~${formatUsdRange(standby.exactTotal + standby.rangeMin, standby.exactTotal + standby.rangeMax)}`
+        : formatUsd(standby.exactTotal);
+    const projectedMeta =
+      standby.unpricedCount > 0
+        ? `${quotedCount} of ${standby.count} quoted · ${standby.unpricedCount} unpriced`
+        : `${quotedCount} of ${standby.count} quoted`;
+
+    return [
+      {
+        label: 'Standby Known',
+        led: false,
+        value: formatUsd(standby.exactTotal),
+        meta: `${standby.exactCount} of ${standby.count} priced`,
+      },
+      {
+        label: 'Est. Ranges',
+        led: false,
+        value: standby.rangeCount > 0 ? `+${formatUsdRange(standby.rangeMin, standby.rangeMax)}` : '$0',
+        meta: rangeMeta,
+      },
+      {
+        label: 'Projected Standby',
+        led: false,
+        value: projectedValue,
+        meta: projectedMeta,
+      },
+    ];
+  }
+
+  if (status === 'rotation') {
+    const sharePct = all.exactTotal > 0 ? `${((rotation.exactTotal / all.exactTotal) * 100).toFixed(1)}%` : '0%';
+    const coverageMeta =
+      rotation.count === 0
+        ? 'No items in view'
+        : rotation.unpricedCount > 0
+          ? `${rotation.unpricedCount} unpriced ${rotation.unpricedCount === 1 ? 'item' : 'items'}`
+          : 'All items priced';
+
+    return [
+      {
+        label: 'In Rotation Known',
+        led: true,
+        value: formatUsd(rotation.exactTotal),
+        meta: `${rotation.exactCount} of ${rotation.count} priced`,
+      },
+      {
+        label: 'Share of Known',
+        led: false,
+        value: sharePct,
+        meta: `of ${formatUsd(all.exactTotal)} total known`,
+      },
+      {
+        label: 'Priced Coverage',
+        led: false,
+        value: `${rotation.exactCount} of ${rotation.count}`,
+        meta: coverageMeta,
+      },
+    ];
+  }
+
+  const standbyMeta =
+    standby.rangeCount > 0
+      ? `${standby.exactCount} of ${standby.count} priced · +${formatUsdRange(standby.rangeMin, standby.rangeMax)} est.`
+      : `${standby.exactCount} of ${standby.count} priced`;
+  const rotationMeta =
+    rotation.rangeCount > 0
+      ? `${rotation.exactCount} of ${rotation.count} priced · +${formatUsdRange(rotation.rangeMin, rotation.rangeMax)} est.`
+      : `${rotation.exactCount} of ${rotation.count} priced`;
+  const totalMeta =
+    all.rangeCount > 0
+      ? `${all.exactCount} of ${all.count} priced · Projected ~${formatUsdRange(all.exactTotal + all.rangeMin, all.exactTotal + all.rangeMax)}`
+      : `${all.exactCount} of ${all.count} priced`;
+
+  return [
+    {
+      label: 'On Standby',
+      led: false,
+      value: formatUsd(standby.exactTotal),
+      meta: standbyMeta,
+    },
+    {
+      label: 'In Rotation',
+      led: true,
+      value: formatUsd(rotation.exactTotal),
+      meta: rotationMeta,
+    },
+    {
+      label: 'Total Known',
+      led: false,
+      value: formatUsd(all.exactTotal),
+      meta: totalMeta,
+    },
+  ];
+}
+

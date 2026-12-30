@@ -25,6 +25,7 @@
     categoryTabs: document.getElementById('category-tabs'),
     statusTabs: document.getElementById('status-tabs'),
     accessoryToggle: document.getElementById('accessory-toggle'),
+    costBreakdown: document.getElementById('cost-breakdown'),
     emptyState: document.getElementById('empty-state'),
     resetFiltersBtn: document.getElementById('reset-filters-btn'),
     // Inspection drawer
@@ -168,6 +169,186 @@
     }
   }
 
+  function formatUsd(amount) {
+    const num = Number.isFinite(amount) ? amount : 0;
+    const isWhole = Math.abs(num - Math.round(num)) < 0.005;
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: isWhole ? 0 : 2,
+      maximumFractionDigits: isWhole ? 0 : 2,
+    }).format(isWhole ? Math.round(num) : num);
+  }
+
+  function formatUsdRange(min, max) {
+    return `${formatUsd(Math.round(min))}-${formatUsd(Math.round(max))}`;
+  }
+
+  function summarizeCostGroup(list) {
+    let exactTotal = 0;
+    let exactCount = 0;
+    let rangeMin = 0;
+    let rangeMax = 0;
+    let rangeCount = 0;
+
+    for (const it of list) {
+      if (typeof it.priceUsd === 'number' && Number.isFinite(it.priceUsd)) {
+        exactTotal += it.priceUsd;
+        exactCount += 1;
+      } else if (it.priceRange && typeof it.priceRange.min === 'number' && typeof it.priceRange.max === 'number') {
+        rangeMin += it.priceRange.min;
+        rangeMax += it.priceRange.max;
+        rangeCount += 1;
+      }
+    }
+
+    return {
+      count: list.length,
+      exactTotal: Math.round(exactTotal * 100) / 100,
+      exactCount,
+      rangeMin: Math.round(rangeMin * 100) / 100,
+      rangeMax: Math.round(rangeMax * 100) / 100,
+      rangeCount,
+      unpricedCount: list.length - exactCount - rangeCount,
+    };
+  }
+
+  function updateCostBreakdown() {
+    if (!dom.costBreakdown) return;
+
+    const scopePool = state.items.filter((it) => {
+      if (!state.showAccessories && it.isAccessory) return false;
+      if (state.category !== 'all' && it.categorySlug !== state.category) return false;
+      return true;
+    });
+
+    const standby = summarizeCostGroup(scopePool.filter((it) => it.statusSlug === 'standby'));
+    const rotation = summarizeCostGroup(scopePool.filter((it) => it.statusSlug === 'rotation'));
+    const all = summarizeCostGroup(scopePool);
+
+    let cells;
+    if (state.status === 'standby') {
+      const quotedCount = standby.exactCount + standby.rangeCount;
+      const rangeMeta =
+        standby.rangeCount > 0
+          ? `${standby.rangeCount} range-quoted ${standby.rangeCount === 1 ? 'item' : 'items'}`
+          : 'No range estimates';
+      const projectedValue =
+        standby.rangeCount > 0
+          ? `~${formatUsdRange(standby.exactTotal + standby.rangeMin, standby.exactTotal + standby.rangeMax)}`
+          : formatUsd(standby.exactTotal);
+      const projectedMeta =
+        standby.unpricedCount > 0
+          ? `${quotedCount} of ${standby.count} quoted · ${standby.unpricedCount} unpriced`
+          : `${quotedCount} of ${standby.count} quoted`;
+
+      cells = [
+        {
+          label: 'Standby Known',
+          led: false,
+          value: formatUsd(standby.exactTotal),
+          meta: `${standby.exactCount} of ${standby.count} priced`,
+        },
+        {
+          label: 'Est. Ranges',
+          led: false,
+          value: standby.rangeCount > 0 ? `+${formatUsdRange(standby.rangeMin, standby.rangeMax)}` : '$0',
+          meta: rangeMeta,
+        },
+        {
+          label: 'Projected Standby',
+          led: false,
+          value: projectedValue,
+          meta: projectedMeta,
+        },
+      ];
+    } else if (state.status === 'rotation') {
+      const sharePct = all.exactTotal > 0 ? `${((rotation.exactTotal / all.exactTotal) * 100).toFixed(1)}%` : '0%';
+      const coverageMeta =
+        rotation.count === 0
+          ? 'No items in view'
+          : rotation.unpricedCount > 0
+            ? `${rotation.unpricedCount} unpriced ${rotation.unpricedCount === 1 ? 'item' : 'items'}`
+            : 'All items priced';
+
+      cells = [
+        {
+          label: 'In Rotation Known',
+          led: true,
+          value: formatUsd(rotation.exactTotal),
+          meta: `${rotation.exactCount} of ${rotation.count} priced`,
+        },
+        {
+          label: 'Share of Known',
+          led: false,
+          value: sharePct,
+          meta: `of ${formatUsd(all.exactTotal)} total known`,
+        },
+        {
+          label: 'Priced Coverage',
+          led: false,
+          value: `${rotation.exactCount} of ${rotation.count}`,
+          meta: coverageMeta,
+        },
+      ];
+    } else {
+      const standbyMeta =
+        standby.rangeCount > 0
+          ? `${standby.exactCount} of ${standby.count} priced · +${formatUsdRange(standby.rangeMin, standby.rangeMax)} est.`
+          : `${standby.exactCount} of ${standby.count} priced`;
+      const rotationMeta =
+        rotation.rangeCount > 0
+          ? `${rotation.exactCount} of ${rotation.count} priced · +${formatUsdRange(rotation.rangeMin, rotation.rangeMax)} est.`
+          : `${rotation.exactCount} of ${rotation.count} priced`;
+      const totalMeta =
+        all.rangeCount > 0
+          ? `${all.exactCount} of ${all.count} priced · Projected ~${formatUsdRange(all.exactTotal + all.rangeMin, all.exactTotal + all.rangeMax)}`
+          : `${all.exactCount} of ${all.count} priced`;
+
+      cells = [
+        {
+          label: 'On Standby',
+          led: false,
+          value: formatUsd(standby.exactTotal),
+          meta: standbyMeta,
+        },
+        {
+          label: 'In Rotation',
+          led: true,
+          value: formatUsd(rotation.exactTotal),
+          meta: rotationMeta,
+        },
+        {
+          label: 'Total Known',
+          led: false,
+          value: formatUsd(all.exactTotal),
+          meta: totalMeta,
+        },
+      ];
+    }
+
+    cells.forEach((cell, idx) => {
+      const labelEl = dom.costBreakdown.querySelector(`[data-cost-label="${idx}"]`);
+      const valueEl = dom.costBreakdown.querySelector(`[data-cost-value="${idx}"]`);
+      const metaEl = dom.costBreakdown.querySelector(`[data-cost-meta="${idx}"]`);
+
+      if (labelEl) {
+        labelEl.textContent = '';
+        if (cell.led) {
+          const dot = document.createElement('span');
+          dot.className = 'status-led';
+          dot.setAttribute('aria-hidden', 'true');
+          labelEl.append(dot);
+        }
+        const text = document.createElement('span');
+        text.textContent = cell.label;
+        labelEl.append(text);
+      }
+      if (valueEl) valueEl.textContent = cell.value;
+      if (metaEl) metaEl.textContent = cell.meta;
+    });
+  }
+
   function updateCounts() {
     const pool = state.showAccessories ? state.items : state.items.filter((it) => !it.isAccessory);
 
@@ -238,6 +419,7 @@
 
     syncControlStates();
     updateCounts();
+    updateCostBreakdown();
   }
 
   /* ------------------------------------------------------------------------

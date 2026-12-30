@@ -11,7 +11,7 @@ import {
   minifyCss,
   buildCss,
 } from '../compiler/tokens.mjs';
-import { buildCatalogViewModel } from '../compiler/catalog-model.mjs';
+import { buildCatalogViewModel, computeCostBreakdown } from '../compiler/catalog-model.mjs';
 import { renderTemplate } from '../compiler/components/parser.mjs';
 import { validateOutput, validateStagedCatalog } from '../compiler/gates.mjs';
 import { computeImageFocus } from '../scripts/calibrate-focus.mjs';
@@ -32,8 +32,9 @@ test('runBuild compiles dist/ cleanly with pre-rendered gallery cards and passes
   const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
   assert.ok(html.includes('<title>OnStandby · Josh Mateo</title>'));
   assert.equal(html.includes('\u2014'), false, 'compiled HTML must contain zero em-dashes');
-  assert.equal(html.includes('Est. Standby Cost'), false, 'KPI dollar totals must not appear in UI');
-  assert.equal(html.includes('Total Known Cost'), false, 'KPI dollar totals must not appear in UI');
+  assert.ok(html.includes('id="cost-breakdown"'), 'filter-reactive cost breakdown strip must be pre-rendered');
+  assert.ok(html.includes('$5,557.99'), 'pre-rendered Standby cost total must appear in initial HTML');
+  assert.ok(html.includes('$329'), 'pre-rendered In Rotation cost total must appear in initial HTML');
   assert.ok((html.match(/class="object-card"/g) || []).length >= 17, 'all catalog cards must be pre-rendered');
   assert.ok(html.includes('--img-pos:50% 100%'), 'off-center cover shots must emit calibrated --img-pos');
   assert.ok(html.includes('--img-shift-y:4.6%'), 'off-center packshots must emit calibrated --img-shift-y');
@@ -57,7 +58,7 @@ test('computeImageFocus centers off-center cover and packshot subjects without f
   assert.deepEqual(bottomBleed.shift, [2.5, 0]);
 });
 
-test('catalog-model normalizes IDs, titles, notes, links, accessories, and cross-links deterministically', () => {
+test('catalog-model normalizes IDs, titles, notes, links, accessories, cross-links, and cost breakdowns', () => {
   const raw = JSON.parse(read('data/onstandby.json'));
   const items = buildCatalogViewModel(raw);
   const byId = new Map(items.map((it) => [it.osId, it]));
@@ -69,33 +70,55 @@ test('catalog-model normalizes IDs, titles, notes, links, accessories, and cross
   // Undecided multi-brand comparisons suppress outbound links and flag as accessories
   assert.equal(byId.get('os-003').outboundUrl, null);
   assert.equal(byId.get('os-003').isAccessory, true);
+  assert.deepEqual(byId.get('os-003').priceRange, { min: 65, max: 110 });
   assert.ok(byId.get('os-003').relatedIds.includes('os-006'));
   assert.ok(byId.get('os-006').relatedIds.includes('os-003'));
+
+  assert.equal(byId.get('os-008').isAccessory, true);
+  assert.equal(byId.get('os-009').isAccessory, true);
+  assert.equal(byId.get('os-009').outboundDomain, 'silversonic.com');
 
   assert.equal(byId.get('os-010').outboundUrl, null);
   assert.equal(byId.get('os-010').isAccessory, true);
   assert.ok(byId.get('os-010').relatedIds.includes('os-011'));
   assert.ok(byId.get('os-011').relatedIds.includes('os-010'));
 
-  // Variant params stripped, quantity moved out of title, duplicate Approximate note removed
+  // Clean canonical pricing, URLs, and cross-links from optimized Sheet
   const r3 = byId.get('os-012');
   assert.equal(r3.displayTitle, 'R3 Meta (Walnut)');
   assert.equal(r3.outboundUrl, 'https://us.kef.com/products/r3-meta');
   assert.equal(r3.outboundDomain, 'us.kef.com');
-  assert.equal(r3.displayPrice, '~$2,500');
+  assert.equal(r3.displayPrice, '$2,499.99');
   assert.equal(r3.sanitizedNotes, '');
-  assert.ok(r3.specTokens.some((t) => /1 Pair/i.test(t)));
   assert.ok(r3.relatedIds.includes('os-007'));
   assert.ok(r3.relatedIds.includes('os-008'));
 
-  // Checkout-funnel URLs rewritten to canonical product overview URLs & Google Keep scraps stripped
   assert.equal(
     byId.get('os-015').outboundUrl,
     'https://www.benq.com/en-us/lighting/monitor-light/screenbar-halo-2.html'
   );
   assert.equal(byId.get('os-015').sanitizedNotes, '');
-  assert.equal(byId.get('os-016').outboundUrl, 'https://www.apple.com/apple-homeview/');
-  assert.equal(byId.get('os-017').sanitizedNotes, 'Pre-order, ships Summer 2027');
+  assert.equal(byId.get('os-016').outboundUrl, null);
+  assert.equal(byId.get('os-017').sanitizedNotes, 'Pre-ordered; ships Summer 2027.');
+
+  // Filter-reactive cost breakdown across All / Standby / In Rotation / Accessories
+  const allCells = computeCostBreakdown(items, { category: 'all', status: 'all', showAccessories: false });
+  assert.equal(allCells[0].value, '$5,557.99');
+  assert.equal(allCells[1].value, '$329');
+  assert.equal(allCells[2].value, '$5,886.99');
+
+  const standbyCells = computeCostBreakdown(items, { category: 'all', status: 'standby', showAccessories: false });
+  assert.equal(standbyCells[0].value, '$5,557.99');
+  assert.equal(standbyCells[1].value, '+$1,377-$1,819');
+  assert.equal(standbyCells[2].value, '~$6,935-$7,377');
+
+  const standbyWithAcc = computeCostBreakdown(items, { category: 'all', status: 'standby', showAccessories: true });
+  assert.equal(standbyWithAcc[1].value, '+$1,442-$1,929');
+
+  const rotationCells = computeCostBreakdown(items, { category: 'all', status: 'rotation', showAccessories: false });
+  assert.equal(rotationCells[0].value, '$329');
+  assert.equal(rotationCells[1].value, '5.6%');
+  assert.equal(rotationCells[2].value, '1 of 2');
 });
 
 test('WCAG 2.2 AA contrast gate passes current tokens (including plate-bg fills) and rejects insufficient contrast', () => {

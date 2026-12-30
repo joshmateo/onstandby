@@ -68,7 +68,7 @@ export const ITEM_KEYS = Object.freeze([
 export const VALID_IMAGE_BACKDROPS = new Set(['white', 'cool-white', 'light-grey', 'mid-grey']);
 
 export const VALID_STATUSES = new Set(['open', 'owned', 'archived']);
-const ID_PATTERN = /^ss-\d{3,}$/;
+const ID_PATTERN = /^(?:os|ss)-\d{3,}$/;
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const NUMERIC_PRICE_PATTERN = /^\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?\s*$/;
 
@@ -523,7 +523,40 @@ export function extractSourceDomain(url) {
   }
 }
 
-export function inferBrand({ title, specs, url, explicitBrand, vendorHint }) {
+export function isMultiBrandComparisonRow({ specs = '', notes = '' } = {}) {
+  const s = String(specs || '').trim();
+  const n = String(notes || '').trim();
+  if (/^comparing\b/i.test(n) || /\be\.g\.,?\s+/i.test(s) || /\be\.g\.,?\s+/i.test(n)) {
+    return true;
+  }
+  if (/^[A-Z][\w.-]+(?:\s+[A-Z][\w.-]+)?\s*\/\s*[A-Z][\w.-]+(?:\s+[A-Z][\w.-]+)?\s*\/\s*[A-Z][\w.-]+/.test(s)) {
+    return true;
+  }
+  return false;
+}
+
+export function isSameProductUrl(cachedUrl, nextUrl) {
+  if (!cachedUrl || !nextUrl) return false;
+  if (cachedUrl === nextUrl) return true;
+  try {
+    const a = new URL(cachedUrl);
+    const b = new URL(nextUrl);
+    const hostA = a.hostname.replace(/^www\./i, '').toLowerCase();
+    const hostB = b.hostname.replace(/^www\./i, '').toLowerCase();
+    if (hostA !== hostB) return false;
+    const normPath = (p) =>
+      p
+        .toLowerCase()
+        .replace(/\/buy\.html$/i, '.html')
+        .replace(/^\/store\//, '/products/')
+        .replace(/\/+$/, '');
+    return normPath(a.pathname) === normPath(b.pathname);
+  } catch {
+    return false;
+  }
+}
+
+export function inferBrand({ title, specs, notes, url, explicitBrand, vendorHint }) {
   if (typeof explicitBrand === 'string' && explicitBrand.trim()) {
     return explicitBrand.trim();
   }
@@ -541,6 +574,10 @@ export function inferBrand({ title, specs, url, explicitBrand, vendorHint }) {
 
   if (typeof vendorHint === 'string' && vendorHint.trim()) {
     return vendorHint.trim();
+  }
+
+  if (isMultiBrandComparisonRow({ specs, notes })) {
+    return 'Various makers';
   }
 
   if (specs) {
@@ -1002,7 +1039,7 @@ export function normalizeItems(rawObjects) {
   for (const raw of rawObjects) {
     const id = String(raw.id ?? '').trim().toLowerCase();
     if (!ID_PATTERN.test(id)) {
-      throw new Error(`Invalid item id "${raw.id ?? ''}" (expected pattern ss-###)`);
+      throw new Error(`Invalid item id "${raw.id ?? ''}" (expected pattern os-###)`);
     }
 
     const title = String(raw.title ?? '').trim();
@@ -1032,6 +1069,7 @@ export function normalizeItems(rawObjects) {
     const brand = inferBrand({
       title,
       specs,
+      notes,
       url,
       explicitBrand: raw.brand,
     });
@@ -1075,29 +1113,76 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       cursor += 1;
       const item = items[idx];
 
+      const cached = existingById.get(item.id);
+      const isComparison = isMultiBrandComparisonRow(item);
+
       if (!item.url) {
-        results[idx] = item;
+        if (
+          !isComparison &&
+          !refreshImages &&
+          !item.image_url &&
+          cached &&
+          typeof cached.image_url === 'string' &&
+          /^https:\/\//i.test(cached.image_url)
+        ) {
+          const resolvedPackshot =
+            typeof item.is_packshot === 'boolean'
+              ? item.is_packshot
+              : typeof cached.is_packshot === 'boolean'
+                ? cached.is_packshot
+                : undefined;
+          const resolvedBackdrop =
+            typeof item.image_backdrop === 'string'
+              ? item.image_backdrop
+              : VALID_IMAGE_BACKDROPS.has(cached.image_backdrop)
+                ? cached.image_backdrop
+                : undefined;
+          const cachedFocus =
+            cached.is_packshot === resolvedPackshot &&
+            cached.image_focus &&
+            validateImageFocusObject(cached.image_focus, item.id).length === 0
+              ? cached.image_focus
+              : undefined;
+          results[idx] = buildCanonicalItem({
+            id: item.id,
+            title: item.title,
+            brand: item.brand || cached.brand,
+            category: item.category,
+            status: item.status,
+            price_usd: item.price_usd,
+            specs: item.specs,
+            url: null,
+            image_url: cached.image_url,
+            is_packshot: resolvedPackshot,
+            image_backdrop: resolvedBackdrop,
+            image_focus: cachedFocus,
+            source_domain: null,
+            added_date: item.added_date,
+            notes: item.notes,
+          });
+        } else {
+          results[idx] = item;
+        }
         continue;
       }
 
-      const cached = existingById.get(item.id);
+      const sameProduct = Boolean(cached && isSameProductUrl(cached.url, item.url));
       const cachedPackshot =
-        cached && cached.url === item.url && typeof cached.is_packshot === 'boolean'
+        sameProduct && typeof cached.is_packshot === 'boolean'
           ? cached.is_packshot
           : undefined;
       const resolvedPackshot =
         typeof item.is_packshot === 'boolean' ? item.is_packshot : cachedPackshot;
 
       const cachedBackdrop =
-        cached && cached.url === item.url && VALID_IMAGE_BACKDROPS.has(cached.image_backdrop)
+        sameProduct && VALID_IMAGE_BACKDROPS.has(cached.image_backdrop)
           ? cached.image_backdrop
           : undefined;
       const resolvedBackdrop =
         typeof item.image_backdrop === 'string' ? item.image_backdrop : cachedBackdrop;
 
       const cachedFocus =
-        cached &&
-        cached.url === item.url &&
+        sameProduct &&
         cached.is_packshot === resolvedPackshot &&
         cached.image_focus &&
         validateImageFocusObject(cached.image_focus, item.id).length === 0
@@ -1107,8 +1192,7 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       if (
         !refreshImages &&
         !item.image_url &&
-        cached &&
-        cached.url === item.url &&
+        sameProduct &&
         typeof cached.image_url === 'string' &&
         /^https:\/\//i.test(cached.image_url)
       ) {
@@ -1148,6 +1232,7 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       const brand = inferBrand({
         title: item.title,
         specs: item.specs,
+        notes: item.notes,
         url: item.url,
         vendorHint,
       });
@@ -1384,7 +1469,12 @@ async function main() {
       existingDoc = JSON.parse(readFileSync(options.output, 'utf8'));
       if (Array.isArray(existingDoc?.items)) {
         for (const prev of existingDoc.items) {
-          if (prev?.id) existingById.set(prev.id, prev);
+          if (!prev?.id) continue;
+          existingById.set(prev.id, prev);
+          const osAlias = prev.id.replace(/^ss-/i, 'os-');
+          if (!existingById.has(osAlias)) {
+            existingById.set(osAlias, prev);
+          }
         }
       }
     } catch {

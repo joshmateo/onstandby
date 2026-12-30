@@ -37,9 +37,9 @@ OnStandby is an **image-first, tactile Swiss object gallery** powered by a zero-
   - Rewrite checkout-funnel URLs (`/buy.html`, `/shop/buy-home/...`) to canonical product overview URLs where applicable.
   - Suppress outbound link rendering completely for undecided multi-brand comparisons (e.g., `"e.g., Brand A or Brand B"` or `"Brand A / Brand B / Brand C"`).
   - Label outbound links with the clean hostname without `www.` (`teenage.engineering ↗`, `o-ii.studio ↗`, `us.kef.com ↗`) rather than generic `"View Product"` or `"Source"` copy.
-- **Zero-Em-Dash & No-KPI-Ledger Copy Rules:**
+- **Zero-Em-Dash & Quiet Cost Breakdown Rules:**
   - **Zero em-dashes (`—`, U+2014)** anywhere in `<title>` (`OnStandby · Josh Mateo`), meta descriptions, headings, empty states, footer, or normalized catalog strings (enforced by `compiler/gates.mjs`).
-  - **No ERP/KPI ledger chrome:** Never render KPI summary grids, dollar totals, private Google Sheet links, pipeline strings, or multi-column legal disclaimer cards in the public UI. Keep the header minimal (wordmark left, `⌘K` search + theme toggle right) and the footer a single quiet hairline row.
+  - **Filter-Reactive Swiss Cost Breakdown (No ERP Chrome):** Never render bulky 5-card ERP KPI dashboards, private Google Sheet links, pipeline strings, or multi-column legal disclaimer cards in the public UI. Render a single compact 3-cell hairline cost breakdown strip (`#cost-breakdown`) directly beneath the filter bar that dynamically updates totals and estimated ranges across `All` / `Standby` / `In Rotation`, active category, and cabling toggles. Keep the header minimal (wordmark left, `⌘K` search + theme toggle right) and the footer a single quiet hairline row.
 - **System Accessories & Cross-Linking:** Hide commodity cabling/wiring rows behind the `"Show cabling & accessories"` toggle by default and automatically cross-link them inside their parent object's inspection drawer whenever `specs` or `notes` reference another catalog object.
 - **Design Tokens & Layered Token-Pure CSS (`src/tokens.json`, `src/styles/*.css`):** Compiled into `@layer tokens, base, layout, components, utilities`. `compiler/tokens.mjs` enforces zero literal hex/`rgb()`/named colors, zero undefined `var(--*)` properties, and WCAG 2.2 AA contrast across both `Paper` and `Ink` themes.
 - **Design System Catalog Skill (`.agents/skills/onstandby-design-system/`):** Auto-generated inventory in `.agents/skills/onstandby-design-system/references/catalog.md`. Run `npm run catalog:sync` whenever tokens, styles, or `<ui-*>` components change (`npm test` enforces zero drift).
@@ -67,13 +67,13 @@ Keys must appear in this exact deterministic order:
 | `source` | `string` | Non-empty canonical Google Sheet URL. |
 | `sheet` | `string` | Source sheet name (`"OnStandby"`). |
 | `synced_at` | `string` | UTC ISO-8601 timestamp (`YYYY-MM-DDTHH:mm:ssZ`). Preserved across runs if normalized `items` are unchanged. |
-| `items` | `Array<Item>` | Deduplicated by `id` and sorted ascending by numeric `id` suffix (`ss-001`, `ss-002`, ...). |
+| `items` | `Array<Item>` | Deduplicated by `id` and sorted ascending by numeric `id` suffix (`os-001`, `os-002`, ...). |
 
 ### Item Schema
 
 Every item object must preserve this exact key order:
 
-1. `id` (`string`, required): Matches `/^ss-\d{3,}$/` (mapped to `os-###` in rendered UI anchors with backward-compatible `#ss-###` redirect).
+1. `id` (`string`, required): Canonical `/^os-\d{3,}$/` (legacy `ss-###` still accepted during transitions and redirected at `#ss-###` -> `#os-###`).
 2. `title` (`string`, required): Non-empty trimmed product or hardware title.
 3. `brand` (`string`, required): Non-empty manufacturer or studio name resolved during sync for explicit attribution.
 4. `category` (`string`, required): Non-empty trimmed category label (`"Desk & Peripherals"`, `"Hi-Fi Audio"`, or `"Office & Home"`).
