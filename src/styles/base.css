@@ -1,7 +1,7 @@
 /* ==========================================================================
    Layer: Base — Typography, Skip Link & Popover Fallback
    (Box-sizing, [hidden], :focus-visible, dialog scroll containment, and
-   reduced-motion kill-switch live in opal/structural.css @layer opal.)
+   reduced-motion kill-switch live in @joshmateo/opal/structural.css @layer opal.)
    ========================================================================== */
 
 html {

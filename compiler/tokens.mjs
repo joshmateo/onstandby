@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { read } from './utils.mjs';
 
 function resolveTokenValue(raw, primitives, keyName, depth = 0) {
@@ -283,9 +285,10 @@ function buildCss(tokens) {
 
   const styleErrors = [];
   // Opal structural CSS ships in its own lowest-precedence layer (already wrapped in `@layer opal`).
-  const opalCss = read('opal/structural.css').replace(/\/\*[\s\S]*?\*\//g, '').trim();
-  styleErrors.push(...collectLiteralColorErrors(opalCss, 'opal/structural.css'));
-  styleErrors.push(...collectUndefinedCssVars(opalCss, 'opal/structural.css', tokenNames, coreLocalDefs));
+  const opalStructuralPath = fileURLToPath(import.meta.resolve('@joshmateo/opal/structural.css'));
+  const opalCss = fs.readFileSync(opalStructuralPath, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').trim();
+  styleErrors.push(...collectLiteralColorErrors(opalCss, '@joshmateo/opal/structural.css'));
+  styleErrors.push(...collectUndefinedCssVars(opalCss, '@joshmateo/opal/structural.css', tokenNames, coreLocalDefs));
 
   const layerCss = layerSources.map(({ name, css }) => {
     const fileLabel = `src/styles/${name}.css`;

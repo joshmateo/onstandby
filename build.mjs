@@ -4,8 +4,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
-import { ROOT, SRC, PUBLIC, DATA_DIR, DIST, read, write, copyDirRecursive } from './compiler/utils.mjs';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { SRC, PUBLIC, DATA_DIR, DIST, read, write, copyDirRecursive } from './compiler/utils.mjs';
 import { buildCss } from './compiler/tokens.mjs';
 import { buildCatalogViewModel } from './compiler/catalog-model.mjs';
 import { renderTemplate, createRegistry } from './compiler/components.mjs';
@@ -55,9 +55,9 @@ export function runBuild() {
   const opalPrimitiveNames = ['theme-toggle', 'dialog', 'toggle-group'];
   const opalBundles = {};
   for (const name of opalPrimitiveNames) {
-    const srcRel = `opal/primitives/${name}/${name}.js`;
-    execFileSync(process.execPath, ['--check', path.join(ROOT, srcRel)]);
-    const content = read(srcRel);
+    const srcPath = fileURLToPath(import.meta.resolve(`@joshmateo/opal/${name}`));
+    execFileSync(process.execPath, ['--check', srcPath]);
+    const content = fs.readFileSync(srcPath, 'utf8');
     const hash = crypto.createHash('sha256').update(content).digest('hex').slice(0, 8);
     const bytes = Buffer.byteLength(content, 'utf8');
     write(`scripts/opal/${name}.js`, content);

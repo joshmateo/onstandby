@@ -5,6 +5,7 @@ import { createVerify, generateKeyPairSync } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ROOT, DIST, read } from '../compiler/utils.mjs';
 import {
   validateWcagContrast,
@@ -478,12 +479,24 @@ test('Opal v0.1.0 adoption: @layer opal first, importmap before modulepreload, d
     /missing <script type="importmap">/
   );
 
-  // Opal sync & strict contract check pass cleanly
-  const syncOut = execFileSync(process.execPath, [path.join(ROOT, 'opal/tools/sync.mjs'), '--check'], { encoding: 'utf8' });
-  assert.match(syncOut, /clean/);
+  // No vendored opal/ directory; @joshmateo/opal resolves from node_modules and CLI checks pass cleanly
+  assert.equal(fs.existsSync(path.join(ROOT, 'opal')), false, 'vendored opal/ directory must be removed');
+  const opalStructuralPath = fileURLToPath(import.meta.resolve('@joshmateo/opal/structural.css'));
+  assert.ok(
+    opalStructuralPath.includes(`${path.sep}node_modules${path.sep}@joshmateo${path.sep}opal${path.sep}`),
+    '@joshmateo/opal/structural.css must resolve from node_modules/@joshmateo/opal'
+  );
+  assert.ok(fs.existsSync(opalStructuralPath), '@joshmateo/opal/structural.css must exist');
+
+  const lintOut = execFileSync(
+    process.execPath,
+    [path.join(ROOT, 'node_modules/@joshmateo/opal/tools/headless-lint.mjs')],
+    { encoding: 'utf8' }
+  );
+  assert.match(lintOut, /clean/);
   const contractOut = execFileSync(
     process.execPath,
-    [path.join(ROOT, 'opal/tools/contract-check.mjs'), '--strict', path.join(DIST, 'styles/main.css')],
+    [path.join(ROOT, 'node_modules/@joshmateo/opal/tools/contract-check.mjs'), '--strict', path.join(DIST, 'styles/main.css')],
     { encoding: 'utf8' }
   );
   assert.match(contractOut, /all required tokens present/);

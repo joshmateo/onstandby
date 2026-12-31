@@ -10,7 +10,6 @@ const PORT = Number(process.env.PORT || process.env.DEV_PORT || 8000);
 const HOST = process.env.HOST || '127.0.0.1';
 const BUILD_SCRIPT = path.join(ROOT, 'build.mjs');
 const COMPILER_DIR = path.join(ROOT, 'compiler');
-const OPAL_DIR = path.join(ROOT, 'opal');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -141,7 +140,6 @@ function watchTree(dir, label) {
 
 watchTree(SRC, 'src');
 watchTree(COMPILER_DIR, 'compiler');
-watchTree(OPAL_DIR, 'opal');
 watchTree(DATA_DIR, 'data');
 watchTree(PUBLIC, 'public');
 if (fs.existsSync(BUILD_SCRIPT)) {

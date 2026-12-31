@@ -19,8 +19,7 @@
     "dev": "node dev.mjs",
     "test": "node --test tests/compiler.test.mjs",
     "verify:catalog": "node scripts/verify-catalog.mjs",
-    "opal:sync": "node opal/tools/sync.mjs",
-    "opal:check": "node opal/tools/sync.mjs --check && node opal/tools/headless-lint.mjs && node opal/tools/gen-doc.mjs --check && node opal/tools/contract-check.mjs --strict dist/styles/main.css",
+    "opal:check": "node node_modules/@joshmateo/opal/tools/headless-lint.mjs && node node_modules/@joshmateo/opal/tools/contract-check.mjs --strict dist/styles/main.css",
     "check": "node build.mjs && npm run opal:check && node scripts/verify-catalog.mjs && node .agents/skills/onstandby-design-system/scripts/sync-catalog.mjs --check && node --test tests/compiler.test.mjs",
     "catalog:sync": "node .agents/skills/onstandby-design-system/scripts/sync-catalog.mjs",
     "catalog:check": "node .agents/skills/onstandby-design-system/scripts/sync-catalog.mjs --check",
@@ -30,5 +29,8 @@
     "focus:calibrate": "node scripts/calibrate-focus.mjs",
     "focus:check": "node scripts/calibrate-focus.mjs --check",
     "serve": "python3 -m http.server 8000 --directory dist"
+  },
+  "dependencies": {
+    "@joshmateo/opal": "^0.1.0"
   }
 }

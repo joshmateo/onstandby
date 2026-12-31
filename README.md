@@ -18,19 +18,19 @@ This repository contains **only source code and factual catalog metadata** licen
 ## Architecture
 
 - **`src/tokens.json`**: Primitive palette, typography, spacing, motion, `Paper` & `Ink` semantic themes, and WCAG 2.2 AA contrast contracts.
-- **`opal/` & `src/styles/{base,layout,components,utilities}.css`**: Headless Opal `v0.1.0` primitives (`theme-toggle`, `dialog`, `toggle-group` in `opal/OPAL.md`) plus token-pure CSS cascade layers (`@layer opal, tokens, base, layout, components, utilities`).
+- **`@joshmateo/opal` & `src/styles/{base,layout,components,utilities}.css`**: Headless `@joshmateo/opal` (`v0.1.0`) primitives (`theme-toggle`, `dialog`, `toggle-group` in `node_modules/@joshmateo/opal/OPAL.md`) plus token-pure CSS cascade layers (`@layer opal, tokens, base, layout, components, utilities`).
 - **`compiler/catalog-model.mjs` & `compiler/components/`**: Deterministic string/link normalization, accessory cross-linking, and build-time `<ui-*>` pre-rendering (`<ui-layout>`, `<ui-hero>`, `<ui-gallery>`).
 - **`data/onstandby.json` & `scripts/`**: Canonical catalog payload synced via `scripts/sync-from-sheet.mjs` and verified via `scripts/check-images.mjs`.
 
 ## Commands
 
 ```bash
-npm run build          # Compile src/ + data/ + staged Opal primitives into dist/
-npm run dev            # Watch src/, compiler/, opal/, and data/ and serve dist/ at http://127.0.0.1:8000
+npm install            # Install @joshmateo/opal into node_modules/@joshmateo/opal
+npm run build          # Compile src/ + data/ + staged @joshmateo/opal primitives into dist/
+npm run dev            # Watch src/, compiler/, and data/ and serve dist/ at http://127.0.0.1:8000
 npm test               # Run compiler, normalization, contrast, Opal, and catalog zero-drift tests
 npm run check          # Full CI gate: build, opal:check, verify:catalog, catalog:check, and unit tests
-npm run opal:check     # Verify opal sync, headless lint, OPAL.md sync, and strict token contract
-npm run opal:sync      # Vendor/sync pinned Opal release in opal/
+npm run opal:check     # Run @joshmateo/opal headless-lint and strict contract-check against dist/styles/main.css
 npm run catalog:sync   # Refresh .agents/skills/onstandby-design-system/references/catalog.md
 npm run sheet:verify   # Validate data/onstandby.json schema, remote URLs, and required image_focus
 npm run focus:calibrate # Measure remote images and calibrate optical centering (image_focus)
@@ -38,4 +38,4 @@ npm run focus:check    # CI gate: verify every remote image is optically centere
 npm run images:check   # Verify every remote image_url resolves with HTTP 2xx
 ```
 
-See [`AGENTS.md`](./AGENTS.md), [`opal/OPAL.md`](./opal/OPAL.md), and [`.agents/rules/design-system.md`](./.agents/rules/design-system.md) for full schema, Sheet protection, provenance, and design-system contracts.
+See [`AGENTS.md`](./AGENTS.md), [`node_modules/@joshmateo/opal/OPAL.md`](./node_modules/@joshmateo/opal/OPAL.md), and [`.agents/rules/design-system.md`](./.agents/rules/design-system.md) for full schema, Sheet protection, provenance, and design-system contracts.
