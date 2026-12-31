@@ -18,16 +18,19 @@ This repository contains **only source code and factual catalog metadata** licen
 ## Architecture
 
 - **`src/tokens.json`**: Primitive palette, typography, spacing, motion, `Paper` & `Ink` semantic themes, and WCAG 2.2 AA contrast contracts.
-- **`src/styles/{base,layout,components,utilities}.css`**: Token-pure CSS cascade layers (`@layer tokens, base, layout, components, utilities`).
+- **`opal/` & `src/styles/{base,layout,components,utilities}.css`**: Headless Opal `v0.1.0` primitives (`theme-toggle`, `dialog`, `toggle-group` in `opal/OPAL.md`) plus token-pure CSS cascade layers (`@layer opal, tokens, base, layout, components, utilities`).
 - **`compiler/catalog-model.mjs` & `compiler/components/`**: Deterministic string/link normalization, accessory cross-linking, and build-time `<ui-*>` pre-rendering (`<ui-layout>`, `<ui-hero>`, `<ui-gallery>`).
 - **`data/onstandby.json` & `scripts/`**: Canonical catalog payload synced via `scripts/sync-from-sheet.mjs` and verified via `scripts/check-images.mjs`.
 
 ## Commands
 
 ```bash
-npm run build          # Compile src/ + data/ into dist/ with pre-rendered cards and quality gates
-npm run dev            # Watch src/, compiler/, and data/ and serve dist/ at http://127.0.0.1:8000
-npm test               # Run compiler, normalization, contrast, and catalog zero-drift tests
+npm run build          # Compile src/ + data/ + staged Opal primitives into dist/
+npm run dev            # Watch src/, compiler/, opal/, and data/ and serve dist/ at http://127.0.0.1:8000
+npm test               # Run compiler, normalization, contrast, Opal, and catalog zero-drift tests
+npm run check          # Full CI gate: build, opal:check, verify:catalog, catalog:check, and unit tests
+npm run opal:check     # Verify opal sync, headless lint, OPAL.md sync, and strict token contract
+npm run opal:sync      # Vendor/sync pinned Opal release in opal/
 npm run catalog:sync   # Refresh .agents/skills/onstandby-design-system/references/catalog.md
 npm run sheet:verify   # Validate data/onstandby.json schema, remote URLs, and required image_focus
 npm run focus:calibrate # Measure remote images and calibrate optical centering (image_focus)
@@ -35,4 +38,4 @@ npm run focus:check    # CI gate: verify every remote image is optically centere
 npm run images:check   # Verify every remote image_url resolves with HTTP 2xx
 ```
 
-See [`AGENTS.md`](./AGENTS.md) and [`.agents/rules/design-system.md`](./.agents/rules/design-system.md) for full schema, Sheet protection, provenance, and design-system contracts.
+See [`AGENTS.md`](./AGENTS.md), [`opal/OPAL.md`](./opal/OPAL.md), and [`.agents/rules/design-system.md`](./.agents/rules/design-system.md) for full schema, Sheet protection, provenance, and design-system contracts.

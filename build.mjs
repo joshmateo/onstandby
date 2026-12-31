@@ -3,8 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { SRC, PUBLIC, DATA_DIR, DIST, read, write, copyDirRecursive } from './compiler/utils.mjs';
+import { ROOT, SRC, PUBLIC, DATA_DIR, DIST, read, write, copyDirRecursive } from './compiler/utils.mjs';
 import { buildCss } from './compiler/tokens.mjs';
 import { buildCatalogViewModel } from './compiler/catalog-model.mjs';
 import { renderTemplate, createRegistry } from './compiler/components.mjs';
@@ -36,7 +37,7 @@ export function runBuild() {
   const cssBundle = buildCss(tokens);
   write('styles/main.css', cssBundle.compiled);
 
-  // 2. Syntax-check and stage JS runtime bundles with content hashes
+  // 2. Syntax-check and stage JS runtime bundles + active Opal ESM primitives with content hashes
   const scriptNames = ['core', 'catalog'];
   const jsBundles = {};
   for (const name of scriptNames) {
@@ -50,6 +51,19 @@ export function runBuild() {
     write(`scripts/${name}.js`, content);
     jsBundles[name] = { hash, bytes };
   }
+
+  const opalPrimitiveNames = ['theme-toggle', 'dialog', 'toggle-group'];
+  const opalBundles = {};
+  for (const name of opalPrimitiveNames) {
+    const srcRel = `opal/primitives/${name}/${name}.js`;
+    execFileSync(process.execPath, ['--check', path.join(ROOT, srcRel)]);
+    const content = read(srcRel);
+    const hash = crypto.createHash('sha256').update(content).digest('hex').slice(0, 8);
+    const bytes = Buffer.byteLength(content, 'utf8');
+    write(`scripts/opal/${name}.js`, content);
+    opalBundles[name] = { hash, bytes };
+  }
+  const opalHashes = Object.fromEntries(Object.entries(opalBundles).map(([k, v]) => [k, v.hash]));
 
   // 3. Enforce CSS & JS byte budgets
   const budget = checkByteBudgets(cssBundle.bytes, jsBundles);
@@ -65,7 +79,8 @@ export function runBuild() {
     cssBundle.hash,
     jsBundles,
     cssBundle.themeColors,
-    catalogItems
+    catalogItems,
+    opalHashes
   );
   const pagesDir = path.join(SRC, 'pages');
   const pageFiles = walkPages(pagesDir);
@@ -77,6 +92,7 @@ export function runBuild() {
     validateOutput(compiledHtml, relPage, {
       cssHash: cssBundle.hash,
       jsHashes: jsBundles,
+      opalHashes,
       compiledCss: cssBundle.compiled,
       distDir: DIST,
     });

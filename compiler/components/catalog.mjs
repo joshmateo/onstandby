@@ -181,7 +181,7 @@ export function createCatalogComponents({ siteData, catalogItems = [] }) {
 
       const catPillsHtml = categories
         .map(
-          (cat, i) => `            <button type="button" class="filter-pill" data-category="${escapeHtml(cat.slug)}" id="${escapeHtml(cat.id)}" aria-pressed="${i === 0 ? 'true' : 'false'}">
+          (cat, i) => `            <button type="button" class="filter-pill" data-category="${escapeHtml(cat.slug)}" data-value="${escapeHtml(cat.slug)}" id="${escapeHtml(cat.id)}"${i === 0 ? ' data-state="on"' : ''} aria-pressed="${i === 0 ? 'true' : 'false'}">
               <span>${escapeHtml(cat.label)}</span>
               <span class="pill-count" data-count-for="cat:${escapeHtml(cat.slug)}">${catCount(cat.slug)}</span>
             </button>`
@@ -190,7 +190,7 @@ export function createCatalogComponents({ siteData, catalogItems = [] }) {
 
       const statusPillsHtml = statuses
         .map(
-          (st, i) => `            <button type="button" class="filter-pill" data-status="${escapeHtml(st.slug)}" id="${escapeHtml(st.id)}" aria-pressed="${i === 0 ? 'true' : 'false'}">
+          (st, i) => `            <button type="button" class="filter-pill" data-status="${escapeHtml(st.slug)}" data-value="${escapeHtml(st.slug)}" id="${escapeHtml(st.id)}"${i === 0 ? ' data-state="on"' : ''} aria-pressed="${i === 0 ? 'true' : 'false'}">
               <span>${escapeHtml(st.label)}</span>
               <span class="pill-count" data-count-for="status:${escapeHtml(st.slug)}">${statusCount(st.slug)}</span>
             </button>`
@@ -235,13 +235,13 @@ export function createCatalogComponents({ siteData, catalogItems = [] }) {
       return `    <section class="gallery-section" id="catalog" aria-label="Object gallery">
       <div class="frame">
         <search class="gallery-controls" aria-label="Filter objects">
-          <div class="filter-strip" id="category-tabs" role="group" aria-label="Category filter">
+          <div class="filter-strip" id="category-tabs" data-opal="toggle-group" data-mode="pressed" role="group" aria-label="Category filter">
 ${catPillsHtml}
           </div>
 
           <span class="controls-sep" aria-hidden="true"></span>
 
-          <div class="filter-strip" id="status-tabs" role="group" aria-label="Status filter">
+          <div class="filter-strip" id="status-tabs" data-opal="toggle-group" data-mode="pressed" role="group" aria-label="Status filter">
 ${statusPillsHtml}
           </div>
 

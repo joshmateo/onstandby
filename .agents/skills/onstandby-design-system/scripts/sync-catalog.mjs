@@ -160,7 +160,7 @@ export function buildSystemCatalog(root = ROOT) {
 
   lines.push('## 4. CSS Cascade Layers (`src/styles/*.css`)');
   lines.push('');
-  lines.push('Cascade order: `@layer tokens, base, layout, components, utilities;`');
+  lines.push('Cascade order: `@layer opal, tokens, base, layout, components, utilities;`');
   lines.push('');
   lines.push('| File | Layer | Lines | Size (Bytes) |');
   lines.push('| :--- | :--- | ---: | ---: |');
