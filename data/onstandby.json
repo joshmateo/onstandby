@@ -1,7 +1,7 @@
 {
   "source": "https://docs.google.com/spreadsheets/d/1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o/edit",
   "sheet": "OnStandby",
-  "synced_at": "2026-12-31T00:49:23Z",
+  "synced_at": "2026-12-31T06:32:39Z",
   "items": [
     {
       "id": "os-001",
@@ -610,6 +610,73 @@
       "source_domain": "oakywood.shop",
       "added_date": "2026-12-30",
       "notes": "Single stand price ($218 for set of 2)."
+    },
+    {
+      "id": "os-029",
+      "title": "Apple Mac mini (M6)",
+      "brand": "Apple",
+      "category": "Desk & Peripherals",
+      "status": "open",
+      "price_usd": 1299,
+      "specs": "Recycled aluminum 5\" x 5\" x 2\" enclosure (1.5 lb), M6 chip (12-core CPU, 12-core GPU with Neural Accelerators, Dual 16-core Neural Engine, 170GB/s bandwidth), 32GB unified memory, 256GB SSD, three Thunderbolt 4 ports, HDMI, two front USB-C ports, 2.5Gb Ethernet, Wi-Fi 7 + Bluetooth 6",
+      "url": "https://www.apple.com/mac-mini/",
+      "image_url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/mac-mini-hero-202410?wid=1600&hei=1600&fmt=png-alpha",
+      "is_packshot": false,
+      "image_frame": {
+        "mode": "alpha",
+        "zoom": 1.48
+      },
+      "image_focus": {
+        "x": 50.1,
+        "y": 51.4
+      },
+      "image_locked": true,
+      "source_domain": "apple.com",
+      "added_date": "2026-12-30",
+      "notes": "32GB unified memory / 256GB SSD configuration ($899 base 16GB/256GB; +$100 for 10Gb Ethernet)."
+    },
+    {
+      "id": "os-030",
+      "title": "CalDigit TS5 Thunderbolt 5 Dock",
+      "brand": "CalDigit",
+      "category": "Desk & Peripherals",
+      "status": "open",
+      "price_usd": 399.99,
+      "specs": "Space Gray anodized aluminum chassis (5.55\" H x 1.65\" W x 4.46\" L, 1.41 lb), 15 ports including four Thunderbolt 5 (80Gb/s, up to 120Gb/s Bandwidth Boost), three USB-C (10Gb/s), two USB-A (10Gb/s and 480Mb/s), 2.5Gb Ethernet, SD 4.0 and microSD 4.0 UHS-II slots, three 3.5mm audio jacks, up to 140W host charging with 240W external PSU",
+      "url": "https://www.caldigit.com/thunderbolt-5-dock-ts5/",
+      "image_url": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/HS9Q2?wid=1600&hei=1600&fmt=png-alpha",
+      "is_packshot": false,
+      "image_frame": {
+        "mode": "alpha"
+      },
+      "image_focus": {
+        "x": 49.9,
+        "y": 48
+      },
+      "image_locked": true,
+      "source_domain": "caldigit.com",
+      "added_date": "2026-12-30",
+      "notes": "CalDigit direct MSRP ($399.95 at Apple Store). Pairs with 16-inch MacBook Pro (M6) and Apple Studio Display."
+    },
+    {
+      "id": "os-031",
+      "title": "Audeze LCD-2 Classic Headphones",
+      "brand": "Audeze",
+      "category": "Hi-Fi Audio",
+      "status": "open",
+      "price_usd": 799,
+      "specs": "Glass-infused nylon rings with metal grilles and ventilated suspension headband (544 g), over-ear open-back planar magnetic (106 mm ultra-thin diaphragm, non-Fazor N50 magnet array), 10 Hz-50 kHz response, 70 ohms impedance, 101 dB/1mW sensitivity, dual 4-pin mini-XLR inputs with 4-pin XLR cable and 1/4\" TRS adapter",
+      "url": "https://www.audeze.com/products/lcd-2-classic",
+      "image_url": "https://www.audeze.com/cdn/shop/products/LCD-2_Classic_Updated_2019_4471x4471.jpg?v=1570129685&width=1000",
+      "is_packshot": true,
+      "image_focus": {
+        "x": 50.7,
+        "y": 50
+      },
+      "image_locked": true,
+      "source_domain": "audeze.com",
+      "added_date": "2026-12-30",
+      "notes": "Pairs with Cambridge Audio Evo 150."
     }
   ]
 }

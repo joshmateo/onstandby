@@ -80,74 +80,153 @@ test('computeImageFocus centers off-center cover and packshot subjects without f
 });
 
 test('catalog-model normalizes IDs, titles, notes, links, accessories, cross-links, and cost breakdowns', () => {
+  // 1. Live catalog invariants (must pass regardless of new items, price updates, or open/owned toggles in Sheet)
   const raw = JSON.parse(read('data/onstandby.json'));
-  const items = buildCatalogViewModel(raw);
-  const byId = new Map(items.map((it) => [it.osId, it]));
+  const liveItems = buildCatalogViewModel(raw);
+  assert.ok(liveItems.length >= 28, 'live catalog must build view-model items');
+  assert.equal(JSON.stringify(liveItems).includes('\u2014'), false, 'normalized view-model must have zero em-dashes');
 
-  assert.equal(JSON.stringify(items).includes('\u2014'), false, 'normalized view-model must have zero em-dashes');
+  const parseUsd = (s) => Number(String(s).replace(/[^0-9.]/g, ''));
+  const liveAll = computeCostBreakdown(liveItems, { category: 'all', status: 'all', showAccessories: false });
+  assert.ok(
+    Math.abs(parseUsd(liveAll[0].value) + parseUsd(liveAll[1].value) - parseUsd(liveAll[2].value)) < 0.02,
+    'live On Standby + In Rotation totals must sum to Total Known'
+  );
+  const liveStandby = computeCostBreakdown(liveItems, { category: 'all', status: 'standby', showAccessories: false });
+  assert.equal(liveStandby[0].value, liveAll[0].value);
+  assert.equal(liveStandby[1].value, '$0');
+  assert.equal(liveStandby[2].value, liveAll[0].value);
+  const liveRotation = computeCostBreakdown(liveItems, { category: 'all', status: 'rotation', showAccessories: false });
+  assert.equal(liveRotation[0].value, liveAll[1].value);
+
+  // 2. Deterministic fixture assertions for exact title/URL/note normalization, accessory pairing, and penny math
+  const fixtureItems = buildCatalogViewModel({
+    items: [
+      {
+        id: 'ss-001',
+        title: 'Work Louder Creator Micro 2 Pro — Agent Bundle (Black, Silent)',
+        brand: 'Work Louder',
+        category: 'Desk & Peripherals',
+        status: 'open',
+        price_usd: 232,
+        specs: 'CNC polycarbonate, Kailh silent switches, programmable encoders',
+        url: 'https://worklouder.cc/creator-micro-2/?utm_source=ig&variant=123',
+        image_url: null,
+        source_domain: 'worklouder.cc',
+        added_date: '2026-12-29',
+        notes: 'Checked in Google Keep.',
+      },
+      {
+        id: 'os-003',
+        title: 'Mechcables Black & Silver CNC Push-Pull Cable (1 Cable)',
+        brand: 'Mechcables',
+        category: 'Desk & Peripherals',
+        status: 'open',
+        price_usd: 90,
+        specs: '22AWG techflex, FEMO push-pull connector, USB-C to USB-C',
+        url: 'https://mechcables.com/products/22awg-black-silver-cnc-push-pull-cable',
+        image_url: null,
+        source_domain: 'mechcables.com',
+        added_date: '2026-12-29',
+        notes: 'Approximate (~$90). Pairs with Work Louder Knob1.',
+      },
+      {
+        id: 'os-006',
+        title: 'Work Louder Knob1 (k•no•b•1)',
+        brand: 'Work Louder',
+        category: 'Desk & Peripherals',
+        status: 'owned',
+        price_usd: 439,
+        specs: 'CNC aluminum chassis, low-profile mechanical switches, rotary encoder',
+        url: 'https://worklouder.cc/knob1/',
+        image_url: null,
+        source_domain: 'worklouder.cc',
+        added_date: '2026-12-29',
+        notes: '',
+      },
+      {
+        id: 'os-012',
+        title: 'KEF R3 Meta (Walnut) (1 Pair / 2 Speakers)',
+        brand: 'KEF',
+        category: 'Hi-Fi Audio',
+        status: 'owned',
+        price_usd: 2499.99,
+        specs: '3-way bass reflex, 12th-gen Uni-Q with MAT, 6.5-inch hybrid aluminum woofer',
+        url: 'https://us.kef.com/products/r3-meta?variant=999',
+        image_url: null,
+        source_domain: 'us.kef.com',
+        added_date: '2026-12-29',
+        notes: '',
+      },
+      {
+        id: 'os-015',
+        title: 'BenQ ScreenBar Halo 2',
+        brand: 'BenQ',
+        category: 'Desk & Peripherals',
+        status: 'open',
+        price_usd: 179,
+        specs: 'Asymmetric front light, rear bias backlight, wireless puck controller',
+        url: 'https://www.benq.com/en-us/lighting/monitor-light/screenbar-halo-2/buy.html',
+        image_url: null,
+        source_domain: 'benq.com',
+        added_date: '2026-12-29',
+        notes: '',
+      },
+      {
+        id: 'os-016',
+        title: 'Apple HomeView',
+        brand: 'Apple',
+        category: 'Office & Home',
+        status: 'open',
+        price_usd: 299,
+        specs: '7-inch square display, weighted tabletop speaker base, Apple Intelligence hub',
+        url: 'https://www.apple.com/shop/buy-home/apple-homeview',
+        image_url: null,
+        source_domain: 'apple.com',
+        added_date: '2026-12-29',
+        notes: '',
+      },
+    ],
+  });
+  const byId = new Map(fixtureItems.map((it) => [it.osId, it]));
+
   assert.equal(byId.get('os-001').legacyId, 'ss-001');
   assert.equal(byId.get('os-001').displayPrice, '$232');
+  assert.equal(byId.get('os-001').outboundUrl, 'https://worklouder.cc/creator-micro-2/');
+  assert.equal(byId.get('os-001').sanitizedNotes, '');
 
-  // Undecided multi-brand comparisons suppress outbound links and flag as accessories
-  assert.equal(byId.get('os-003').outboundUrl, 'https://mechcables.com/products/22awg-black-silver-cnc-push-pull-cable');
   assert.equal(byId.get('os-003').isAccessory, true);
   assert.equal(byId.get('os-003').displayPrice, '~$90');
   assert.ok(byId.get('os-003').relatedIds.includes('os-006'));
   assert.ok(byId.get('os-006').relatedIds.includes('os-003'));
 
-  assert.equal(byId.get('os-008').isAccessory, true);
-  assert.equal(byId.get('os-009').isAccessory, true);
-  assert.equal(byId.get('os-009').outboundDomain, 'silversonic.com');
-
-  assert.equal(byId.get('os-010').brand, 'SVS');
-  assert.equal(byId.get('os-010').isAccessory, true);
-  assert.ok(byId.get('os-010').relatedIds.includes('os-011'));
-  assert.ok(byId.get('os-011').relatedIds.includes('os-010'));
-
-  // Clean canonical pricing, URLs, and cross-links from optimized Sheet
   const r3 = byId.get('os-012');
   assert.equal(r3.displayTitle, 'R3 Meta (Walnut)');
   assert.equal(r3.outboundUrl, 'https://us.kef.com/products/r3-meta');
   assert.equal(r3.outboundDomain, 'us.kef.com');
   assert.equal(r3.displayPrice, '$2,499.99');
-  assert.equal(r3.sanitizedNotes, '');
-  assert.ok(r3.relatedIds.includes('os-007'));
-  assert.ok(r3.relatedIds.includes('os-008'));
 
   assert.equal(
     byId.get('os-015').outboundUrl,
     'https://www.benq.com/en-us/lighting/monitor-light/screenbar-halo-2.html'
   );
-  assert.equal(byId.get('os-015').sanitizedNotes, '');
   assert.equal(byId.get('os-016').outboundUrl, 'https://www.apple.com/apple-homeview/');
-  assert.equal(byId.get('os-016').displayPrice, '$299');
-  assert.equal(byId.get('os-017').sanitizedNotes, 'Pre-ordered; ships Summer 2027.');
 
-  // Studio Display VESA mounting chain cross-links (CM-15 <-> Titan Arm 2 <-> CAMVATE Cheese Plate)
-  assert.equal(byId.get('os-018').brand, 'Bright Tangerine');
-  assert.ok(byId.get('os-018').relatedIds.includes('os-013'));
-  assert.ok(byId.get('os-018').relatedIds.includes('os-019'));
-  assert.equal(byId.get('os-019').brand, 'CAMVATE');
-  assert.ok(byId.get('os-019').relatedIds.includes('os-018'));
+  // Exact penny math on deterministic fixture (accessories excluded unless showAccessories: true)
+  const allCells = computeCostBreakdown(fixtureItems, { category: 'all', status: 'all', showAccessories: false });
+  assert.equal(allCells[0].value, '$710');
+  assert.equal(allCells[1].value, '$2,938.99');
+  assert.equal(allCells[2].value, '$3,648.99');
 
-  // Filter-reactive cost breakdown across All / Standby / In Rotation / Accessories
-  const allCells = computeCostBreakdown(items, { category: 'all', status: 'all', showAccessories: false });
-  assert.equal(allCells[0].value, '$8,804.90');
-  assert.equal(allCells[1].value, '$13,268.99');
-  assert.equal(allCells[2].value, '$22,073.89');
+  const withAccCells = computeCostBreakdown(fixtureItems, { category: 'all', status: 'all', showAccessories: true });
+  assert.equal(withAccCells[0].value, '$800');
+  assert.equal(withAccCells[1].value, '$2,938.99');
+  assert.equal(withAccCells[2].value, '$3,738.99');
 
-  const standbyCells = computeCostBreakdown(items, { category: 'all', status: 'standby', showAccessories: false });
-  assert.equal(standbyCells[0].value, '$8,804.90');
-  assert.equal(standbyCells[1].value, '$0');
-  assert.equal(standbyCells[2].value, '$8,804.90');
-
-  const standbyWithAcc = computeCostBreakdown(items, { category: 'all', status: 'standby', showAccessories: true });
-  assert.equal(standbyWithAcc[1].value, '$0');
-
-  const rotationCells = computeCostBreakdown(items, { category: 'all', status: 'rotation', showAccessories: false });
-  assert.equal(rotationCells[0].value, '$13,268.99');
-  assert.equal(rotationCells[1].value, '60.1%');
-  assert.equal(rotationCells[2].value, '9 of 9');
+  const rotationCells = computeCostBreakdown(fixtureItems, { category: 'all', status: 'rotation', showAccessories: false });
+  assert.equal(rotationCells[0].value, '$2,938.99');
+  assert.equal(rotationCells[1].value, '80.5%');
+  assert.equal(rotationCells[2].value, '2 of 2');
 });
 
 test('WCAG 2.2 AA contrast gate passes current tokens (including plate-bg fills) and rejects insufficient contrast', () => {

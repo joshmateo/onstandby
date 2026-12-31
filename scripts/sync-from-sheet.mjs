@@ -109,6 +109,8 @@ const KNOWN_BRAND_RULES = [
   { test: /^mogami\b/i, brand: 'Mogami' },
   { test: /^symbol audio\b/i, brand: 'Symbol Audio' },
   { test: /^oakywood\b/i, brand: 'Oakywood' },
+  { test: /^caldigit\b/i, brand: 'CalDigit' },
+  { test: /^audeze\b/i, brand: 'Audeze' },
 ];
 
 const DOMAIN_BRAND_MAP = new Map([
@@ -139,13 +141,15 @@ const DOMAIN_BRAND_MAP = new Map([
   ['symbolaudio.com', 'Symbol Audio'],
   ['oakywood.shop', 'Oakywood'],
   ['oakywood.com', 'Oakywood'],
+  ['caldigit.com', 'CalDigit'],
+  ['audeze.com', 'Audeze'],
 ]);
 
 const NON_PRODUCT_ASSET_RE =
-  /(?:favicon|apple-touch-icon|\/cursors?\/|echo\.png|fc-free-badge|designaward|award|chevron|close\.svg|\.svg(?:\?|$)|sticker-\d|wrk_?mat|wrk_cable|accessories-thumb|accessories-(?:mat|case|cap|booster)|m-dial-pack|desk-mat|rigid-case|typical-contents|in-the-box|native-app-|logo\.png|\/u_file\/[^/]+\/[^/]+\/\d+\/(?:\d+\/)?photo\/|(?:[-_./]views|lineup|line-up|all[-_]?colou?rs|family|comparison|exploded|diagram|bundle)(?:[-_./?]|$))/i;
+  /(?:favicon|apple-touch-icon|\/cursors?\/|\/elementor\/thumbs\/|echo\.png|fc-free-badge|designaward|award|chevron|close\.svg|\.svg(?:\?|$)|sticker-\d|wrk_?mat|wrk_cable|accessories-thumb|accessories-(?:mat|case|cap|booster)|m-dial-pack|desk-mat|rigid-case|typical-contents|in-the-box|native-app-|reschart|port-diagram|_icon\.|(?:^|[-_/])[^/?#]*logo[^/?#]*\.(?:png|jpe?g|webp|gif)|\/u_file\/[^/]+\/[^/]+\/\d+\/(?:\d+\/)?photo\/|(?:[-_./]views|lineup|line-up|all[-_]?colou?rs|family|comparison|exploded|diagram|bundle)(?:[-_./?]|$))/i;
 
 const LIFESTYLE_OR_BANNER_RE =
-  /(?:lifestyle|in[_-]?context|in[_-]?situ|insitu|environmental|open-graph|og-card|og[_-]image|film-poster|framerusercontent\.com\/assets\/|framerusercontent\.com\/images\/|unselect-gallery|stakes|monitor-lighting|comprehensive-lighting)/i;
+  /(?:lifestyle|in[_-]?context|in[_-]?situ|insitu|environmental|open-graph|og-card|og[_-]image|[_-]og\.(?:jpe?g|png|webp)|\/images\/meta\/|film-poster|framerusercontent\.com\/assets\/|framerusercontent\.com\/images\/|unselect-gallery|stakes|monitor-lighting|comprehensive-lighting)/i;
 
 const PACKSHOT_BOOST_RE =
   /(?:fmt=png-alpha|_product__|product_accessory_front|standalone|checkout-modal-[a-z0-9-]+-us-layout|checkout-modal-|3_4_view|agentbundle|knob_-_ansi|cm2-pro-1)/i;
