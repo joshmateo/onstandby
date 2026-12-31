@@ -84,10 +84,11 @@ jobs:
             echo "Catalog changes detected in data/onstandby.json."
           fi
 
-      - name: Validate synced catalog, optical centering, and build dist/
+      - name: Validate synced catalog, image pixel perimeters, optical centering, and build dist/
         if: steps.sync.outputs.changed == 'true'
         run: |
           node scripts/sync-from-sheet.mjs --verify
+          node scripts/check-images.mjs --skip-product-urls
           node scripts/calibrate-focus.mjs --check
           npm run check
 

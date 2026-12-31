@@ -42,9 +42,12 @@ jobs:
           node --check scripts/calibrate-focus.mjs
           node scripts/sync-from-sheet.mjs --verify
 
-      - name: Verify optical focal-point centering on all remote images
+      - name: Verify remote image pixel perimeters, white-point knockout & optical centering
         run: |
-          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet pillow
+          python3 -c "import PIL" 2>/dev/null \
+            || python3 -m pip install --quiet pillow \
+            || python3 -m pip install --quiet --break-system-packages pillow
+          node scripts/check-images.mjs --skip-product-urls
           node scripts/calibrate-focus.mjs --check
 
       - name: Build design system & run Tier 1 catalog, HUD, and compiler gates

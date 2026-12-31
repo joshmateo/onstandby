@@ -31,6 +31,7 @@ function parseArgs(argv) {
     input: DEFAULT_INPUT_PATH,
     timeoutMs: 15000,
     concurrency: 5,
+    skipProductUrls: false,
     help: false,
   };
 
@@ -61,6 +62,9 @@ function parseArgs(argv) {
           throw new Error('--concurrency must be a positive integer');
         }
         break;
+      case '--skip-product-urls':
+        options.skipProductUrls = true;
+        break;
       case '--help':
       case '-h':
         options.help = true;
@@ -77,10 +81,11 @@ function printHelp() {
   console.log(`Usage: node scripts/check-images.mjs [options]
 
 Options:
-  --input, -i <path>  Catalog JSON path (default: data/onstandby.json)
-  --timeout <ms>      Per-request timeout in ms (default: 15000)
-  --concurrency <n>   Max concurrent HTTP checks (default: 5)
-  --help, -h          Show this help text`);
+  --input, -i <path>     Catalog JSON path (default: data/onstandby.json)
+  --timeout <ms>         Per-request timeout in ms (default: 15000)
+  --concurrency <n>      Max concurrent HTTP checks (default: 5)
+  --skip-product-urls    Verify URL hygiene offline without probing third-party storefront HTML
+  --help, -h             Show this help text`);
 }
 
 async function requestUrl(url, method, timeoutMs) {
@@ -291,9 +296,9 @@ if contrast or brightness or feather_bottom > 0:
         for x in range(w):
             pr, pg, pb, pa = px[x, y]
             if c_val != 1.0 or b_val != 1.0:
-                pr = int(max(0, min(255, round(((pr * b_val / 255.0 - 0.5) * c_val + 0.5) * 255.0))))
-                pg = int(max(0, min(255, round(((pg * b_val / 255.0 - 0.5) * c_val + 0.5) * 255.0))))
-                pb = int(max(0, min(255, round(((pb * b_val / 255.0 - 0.5) * c_val + 0.5) * 255.0))))
+                pr = int(max(0, min(255, round((((pr / 255.0 - 0.5) * c_val + 0.5) * b_val) * 255.0))))
+                pg = int(max(0, min(255, round((((pg / 255.0 - 0.5) * c_val + 0.5) * b_val) * 255.0))))
+                pb = int(max(0, min(255, round((((pb / 255.0 - 0.5) * c_val + 0.5) * b_val) * 255.0))))
             if a_mul < 1.0:
                 pa = int(round(pa * a_mul))
             px[x, y] = (pr, pg, pb, pa)
@@ -319,10 +324,26 @@ async function qualityCheck(item, timeoutMs) {
   const warnings = [];
   const isPackshot = item.is_packshot !== false;
   const mode = frame?.mode || (isPackshot ? 'packshot' : 'alpha');
+  const hasLevels = Boolean(frame?.contrast || frame?.brightness);
+  const hasNonWhiteBackdrop = Boolean(item.image_backdrop && item.image_backdrop !== 'white');
   const blend =
     frame?.blend ||
-    (mode === 'alpha' || mode === 'mat' ? 'normal' : mode === 'packshot' ? 'multiply' : isPackshot ? 'multiply' : 'normal');
+    (mode === 'alpha' || mode === 'mat'
+      ? 'normal'
+      : hasNonWhiteBackdrop && !hasLevels
+        ? 'normal'
+        : mode === 'packshot'
+          ? 'multiply'
+          : isPackshot
+            ? 'multiply'
+            : 'normal');
   const insetTuple = frame?.inset ? parseInsetTuple(frame.inset) : null;
+
+  if (hasLevels && hasNonWhiteBackdrop) {
+    problems.push(
+      `image_backdrop "${item.image_backdrop}" cannot be combined with image_frame contrast/brightness white-point knockout (causes grey box under stage multiply)`
+    );
+  }
 
   if (COMPOSITE_TOKEN_RE.test(url) && !(mode === 'cutout' && insetTuple)) {
     problems.push('image URL looks like a multi-angle/composite asset (views, lineup, all-colors, family, comparison, exploded, diagram, bundle)');
@@ -384,11 +405,12 @@ async function qualityCheck(item, timeoutMs) {
   }
 
   const edges = ['top', 'bottom', 'left', 'right'];
-  const uniformSweep = (e) => Boolean(item.image_backdrop) && m[e].mean >= 200 && m[e].std <= 6;
+  // Never exempt non-white perimeters when multiply blend is active — multiplying <240 RGB darkens --plate-bg into a visible grey box.
+  const uniformSweep = (e) => blend !== 'multiply' && hasNonWhiteBackdrop && m[e].mean >= 200 && m[e].std <= 6;
   const maxInkForEdge = (e) => (mode === 'cutout' && insetTuple && e === 'bottom' ? 0.22 : 0.10);
   const dirty = edges.filter((e) => m[e].ink > maxInkForEdge(e) && !uniformSweep(e));
   if (dirty.length > 0) {
-    problems.push(`perimeter is neither transparent nor near-white on ${dirty.join(', ')} (${dirty.map((e) => Math.round(m[e].ink * 100) + '% non-clean').join(', ')}): dark/lifestyle/desk-surface frames are not allowed; use image_frame (cutout/mat) or an isolated white/transparent cutout`);
+    problems.push(`perimeter is neither transparent nor near-white on ${dirty.join(', ')} (${dirty.map((e) => Math.round(m[e].ink * 100) + '% non-clean').join(', ')}): dark/lifestyle/desk-surface frames or unknocked off-white backdrops under multiply are not allowed`);
   }
   return { id: item.id, title: item.title, problems, warnings, metrics: m };
 }
@@ -473,6 +495,21 @@ async function main() {
   console.log(`Quality gates: ${qResults.length - qFails} passed, ${qFails} failed, ${qWarns} warning(s).`);
   if (qFails > 0) {
     process.exitCode = 1;
+  }
+
+  if (options.skipProductUrls) {
+    let hygieneFails = 0;
+    for (const item of catalog.items) {
+      const hygieneError = inspectProductUrlHygiene(item.url);
+      if (hygieneError) {
+        hygieneFails += 1;
+        console.error(`[BAD URL] ${item.id} — ${item.title}\n  Reason: ${hygieneError}\n  URL:    ${item.url}`);
+      }
+    }
+    if (hygieneFails > 0) {
+      process.exitCode = 1;
+    }
+    return;
   }
 
   // Product url validation (empty or non-2xx fails CI).

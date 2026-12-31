@@ -590,11 +590,10 @@
       "url": "https://oakywood.shop/products/desk-mounted-speaker-shelf",
       "image_url": "https://oakywood.shop/cdn/shop/files/12_1800px_6feef87f-3563-4123-954a-05dca9fff084.webp?v=1763553688&width=1000",
       "is_packshot": true,
-      "image_backdrop": "light-grey",
       "image_frame": {
         "mode": "packshot",
-        "zoom": 1.45,
-        "ty": -16,
+        "zoom": 1.34,
+        "ty": -18.5,
         "contrast": 1.08,
         "brightness": 1.06
       },

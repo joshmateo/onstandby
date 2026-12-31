@@ -126,7 +126,7 @@
     if (frame.featherBottom > 0) {
       img.classList.add('object-img--feathered');
     }
-    if (VALID_IMAGE_BACKDROPS.has(item && item.imageBackdrop)) {
+    if (!frame.hasLevels && VALID_IMAGE_BACKDROPS.has(item && item.imageBackdrop)) {
       img.classList.add(`object-img--backdrop-${item.imageBackdrop}`);
     }
 

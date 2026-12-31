@@ -475,31 +475,32 @@
   filter: none;
 }
 
-/* Optional white-point knockout filter (paired with .object-media-stage--blend-multiply when blending). */
-.object-img--levels {
-  mix-blend-mode: normal;
-  filter: contrast(var(--os-contrast, 1.05)) brightness(var(--os-brightness, 1.02));
-}
-
-/* Calibrated studio-sweep backdrop harmonization (WebKit-safe, never filter + multiply). */
-.object-img--backdrop-white {
+/* Calibrated studio-sweep backdrop harmonization (WebKit-safe, never filter + multiply).
+   Excluded whenever .object-img--levels white-point knockout is active. */
+.object-img--backdrop-white:not(.object-img--levels) {
   mix-blend-mode: multiply;
   filter: none;
 }
 
-.object-img--backdrop-cool-white {
+.object-img--backdrop-cool-white:not(.object-img--levels) {
   mix-blend-mode: normal;
   filter: brightness(0.986) sepia(0.032);
 }
 
-.object-img--backdrop-light-grey {
+.object-img--backdrop-light-grey:not(.object-img--levels) {
   mix-blend-mode: normal;
   filter: brightness(1.021) sepia(0.015);
 }
 
-.object-img--backdrop-mid-grey {
+.object-img--backdrop-mid-grey:not(.object-img--levels) {
   mix-blend-mode: normal;
   filter: brightness(1.068) contrast(1.01) sepia(0.03);
+}
+
+/* Optional white-point knockout filter (paired with .object-media-stage--blend-multiply when blending). */
+.object-img--levels {
+  mix-blend-mode: normal;
+  filter: contrast(var(--os-contrast, 1.05)) brightness(var(--os-brightness, 1.02));
 }
 
 @media (prefers-reduced-motion: no-preference) {

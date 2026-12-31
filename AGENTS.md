@@ -66,6 +66,7 @@ Keep `Learned Constraints` at **15 bullets maximum**. Whenever a new lesson is a
 12. **Bot-protected storefronts (`401`/`403`/`429`/`999` on Cambridge Audio / Ergotron) emit `[WARN URL]` in `check-images.mjs`**, while empty URLs, `http://`, checkout funnels, tracking params, `404`/`5xx`, and timeouts hard-fail CI.
 13. **Preserve `.agents/rules/design-system.md` parity** whenever token contrast roles, `<dialog closedby="any">`, or media-stage rules evolve.
 14. **Automated 8-hour Sheet sync (`.github/workflows/sync-sheet.yml`) runs `--if-changed` and deploys Pages inline:** `GITHUB_TOKEN` commits do not trigger `pages.yml`, and private Sheet CSV URLs return HTTP 200 HTML sign-in pages unless published (`ONSTANDBY_CSV_URL`) or read via `GOOGLE_SERVICE_ACCOUNT_JSON`.
+15. **Never combine non-white `image_backdrop` (`cool-white`/`light-grey`/`mid-grey`) with `image_frame` white-point knockout (`contrast`/`brightness`):** `.object-img--backdrop-*` disables blending with sepia/brightness tinting, which under `.object-media-stage--blend-multiply` multiplies off-white `#EFEFEF` into a visible grey box; keep `.object-img--backdrop-*:not(.object-img--levels)` ordered before `.object-img--levels`.
 
 ### The Tomorrow Test (Mandatory Closeout Rule)
 
@@ -84,7 +85,7 @@ Headless behavioral primitives (`theme-toggle`, `dialog`, `toggle-group`) and st
 npm install            # Install @joshmateo/opal into node_modules/@joshmateo/opal
 npm run check          # Build dist/, run opal:check, Tier 1 verify-catalog gate, catalog drift check, unit tests
 npm run opal:check     # Run @joshmateo/opal headless-lint and strict contract-check against dist/styles/main.css
-npm run images:check   # Verify HTTP 2xx + perimeter/aspect/resolution/URL hygiene across all 27 items
+npm run images:check   # Verify HTTP 2xx + perimeter/white-point-knockout/aspect/resolution/URL hygiene across all items
 npm run focus:check    # Verify optical focal-point centering calibration across all remote images
 npm run sheet:sync     # Pull 'Desk & Tech'!A1:J from Google Sheets (preserving image_locked & K1:L10)
 ```

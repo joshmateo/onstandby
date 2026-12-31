@@ -396,10 +396,20 @@ test('Tier 1 verify-catalog gate enforces link hygiene, 3+ specs, default-hidden
   assert.match(inspectProductUrlHygiene('https://us.kef.com/products/r3-meta?variant=12345'), /variant/);
   assert.match(inspectProductUrlHygiene('https://us.kef.com/products/r3-meta?utm_source=ig'), /utm_source/);
 
-  // Outer well CSS guardrail checks
+  // Outer well & white-point knockout CSS guardrail checks
   assert.ok(findCssWellGuardrailViolations('.object-well { padding: 0; }').length > 0);
   assert.ok(findCssWellGuardrailViolations('.object-well--fallback { --well-pad: 0px; }').length > 0);
   assert.ok(findCssWellGuardrailViolations('.object-img--lifestyle { object-fit: cover; }').length > 0);
+  assert.ok(
+    findCssWellGuardrailViolations('.object-img--backdrop-light-grey { filter: brightness(1.02); }').length > 0,
+    'backdrop selector without :not(.object-img--levels) must fail'
+  );
+  assert.ok(
+    findCssWellGuardrailViolations(
+      '.object-img--levels{filter:contrast(1.08)}.object-img--backdrop-light-grey:not(.object-img--levels){filter:brightness(1.02)}'
+    ).length > 0,
+    '.object-img--levels declared before .object-img--backdrop-* must fail'
+  );
   assert.deepEqual(findCssWellGuardrailViolations('.object-img--mat { object-fit: cover; }'), []);
 
   // Static HTML renders #cost-breakdown hidden and aria-hidden="true" by default

@@ -109,6 +109,27 @@ export function findCssWellGuardrailViolations(compiledCss) {
     if (filterMatch && filterMatch[1].trim().toLowerCase() !== 'none' && hasMultiply) {
       errors.push(`selector (${selectors.join(', ')}) combines filter and mix-blend-mode: multiply on the same element`);
     }
+
+    // Every .object-img--backdrop-* rule must exclude :not(.object-img--levels) so it can never clobber white-point knockout
+    for (const s of selectors) {
+      if (/\.object-img--backdrop-(?:white|cool-white|light-grey|mid-grey)\b/.test(s) && !s.includes(':not(.object-img--levels)')) {
+        errors.push(`backdrop selector "${s}" must include :not(.object-img--levels) so it cannot clobber white-point knockout filters`);
+      }
+    }
+  }
+
+  // Cascade order: .object-img--levels must appear after .object-img--backdrop-* rules
+  const lastBackdropIdx = Math.max(
+    cleaned.lastIndexOf('.object-img--backdrop-white'),
+    cleaned.lastIndexOf('.object-img--backdrop-cool-white'),
+    cleaned.lastIndexOf('.object-img--backdrop-light-grey'),
+    cleaned.lastIndexOf('.object-img--backdrop-mid-grey')
+  );
+  const levelsRuleIdx = cleaned.lastIndexOf('.object-img--levels{') !== -1
+    ? cleaned.lastIndexOf('.object-img--levels{')
+    : cleaned.lastIndexOf('.object-img--levels {');
+  if (lastBackdropIdx !== -1 && levelsRuleIdx !== -1 && levelsRuleIdx < lastBackdropIdx) {
+    errors.push('.object-img--levels must be declared after .object-img--backdrop-* rules in compiled CSS');
   }
   return errors;
 }
@@ -148,6 +169,13 @@ export function verifyCatalogAndDist({
       errors.push(`${item.id}: title contains quantity parenthetical "${item.title}"`);
     }
 
+    const hasLevels = Boolean(item.image_frame && (item.image_frame.contrast || item.image_frame.brightness));
+    if (hasLevels && item.image_backdrop && item.image_backdrop !== 'white') {
+      errors.push(
+        `${item.id}: image_backdrop "${item.image_backdrop}" cannot be combined with image_frame contrast/brightness white-point knockout (causes grey box under stage multiply)`
+      );
+    }
+
     for (const field of ['title', 'brand', 'category', 'specs', 'notes']) {
       const val = String(item[field] ?? '');
       if (val.includes('\u2014')) {
@@ -178,6 +206,19 @@ export function verifyCatalogAndDist({
     }
     if (KEEP_MIGRATION_SCRAP_RE.test(htmlNoScripts)) {
       errors.push('dist/index.html: Keep migration scrap detected in rendered HTML');
+    }
+
+    // Never emit object-img--levels and object-img--backdrop-* on the same <img> or inside a multiply stage
+    for (const imgMatch of htmlNoScripts.matchAll(/<img\b[^>]*\bclass="([^"]*)"[^>]*>/gi)) {
+      const cls = imgMatch[1];
+      if (/\bobject-img--levels\b/.test(cls) && /\bobject-img--backdrop-/.test(cls)) {
+        errors.push(`dist/index.html: <img> combines mutually exclusive object-img--levels and object-img--backdrop-* classes ("${cls}")`);
+      }
+    }
+    for (const stageMatch of htmlNoScripts.matchAll(/<span\b[^>]*\bclass="[^"]*\bobject-media-stage--blend-multiply\b[^"]*"[^>]*>([\s\S]*?)<\/span>/gi)) {
+      if (/\bobject-img--backdrop-(?:cool-white|light-grey|mid-grey)\b/.test(stageMatch[1])) {
+        errors.push('dist/index.html: .object-media-stage--blend-multiply wraps a non-white .object-img--backdrop-* image (causes dark grey box)');
+      }
     }
 
     const costTagMatch = htmlNoScripts.match(/<dl\b[^>]*\bid="cost-breakdown"[^>]*>/i);

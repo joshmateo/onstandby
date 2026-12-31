@@ -1516,11 +1516,13 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       const meas = measById.get(it.id);
       if (meas && !meas.skipped) {
         const autoLightGrey =
-          meas.uniform_light_grey_bg === true && it.is_packshot !== false && !it.image_frame;
+          meas.uniform_light_grey_bg === true &&
+          it.is_packshot !== false &&
+          !it.image_frame &&
+          !it.image_backdrop;
         results[i] = buildCanonicalItem({
           ...it,
           is_packshot: autoLightGrey ? true : it.is_packshot,
-          image_backdrop: autoLightGrey ? it.image_backdrop || 'light-grey' : it.image_backdrop,
           image_frame: autoLightGrey
             ? { mode: 'packshot', contrast: 1.08, brightness: 1.06 }
             : it.image_frame,

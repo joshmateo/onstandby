@@ -51,7 +51,7 @@ function buildMediaStageMarkup(item, { priorityAttrs = '', defaultWidth = 960, d
   if (frame.featherBottom > 0) {
     imgClasses.push('object-img--feathered');
   }
-  if (item.imageBackdrop) {
+  if (item.imageBackdrop && !frame.hasLevels) {
     imgClasses.push(`object-img--backdrop-${item.imageBackdrop}`);
   }
 
