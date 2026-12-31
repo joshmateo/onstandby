@@ -207,17 +207,18 @@
   font-family: var(--font-mono);
   font-size: var(--type-micro);
   font-variant-numeric: tabular-nums;
-  opacity: 0.68;
+  color: var(--ink-muted);
 }
 
 .filter-pill[aria-pressed="true"] .pill-count {
-  opacity: 0.82;
+  color: inherit;
+  opacity: 0.85;
 }
 
 .accessory-toggle {
   appearance: none;
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   border: 1px solid var(--line);
   border-radius: var(--radius-none);
   min-block-size: 2rem;
