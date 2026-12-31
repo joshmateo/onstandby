@@ -7,10 +7,11 @@ export function createRegistry(
   cssHash = '00000000',
   jsHashes = {},
   themeColors = { ink: '#111110', paper: '#f7f6f2' },
-  catalogItems = []
+  catalogItems = [],
+  opalHashes = {}
 ) {
   return {
-    ...createShellComponents({ siteData, cssHash, jsHashes, themeColors }),
+    ...createShellComponents({ siteData, cssHash, jsHashes, themeColors, opalHashes }),
     ...createCatalogComponents({ siteData, catalogItems }),
   };
 }

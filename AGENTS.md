@@ -78,8 +78,12 @@ Before closing out any bug fix, image adjustment, or workaround, ask: *"Could a 
 
 ## 5. Verification & Sync Commands (Node.js >= 20, Python 3 + Pillow)
 
+Headless behavioral primitives (`theme-toggle`, `dialog`, `toggle-group`) and structural CSS (`@layer opal` via `@joshmateo/opal/structural.css`) are installed from [`@joshmateo/opal`](./node_modules/@joshmateo/opal/OPAL.md) (`npm install`) and staged with content-hashed `<script type="importmap">` + `<link rel="modulepreload">` entries by `build.mjs`. Never hand-edit `node_modules/@joshmateo/opal/` (verified by `npm run opal:check` inside `npm run check`).
+
 ```bash
-npm run check          # Build dist/, run Tier 1 verify-catalog gate, check catalog drift, run unit tests
+npm install            # Install @joshmateo/opal into node_modules/@joshmateo/opal
+npm run check          # Build dist/, run opal:check, Tier 1 verify-catalog gate, catalog drift check, unit tests
+npm run opal:check     # Run @joshmateo/opal headless-lint and strict contract-check against dist/styles/main.css
 npm run images:check   # Verify HTTP 2xx + perimeter/aspect/resolution/URL hygiene across all 27 items
 npm run focus:check    # Verify optical focal-point centering calibration across all remote images
 npm run sheet:sync     # Pull 'Desk & Tech'!A1:J from Google Sheets (preserving image_locked & K1:L10)

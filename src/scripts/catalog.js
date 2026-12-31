@@ -22,6 +22,8 @@
     modalActiveIndex: 0,
   };
 
+  let setToggleValueFn = null;
+
   const dom = {
     dataScript: document.getElementById('onstandby-data'),
     catalogList: document.getElementById('catalog-list'),
@@ -521,15 +523,27 @@
 
   function syncControlStates() {
     if (dom.categoryTabs) {
-      dom.categoryTabs.querySelectorAll('[data-category]').forEach((btn) => {
-        btn.setAttribute('aria-pressed', String(btn.dataset.category === state.category));
-      });
+      if (setToggleValueFn) {
+        setToggleValueFn(dom.categoryTabs, state.category, { silent: true });
+      } else {
+        dom.categoryTabs.querySelectorAll('[data-category]').forEach((btn) => {
+          const on = btn.dataset.category === state.category;
+          btn.setAttribute('aria-pressed', String(on));
+          btn.setAttribute('data-state', on ? 'on' : 'off');
+        });
+      }
     }
 
     if (dom.statusTabs) {
-      dom.statusTabs.querySelectorAll('[data-status]').forEach((btn) => {
-        btn.setAttribute('aria-pressed', String(btn.dataset.status === state.status));
-      });
+      if (setToggleValueFn) {
+        setToggleValueFn(dom.statusTabs, state.status, { silent: true });
+      } else {
+        dom.statusTabs.querySelectorAll('[data-status]').forEach((btn) => {
+          const on = btn.dataset.status === state.status;
+          btn.setAttribute('aria-pressed', String(on));
+          btn.setAttribute('data-state', on ? 'on' : 'off');
+        });
+      }
     }
 
     if (dom.accessoryToggle) {
@@ -735,14 +749,16 @@
     }
   }
 
-  function openInspectDrawer(osId, syncUrl) {
+  function openInspectDrawer(osId, syncUrl, triggerEl = null) {
     const item = state.byOsId.get(osId);
     if (!item || !dom.inspectDialog) return;
 
     state.activeInspectId = item.osId;
     populateInspectDrawer(item);
 
-    if (!dom.inspectDialog.open && typeof dom.inspectDialog.showModal === 'function') {
+    if (window.__OS && typeof window.__OS.openInspectModal === 'function') {
+      window.__OS.openInspectModal(triggerEl);
+    } else if (!dom.inspectDialog.open && typeof dom.inspectDialog.showModal === 'function') {
       dom.inspectDialog.showModal();
     }
 
@@ -1010,7 +1026,16 @@
      ------------------------------------------------------------------------ */
   function bindEvents() {
     if (dom.categoryTabs) {
+      dom.categoryTabs.addEventListener('opal:change', (event) => {
+        const next = event.detail && event.detail.value;
+        if (!VALID_CATEGORIES.has(next) || next === state.category) return;
+        state.category = next;
+        applyGalleryFilters();
+        writeStateToUrl();
+      });
+
       dom.categoryTabs.addEventListener('click', (event) => {
+        if (dom.categoryTabs.hasAttribute('data-opal-ready')) return;
         const btn = event.target.closest('[data-category]');
         if (!btn) return;
         const next = btn.dataset.category;
@@ -1022,7 +1047,16 @@
     }
 
     if (dom.statusTabs) {
+      dom.statusTabs.addEventListener('opal:change', (event) => {
+        const next = event.detail && event.detail.value;
+        if (!VALID_STATUSES.has(next) || next === state.status) return;
+        state.status = next;
+        applyGalleryFilters();
+        writeStateToUrl();
+      });
+
       dom.statusTabs.addEventListener('click', (event) => {
+        if (dom.statusTabs.hasAttribute('data-opal-ready')) return;
         const btn = event.target.closest('[data-status]');
         if (!btn) return;
         const next = btn.dataset.status;
@@ -1058,7 +1092,7 @@
         if (domainLink) return;
         const trigger = event.target.closest('[data-inspect-id]');
         if (!trigger) return;
-        openInspectDrawer(trigger.dataset.inspectId, true);
+        openInspectDrawer(trigger.dataset.inspectId, true, trigger);
       });
     }
 
@@ -1228,6 +1262,10 @@
       });
     }
 
+    if (dom.searchDialog) {
+      dom.searchDialog.addEventListener('opal:open', renderModalResults);
+    }
+
     // Sync URL changes (back/forward or hash navigation including #ss-XXX -> #os-XXX)
     const handleLocationSync = () => {
       const hashOsId = readStateFromUrl();
@@ -1267,6 +1305,17 @@
     if (initialHashId) {
       openInspectDrawer(initialHashId, false);
     }
+
+    import('./opal/toggle-group.js')
+      .then((m) => {
+        setToggleValueFn = m.setToggleValue;
+        if (dom.categoryTabs) m.initToggleGroup(dom.categoryTabs);
+        if (dom.statusTabs) m.initToggleGroup(dom.statusTabs);
+        syncControlStates();
+      })
+      .catch((err) => {
+        console.warn('opal toggle-group failed to load', err);
+      });
   }
 
   hydrate();

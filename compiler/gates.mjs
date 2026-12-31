@@ -51,7 +51,78 @@ export function checkByteBudgets(cssBytes, jsBundles = {}) {
   return { cssBytes, totalJsBytes, cssLimit: MAIN_CSS_BUDGET_BYTES, jsLimit: TOTAL_JS_BUDGET_BYTES, fmtKb };
 }
 
-export function validateOutput(html, fileName, { cssHash, jsHashes = {}, compiledCss = '', distDir = DIST } = {}) {
+function findOpalPreloadIssues(html, opalHashes = null, distDir = DIST) {
+  const issues = [];
+  const importMapMatch = html.match(/<script\b[^>]*type="importmap"[^>]*>([\s\S]*?)<\/script>/i);
+  const hasOpalHashes = Boolean(opalHashes && Object.keys(opalHashes).length > 0);
+  if (!hasOpalHashes && !importMapMatch) return issues;
+
+  if (!importMapMatch) {
+    issues.push('missing <script type="importmap"> for ./scripts/opal/*.js cache-busting');
+    return issues;
+  }
+
+  const mapIdx = importMapMatch.index;
+  const firstPreload = html.search(/<link\b[^>]*rel="modulepreload"/i);
+  const firstModule = html.search(/<script\b[^>]*type="module"/i);
+  if (firstPreload !== -1 && mapIdx > firstPreload) {
+    issues.push('<script type="importmap"> must appear before every <link rel="modulepreload">');
+  }
+  if (firstModule !== -1 && mapIdx > firstModule) {
+    issues.push('<script type="importmap"> must appear before every <script type="module">');
+  }
+
+  let imports = {};
+  try {
+    const parsed = JSON.parse(importMapMatch[1]);
+    imports = (parsed && typeof parsed.imports === 'object' && parsed.imports) || {};
+  } catch {
+    issues.push('invalid JSON inside <script type="importmap">');
+    return issues;
+  }
+
+  const knownNames = hasOpalHashes
+    ? Object.keys(opalHashes).sort()
+    : Object.keys(imports)
+      .map((k) => k.match(/^\.\/scripts\/opal\/([a-z0-9-]+)\.js$/)?.[1])
+      .filter(Boolean)
+      .sort();
+
+  for (const name of knownNames) {
+    const key = `./scripts/opal/${name}.js`;
+    const mapped = imports[key];
+    const expected = opalHashes?.[name] ? `${key}?v=${opalHashes[name]}` : null;
+    if (!mapped || (expected ? mapped !== expected : !new RegExp(`^${key.replace(/\./g, '\\.')}\\?v=[a-f0-9]+$`).test(mapped))) {
+      issues.push(`importmap missing hashed entry for ${key}${expected ? ` (expected ${expected})` : ''}`);
+    }
+    if (!fs.existsSync(path.join(distDir, 'scripts', 'opal', `${name}.js`))) {
+      issues.push(`missing staged opal module in dist/ for ${key}`);
+    }
+  }
+
+  const bodyHtml = html.replace(/<head\b[\s\S]*?<\/head>/i, '');
+  const used = knownNames.filter((name) => (
+    name === 'carousel-rail'
+      ? /\bdata-carousel="rail"/.test(bodyHtml)
+      : new RegExp(`\\bdata-opal="${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`).test(bodyHtml)
+  ));
+
+  for (const name of used) {
+    const href = imports[`./scripts/opal/${name}.js`] || `./scripts/opal/${name}.js`;
+    const esc = href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (!new RegExp(`<link\\b[^>]*rel="modulepreload"[^>]*href="${esc}"`).test(html)) {
+      issues.push(`missing <link rel="modulepreload" href="${href}"> for active opal primitive "${name}"`);
+    }
+  }
+
+  return issues;
+}
+
+export function validateOutput(
+  html,
+  fileName,
+  { cssHash, jsHashes = {}, opalHashes = null, compiledCss = '', distDir = DIST } = {}
+) {
   const errors = [];
 
   // 1. Unresolved <ui-*> tags must never leak into compiled HTML
@@ -154,7 +225,7 @@ export function validateOutput(html, fileName, { cssHash, jsHashes = {}, compile
     }
   }
 
-  // 10. Compiled CSS & JS cache-busted asset links
+  // 10. Compiled CSS & JS cache-busted asset links + Opal importmap/modulepreload order
   if (cssHash && !html.includes(`./styles/main.css?v=${cssHash}`)) {
     errors.push(`${fileName}: missing compiled stylesheet "./styles/main.css?v=${cssHash}"`);
   }
@@ -163,6 +234,9 @@ export function validateOutput(html, fileName, { cssHash, jsHashes = {}, compile
     if (!html.includes(expected)) {
       errors.push(`${fileName}: missing script bundle "${expected}"`);
     }
+  }
+  for (const issue of findOpalPreloadIssues(html, opalHashes, distDir)) {
+    errors.push(`${fileName}: ${issue}`);
   }
 
   if (errors.length > 0) {

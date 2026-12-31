@@ -1,16 +1,8 @@
 /* ==========================================================================
-   Layer: Base — Reset, Typography, Focus, Skip Link & Modal Scroll Containment
+   Layer: Base — Typography, Skip Link & Popover Fallback
+   (Box-sizing, [hidden], :focus-visible, dialog scroll containment, and
+   reduced-motion kill-switch live in @joshmateo/opal/structural.css @layer opal.)
    ========================================================================== */
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-[hidden] {
-  display: none !important;
-}
 
 html {
   font-family: var(--font-sans);
@@ -64,11 +56,6 @@ kbd {
   font-family: var(--font-mono);
 }
 
-:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
 /* Skip navigation link */
 .skip-link {
   position: fixed;
@@ -90,34 +77,8 @@ kbd {
   inset-block-start: var(--space-3);
 }
 
-/* Prevent background scroll chaining under modal <dialog> without mutating body overflow */
-dialog:modal {
-  overscroll-behavior: contain;
-}
-
-dialog::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-}
-
 @supports not selector(:popover-open) {
   [popover]:not(.\:popover-open) {
     display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0s !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    transition-delay: 0s !important;
   }
 }

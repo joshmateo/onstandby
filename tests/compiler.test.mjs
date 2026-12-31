@@ -5,6 +5,7 @@ import { createVerify, generateKeyPairSync } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ROOT, DIST, read } from '../compiler/utils.mjs';
 import {
   validateWcagContrast,
@@ -441,4 +442,64 @@ test('headless Sheet sync guards reject HTML sign-in redirects, sign RS256 servi
   assert.match(workflow, /--if-changed/);
   assert.match(workflow, /actions\/deploy-pages@/);
 });
+
+test('Opal v0.1.0 adoption: @layer opal first, importmap before modulepreload, data-opal hooks, and Opal CLI checks pass', () => {
+  const mainCss = fs.readFileSync(path.join(DIST, 'styles', 'main.css'), 'utf8');
+  assert.ok(
+    mainCss.includes('@layer opal,tokens,base,layout,components,utilities;'),
+    'main.css must declare @layer opal first in layer order'
+  );
+  const tokensLayerIdx = mainCss.indexOf('@layer tokens{');
+  const opalLayerIdx = mainCss.indexOf('@layer opal{');
+  const baseLayerIdx = mainCss.indexOf('@layer base{');
+  assert.ok(tokensLayerIdx > 0 && opalLayerIdx > tokensLayerIdx && baseLayerIdx > opalLayerIdx, 'main.css must emit @layer opal after @layer tokens and before @layer base');
+
+  const html = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8');
+  const importMapIdx = html.indexOf('<script type="importmap">');
+  const firstPreloadIdx = html.indexOf('<link rel="modulepreload"');
+  assert.ok(importMapIdx > 0 && firstPreloadIdx > importMapIdx, '<script type="importmap"> must precede <link rel="modulepreload">');
+
+  for (const name of ['theme-toggle', 'dialog', 'toggle-group']) {
+    assert.ok(fs.existsSync(path.join(DIST, 'scripts', 'opal', `${name}.js`)), `dist/scripts/opal/${name}.js must be staged`);
+    assert.ok(html.includes(`data-opal="${name}"`), `dist/index.html must include data-opal="${name}"`);
+    assert.ok(html.includes(`"./scripts/opal/${name}.js"`), `importmap must register ./scripts/opal/${name}.js`);
+    assert.ok(html.includes(`rel="modulepreload" href="./scripts/opal/${name}.js?v=`), `head must modulepreload ./scripts/opal/${name}.js`);
+  }
+  assert.ok(html.includes('data-opal-open="search-dialog"'), '#search-trigger must declare data-opal-open="search-dialog"');
+  assert.ok(html.includes('id="category-tabs" data-opal="toggle-group" data-mode="pressed"'), '#category-tabs must declare Opal toggle-group hooks');
+  assert.ok(html.includes('id="status-tabs" data-opal="toggle-group" data-mode="pressed"'), '#status-tabs must declare Opal toggle-group hooks');
+
+  // validateOutput rejects missing importmap when opalHashes are provided
+  assert.throws(
+    () =>
+      validateOutput(html.replace(/<script type="importmap">[\s\S]*?<\/script>/, ''), 'index.html', {
+        opalHashes: { 'theme-toggle': 'deadbeef' },
+        distDir: DIST,
+      }),
+    /missing <script type="importmap">/
+  );
+
+  // No vendored opal/ directory; @joshmateo/opal resolves from node_modules and CLI checks pass cleanly
+  assert.equal(fs.existsSync(path.join(ROOT, 'opal')), false, 'vendored opal/ directory must be removed');
+  const opalStructuralPath = fileURLToPath(import.meta.resolve('@joshmateo/opal/structural.css'));
+  assert.ok(
+    opalStructuralPath.includes(`${path.sep}node_modules${path.sep}@joshmateo${path.sep}opal${path.sep}`),
+    '@joshmateo/opal/structural.css must resolve from node_modules/@joshmateo/opal'
+  );
+  assert.ok(fs.existsSync(opalStructuralPath), '@joshmateo/opal/structural.css must exist');
+
+  const lintOut = execFileSync(
+    process.execPath,
+    [path.join(ROOT, 'node_modules/@joshmateo/opal/tools/headless-lint.mjs')],
+    { encoding: 'utf8' }
+  );
+  assert.match(lintOut, /clean/);
+  const contractOut = execFileSync(
+    process.execPath,
+    [path.join(ROOT, 'node_modules/@joshmateo/opal/tools/contract-check.mjs'), '--strict', path.join(DIST, 'styles/main.css')],
+    { encoding: 'utf8' }
+  );
+  assert.match(contractOut, /all required tokens present/);
+});
+
 
