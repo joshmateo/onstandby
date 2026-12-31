@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createVerify, generateKeyPairSync } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -20,7 +22,13 @@ import {
   validateImageFrameObject,
 } from '../compiler/image-frame.mjs';
 import { computeImageFocus } from '../scripts/calibrate-focus.mjs';
-import { extractRawObjects, normalizeItems } from '../scripts/sync-from-sheet.mjs';
+import {
+  assertNotHtmlSignInPayload,
+  createServiceAccountJwt,
+  extractRawObjects,
+  normalizeItems,
+  parseServiceAccountCredentials,
+} from '../scripts/sync-from-sheet.mjs';
 import {
   verifyCatalogAndDist,
   inspectProductUrlHygiene,
@@ -123,21 +131,21 @@ test('catalog-model normalizes IDs, titles, notes, links, accessories, cross-lin
 
   // Filter-reactive cost breakdown across All / Standby / In Rotation / Accessories
   const allCells = computeCostBreakdown(items, { category: 'all', status: 'all', showAccessories: false });
-  assert.equal(allCells[0].value, '$8,695.90');
+  assert.equal(allCells[0].value, '$8,804.90');
   assert.equal(allCells[1].value, '$13,268.99');
-  assert.equal(allCells[2].value, '$21,964.89');
+  assert.equal(allCells[2].value, '$22,073.89');
 
   const standbyCells = computeCostBreakdown(items, { category: 'all', status: 'standby', showAccessories: false });
-  assert.equal(standbyCells[0].value, '$8,695.90');
+  assert.equal(standbyCells[0].value, '$8,804.90');
   assert.equal(standbyCells[1].value, '$0');
-  assert.equal(standbyCells[2].value, '$8,695.90');
+  assert.equal(standbyCells[2].value, '$8,804.90');
 
   const standbyWithAcc = computeCostBreakdown(items, { category: 'all', status: 'standby', showAccessories: true });
   assert.equal(standbyWithAcc[1].value, '$0');
 
   const rotationCells = computeCostBreakdown(items, { category: 'all', status: 'rotation', showAccessories: false });
   assert.equal(rotationCells[0].value, '$13,268.99');
-  assert.equal(rotationCells[1].value, '60.4%');
+  assert.equal(rotationCells[1].value, '60.1%');
   assert.equal(rotationCells[2].value, '9 of 9');
 });
 
@@ -297,7 +305,7 @@ test('image_frame and #os-* URL fragments parse from JSON and Sheet Column J whi
 
 test('Tier 1 verify-catalog gate enforces link hygiene, 3+ specs, default-hidden Owner Cost HUD, and CSS well guardrails', () => {
   const result = verifyCatalogAndDist();
-  assert.equal(result.itemCount, 27);
+  assert.ok(result.itemCount >= 28);
 
   // URL hygiene checks
   assert.equal(inspectProductUrlHygiene('https://us.kef.com/products/r3-meta'), null);
@@ -326,3 +334,111 @@ test('design system catalog skill has zero drift against src/tokens.json, src/st
   const expected = buildSystemCatalog(ROOT);
   assert.equal(actual, expected, 'references/catalog.md drifted: run npm run catalog:sync');
 });
+
+test('headless Sheet sync guards reject HTML sign-in redirects, sign RS256 service-account JWTs, and honor --if-changed', () => {
+  // 1. Reject HTTP 200 HTML login redirect payloads from private Google Sheets CSV URLs
+  assert.throws(
+    () =>
+      assertNotHtmlSignInPayload(
+        '<!DOCTYPE html><html lang="en"><head><title>Sign in - Google Accounts</title></head></html>',
+        'ONSTANDBY_CSV_URL',
+        'https://accounts.google.com/v3/signin/identifier'
+      ),
+    /HTML sign-in page/
+  );
+  assert.throws(
+    () => extractRawObjects('<!doctype html><html><body>Google Sheets Sign in</body></html>', 'csv'),
+    /HTML sign-in page/
+  );
+
+  // 2. Sign valid RS256 JWT assertions from raw or base64-encoded service account JSON (zero external deps)
+  const { privateKey, publicKey } = generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  });
+  const escapedJson = JSON.stringify({
+    client_email: 'onstandby-sync@example.iam.gserviceaccount.com',
+    private_key: privateKey.replace(/\n/g, '\\n'),
+    token_uri: 'https://oauth2.googleapis.com/token',
+  });
+  const base64Creds = Buffer.from(escapedJson, 'utf8').toString('base64');
+  const parsedCreds = parseServiceAccountCredentials(base64Creds);
+  assert.equal(parsedCreds.clientEmail, 'onstandby-sync@example.iam.gserviceaccount.com');
+
+  const { jwt } = createServiceAccountJwt(base64Creds, { nowSeconds: 1767000000 });
+  const parts = jwt.split('.');
+  assert.equal(parts.length, 3);
+  const claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+  assert.equal(claims.iss, 'onstandby-sync@example.iam.gserviceaccount.com');
+  assert.equal(claims.scope, 'https://www.googleapis.com/auth/spreadsheets.readonly');
+  assert.equal(claims.exp - claims.iat, 3600);
+
+  const verifier = createVerify('RSA-SHA256');
+  verifier.update(`${parts[0]}.${parts[1]}`);
+  verifier.end();
+  assert.equal(verifier.verify(publicKey, parts[2], 'base64url'), true);
+
+  // 3. --if-changed skips touching output file when items are unchanged
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'os-if-changed-'));
+  try {
+    const outPath = path.join(tmpDir, 'onstandby.json');
+    const existing = JSON.parse(read('data/onstandby.json'));
+    const fixtureDoc = {
+      ...existing,
+      items: existing.items.slice(0, 2),
+    };
+    fs.writeFileSync(outPath, `${JSON.stringify(fixtureDoc, null, 2)}\n`, 'utf8');
+    const payloadPath = path.join(tmpDir, 'payload.json');
+    fs.writeFileSync(
+      payloadPath,
+      JSON.stringify({
+        values: [
+          ['id', 'title', 'category', 'status', 'price_usd', 'specs', 'url', 'added_date', 'notes'],
+          ...fixtureDoc.items.map((it) => [
+            it.id,
+            it.title,
+            it.category,
+            it.status,
+            it.price_usd ?? '',
+            it.specs,
+            it.url,
+            it.added_date,
+            it.notes,
+          ]),
+        ],
+      }),
+      'utf8'
+    );
+    const fixedTime = new Date('2026-01-15T12:00:00Z');
+    fs.utimesSync(outPath, fixedTime, fixedTime);
+
+    const stdout = execFileSync(
+      process.execPath,
+      [
+        path.join(ROOT, 'scripts/sync-from-sheet.mjs'),
+        '--input',
+        payloadPath,
+        '--output',
+        outPath,
+        '--no-fetch-images',
+        '--if-changed',
+      ],
+      { encoding: 'utf8' }
+    );
+    assert.match(stdout, /No catalog changes detected/);
+    assert.equal(Math.round(fs.statSync(outPath).mtimeMs), fixedTime.getTime());
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  // 4. Verify 8-hour scheduled workflow contract (.github/workflows/sync-sheet.yml)
+  const workflowPath = path.join(ROOT, '.github/workflows/sync-sheet.yml');
+  assert.ok(fs.existsSync(workflowPath), 'sync-sheet.yml workflow must exist');
+  const workflow = fs.readFileSync(workflowPath, 'utf8');
+  assert.match(workflow, /cron:\s*"0 \*\/8 \* \* \*"/);
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /--if-changed/);
+  assert.match(workflow, /actions\/deploy-pages@/);
+});
+

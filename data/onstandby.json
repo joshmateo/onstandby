@@ -1,7 +1,7 @@
 {
   "source": "https://docs.google.com/spreadsheets/d/1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o/edit",
   "sheet": "OnStandby",
-  "synced_at": "2026-12-30T15:03:55Z",
+  "synced_at": "2026-12-31T00:49:23Z",
   "items": [
     {
       "id": "os-001",
@@ -578,6 +578,38 @@
       "source_domain": "symbolaudio.com",
       "added_date": "2026-12-29",
       "notes": "Pairs with Victrola Stream Carbon and Cambridge Audio Evo 150."
+    },
+    {
+      "id": "os-028",
+      "title": "Oakywood Desk Mounted Speaker Shelf (Walnut)",
+      "brand": "Oakywood",
+      "category": "Desk & Peripherals",
+      "status": "open",
+      "price_usd": 109,
+      "specs": "Solid American walnut platform (23 x 23 cm, 1.8 cm thick), powder-coated steel C-clamp (fits 2-4.3 cm tabletops), raises speakers 11 cm with adjustable 22.5-degree or 45-degree toe-in angles, 15 kg load capacity",
+      "url": "https://oakywood.shop/products/desk-mounted-speaker-shelf",
+      "image_url": "https://oakywood.shop/cdn/shop/files/12_1800px_6feef87f-3563-4123-954a-05dca9fff084.webp?v=1763553688&width=1000",
+      "is_packshot": true,
+      "image_backdrop": "light-grey",
+      "image_frame": {
+        "mode": "packshot",
+        "zoom": 1.45,
+        "ty": -16,
+        "contrast": 1.08,
+        "brightness": 1.06
+      },
+      "image_focus": {
+        "x": 50.2,
+        "y": 73.5,
+        "shift": [
+          0,
+          -12
+        ]
+      },
+      "image_locked": true,
+      "source_domain": "oakywood.shop",
+      "added_date": "2026-12-30",
+      "notes": "Single stand price ($218 for set of 2)."
     }
   ]
 }

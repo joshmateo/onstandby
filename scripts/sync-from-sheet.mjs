@@ -16,6 +16,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import { createSign } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -107,6 +108,7 @@ const KNOWN_BRAND_RULES = [
   { test: /^victrola\b/i, brand: 'Victrola' },
   { test: /^mogami\b/i, brand: 'Mogami' },
   { test: /^symbol audio\b/i, brand: 'Symbol Audio' },
+  { test: /^oakywood\b/i, brand: 'Oakywood' },
 ];
 
 const DOMAIN_BRAND_MAP = new Map([
@@ -135,6 +137,8 @@ const DOMAIN_BRAND_MAP = new Map([
   ['victrola.com', 'Victrola'],
   ['mogamicable.com', 'Mogami'],
   ['symbolaudio.com', 'Symbol Audio'],
+  ['oakywood.shop', 'Oakywood'],
+  ['oakywood.com', 'Oakywood'],
 ]);
 
 const NON_PRODUCT_ASSET_RE =
@@ -152,12 +156,14 @@ function parseArgs(argv) {
     sheetName: process.env.ONSTANDBY_SHEET_NAME || DEFAULT_SHEET_NAME,
     sheet: process.env.ONSTANDBY_SHEET_TAB || DEFAULT_SHEET_TAB,
     input: null,
+    serviceAccountJson: process.env.GOOGLE_SERVICE_ACCOUNT_JSON || null,
     csvUrl: process.env.ONSTANDBY_CSV_URL || null,
     apiKey: process.env.GOOGLE_SHEETS_API_KEY || null,
     output: DEFAULT_OUTPUT_PATH,
     syncedAt: null,
     refreshImages: false,
     fetchImages: true,
+    ifChanged: false,
     dryRun: false,
     verify: false,
     help: false,
@@ -187,6 +193,9 @@ function parseArgs(argv) {
       case '-i':
         options.input = next();
         break;
+      case '--service-account-json':
+        options.serviceAccountJson = next();
+        break;
       case '--csv-url':
         options.csvUrl = next();
         break;
@@ -205,6 +214,9 @@ function parseArgs(argv) {
         break;
       case '--no-fetch-images':
         options.fetchImages = false;
+        break;
+      case '--if-changed':
+        options.ifChanged = true;
         break;
       case '--dry-run':
         options.dryRun = true;
@@ -228,19 +240,21 @@ function printHelp() {
   console.log(`Usage: node scripts/sync-from-sheet.mjs [options]
 
 Options:
-  --sheet-id <id>     Google Spreadsheet ID (default: ${DEFAULT_SPREADSHEET_ID})
-  --sheet-name <name> Spreadsheet name recorded in metadata (default: "${DEFAULT_SHEET_NAME}")
-  --sheet <name>      Tab name to read (default: "${DEFAULT_SHEET_TAB}")
-  --input, -i <path>  Read from local CSV export or JSON payload ("-" for stdin)
-  --csv-url <url>     Fetch CSV export URL directly
-  --api-key <key>     Fetch via Google Sheets API v4 (or set GOOGLE_SHEETS_API_KEY)
-  --output, -o <path> Output JSON path (default: data/onstandby.json)
-  --refresh-images    Re-fetch product imagery for all items even if cached
-  --no-fetch-images   Skip remote HTTP scraping for missing product images
-  --synced-at <iso>   Override synced_at ISO-8601 timestamp
-  --dry-run           Print normalized JSON to stdout without writing
-  --verify            Validate existing output file against schema rules
-  --help, -h          Show this help text`);
+  --sheet-id <id>             Google Spreadsheet ID (default: ${DEFAULT_SPREADSHEET_ID})
+  --sheet-name <name>         Spreadsheet name recorded in metadata (default: "${DEFAULT_SHEET_NAME}")
+  --sheet <name>              Tab name to read (default: "${DEFAULT_SHEET_TAB}")
+  --input, -i <path>          Read from local CSV export or JSON payload ("-" for stdin)
+  --service-account-json <j>  Fetch via GCP service account JSON (or set GOOGLE_SERVICE_ACCOUNT_JSON)
+  --csv-url <url>             Fetch published CSV export URL (or set ONSTANDBY_CSV_URL)
+  --api-key <key>             Fetch via Google Sheets API v4 (or set GOOGLE_SHEETS_API_KEY)
+  --output, -o <path>         Output JSON path (default: data/onstandby.json)
+  --refresh-images            Re-fetch product imagery for all items even if cached
+  --no-fetch-images           Skip remote HTTP scraping for missing product images
+  --if-changed                Skip writing output file when catalog items are unchanged
+  --synced-at <iso>           Override synced_at ISO-8601 timestamp
+  --dry-run                   Print normalized JSON to stdout without writing
+  --verify                    Validate existing output file against schema rules
+  --help, -h                  Show this help text`);
 }
 
 export function parseCsv(text) {
@@ -302,6 +316,18 @@ export function parseCsv(text) {
   return rows;
 }
 
+export function assertNotHtmlSignInPayload(rawContent, sourceLabel = 'Sheet payload', finalUrl = '') {
+  const urlText = String(finalUrl || '');
+  const trimmed = String(rawContent ?? '').trimStart();
+  const isLoginRedirect = /accounts\.google\.com|\/ServiceLogin\b|\/v3\/signin\b/i.test(urlText);
+  const isHtmlBody = /^(?:<!doctype\s+html\b|<html\b|<head\b)/i.test(trimmed);
+  if (isLoginRedirect || isHtmlBody) {
+    throw new Error(
+      `${sourceLabel} returned an HTML sign-in page instead of Sheet data. Publish the 'Desk & Tech' tab to web as CSV (ONSTANDBY_CSV_URL) or configure GOOGLE_SERVICE_ACCOUNT_JSON.`
+    );
+  }
+}
+
 export function extractRawObjects(rawContent, formatHint = '') {
   const trimmed = rawContent.trim();
   if (!trimmed) {
@@ -330,6 +356,7 @@ export function extractRawObjects(rawContent, formatHint = '') {
     throw new Error('Unsupported JSON payload shape: expected 2D array, { values }, or { items }');
   }
 
+  assertNotHtmlSignInPayload(rawContent, 'CSV input');
   return matrixToObjects(parseCsv(rawContent));
 }
 
@@ -995,22 +1022,41 @@ export async function fetchProductSourceMedia(pageUrl, { title = '' } = {}) {
           isShopifyProductJson = true;
           if (product.vendor) vendorHint = String(product.vendor).trim();
           const images = Array.isArray(product.images) ? product.images : [];
+          const variants = Array.isArray(product.variants) ? product.variants : [];
           const numericVariant = variantId ? Number(variantId) : null;
+          const parenMatch = String(title || '').match(/\(([^)]+)\)/);
+          const finishHint = parenMatch ? parenMatch[1].trim().toLowerCase() : '';
+          const finishImageIds = new Set();
+          if (finishHint) {
+            for (const v of variants) {
+              if (v?.image_id && String(v?.title || '').toLowerCase().includes(finishHint)) {
+                finishImageIds.add(Number(v.image_id));
+              }
+            }
+          }
 
           images.forEach((img, idx) => {
             if (!img?.src) return;
+            const altLower = String(img.alt || '').toLowerCase();
+            const matchesFinish =
+              Boolean(finishHint) &&
+              (altLower.includes(finishHint) || (img.id && finishImageIds.has(Number(img.id))));
             const matchesVariant =
-              numericVariant !== null &&
-              Array.isArray(img.variant_ids) &&
-              img.variant_ids.includes(numericVariant);
-            if (!matchesVariant && idx >= 10) return;
+              (numericVariant !== null &&
+                Array.isArray(img.variant_ids) &&
+                img.variant_ids.includes(numericVariant)) ||
+              matchesFinish;
+            if (!matchesVariant && idx >= 12) return;
             const rewritten = rewriteShopifyCdnToStorefront(img.src, pageUrl);
             if (rewritten) {
               rawCandidates.push({
                 url: rewritten,
                 isVariantMatch: matchesVariant,
-                isPrimaryProduct: numericVariant !== null ? matchesVariant : idx === 0,
-                position: matchesVariant ? 0 : idx,
+                isPrimaryProduct:
+                  numericVariant !== null || finishImageIds.size > 0 || matchesFinish
+                    ? matchesVariant
+                    : idx === 0,
+                position: matchesVariant ? Math.min(idx, 2) : idx,
               });
             }
           });
@@ -1465,8 +1511,15 @@ async function enrichItemsWithSourceMedia(items, { existingById, refreshImages, 
       if (!it || !it.image_url || !measById.has(it.id)) continue;
       const meas = measById.get(it.id);
       if (meas && !meas.skipped) {
+        const autoLightGrey =
+          meas.uniform_light_grey_bg === true && it.is_packshot !== false && !it.image_frame;
         results[i] = buildCanonicalItem({
           ...it,
+          is_packshot: autoLightGrey ? true : it.is_packshot,
+          image_backdrop: autoLightGrey ? it.image_backdrop || 'light-grey' : it.image_backdrop,
+          image_frame: autoLightGrey
+            ? { mode: 'packshot', contrast: 1.08, brightness: 1.06 }
+            : it.image_frame,
           image_focus: computeImageFocus(meas, it.is_packshot !== false),
         });
       }
@@ -1610,6 +1663,97 @@ export function validateCatalogDocument(doc) {
   return true;
 }
 
+export function parseServiceAccountCredentials(rawCredentials) {
+  const trimmed = String(rawCredentials ?? '').trim();
+  if (!trimmed) {
+    throw new Error('Service account credentials are empty');
+  }
+  const jsonText = trimmed.startsWith('{')
+    ? trimmed
+    : Buffer.from(trimmed, 'base64').toString('utf8');
+  let parsed;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch {
+    throw new Error('Invalid GOOGLE_SERVICE_ACCOUNT_JSON: expected JSON object or base64-encoded JSON');
+  }
+  const clientEmail = typeof parsed?.client_email === 'string' ? parsed.client_email.trim() : '';
+  const privateKey =
+    typeof parsed?.private_key === 'string' ? parsed.private_key.replace(/\\n/g, '\n').trim() : '';
+  const tokenUri =
+    typeof parsed?.token_uri === 'string' && parsed.token_uri.trim()
+      ? parsed.token_uri.trim()
+      : 'https://oauth2.googleapis.com/token';
+  if (!clientEmail || !privateKey) {
+    throw new Error('Invalid GOOGLE_SERVICE_ACCOUNT_JSON: missing client_email or private_key');
+  }
+  return { clientEmail, privateKey, tokenUri };
+}
+
+export function createServiceAccountJwt(
+  rawCredentials,
+  {
+    nowSeconds = Math.floor(Date.now() / 1000),
+    scope = 'https://www.googleapis.com/auth/spreadsheets.readonly',
+  } = {}
+) {
+  const { clientEmail, privateKey, tokenUri } =
+    typeof rawCredentials === 'object' && rawCredentials !== null && rawCredentials.clientEmail
+      ? rawCredentials
+      : parseServiceAccountCredentials(rawCredentials);
+
+  const encodeSegment = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
+  const header = encodeSegment({ alg: 'RS256', typ: 'JWT' });
+  const claimSet = encodeSegment({
+    iss: clientEmail,
+    scope,
+    aud: tokenUri,
+    iat: nowSeconds,
+    exp: nowSeconds + 3600,
+  });
+  const unsigned = `${header}.${claimSet}`;
+  const signer = createSign('RSA-SHA256');
+  signer.update(unsigned);
+  signer.end();
+  const signature = signer.sign(privateKey, 'base64url');
+  return { jwt: `${unsigned}.${signature}`, tokenUri };
+}
+
+async function fetchSheetViaServiceAccount(options) {
+  const credentials = parseServiceAccountCredentials(options.serviceAccountJson);
+  const { jwt, tokenUri } = createServiceAccountJwt(credentials);
+  const tokenRes = await fetch(tokenUri, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: jwt,
+    }).toString(),
+  });
+  if (!tokenRes.ok) {
+    throw new Error(`Service account OAuth token exchange failed (${tokenRes.status} ${tokenRes.statusText})`);
+  }
+  const tokenJson = await tokenRes.json();
+  if (!tokenJson?.access_token) {
+    throw new Error('Service account OAuth token response did not include an access_token');
+  }
+
+  // Strictly scope read to 'Desk & Tech'!A1:J so K1:L10 Summary Scorecard is never read or touched.
+  const range = encodeURIComponent(`'${options.sheet}'!A1:J`);
+  const endpoint = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(
+    options.sheetId
+  )}/values/${range}?valueRenderOption=FORMATTED_VALUE`;
+  const res = await fetch(endpoint, {
+    headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+  });
+  if (!res.ok) {
+    throw new Error(
+      `Google Sheets API error (${res.status} ${res.statusText}); verify the Sheet is shared (Viewer) with ${credentials.clientEmail}`
+    );
+  }
+  return { content: await res.text(), hint: 'json' };
+}
+
 async function fetchRawPayload(options) {
   if (options.input) {
     const content =
@@ -1620,12 +1764,18 @@ async function fetchRawPayload(options) {
     return { content, hint };
   }
 
+  if (options.serviceAccountJson) {
+    return fetchSheetViaServiceAccount(options);
+  }
+
   if (options.csvUrl) {
-    const res = await fetch(options.csvUrl);
+    const res = await fetch(options.csvUrl, { redirect: 'follow' });
     if (!res.ok) {
       throw new Error(`Failed to fetch CSV URL (${res.status} ${res.statusText})`);
     }
-    return { content: await res.text(), hint: 'csv' };
+    const content = await res.text();
+    assertNotHtmlSignInPayload(content, 'ONSTANDBY_CSV_URL', res.url);
+    return { content, hint: 'csv' };
   }
 
   if (options.apiKey) {
@@ -1650,7 +1800,7 @@ async function fetchRawPayload(options) {
   } catch (err) {
     const detail = err?.stderr ? String(err.stderr).trim() : err.message;
     throw new Error(
-      `Unable to read Google Sheet via gsheets CLI (${detail}). Pass --input <export.csv|payload.json>, --csv-url, or --api-key.`
+      `Unable to read Google Sheet via gsheets CLI (${detail}). Pass --input <export.csv|payload.json>, --service-account-json, --csv-url, or --api-key.`
     );
   }
 }
@@ -1677,9 +1827,11 @@ async function main() {
 
   const existingById = new Map();
   let existingDoc = null;
+  let existingRawText = null;
   if (existsSync(options.output)) {
     try {
-      existingDoc = JSON.parse(readFileSync(options.output, 'utf8'));
+      existingRawText = readFileSync(options.output, 'utf8');
+      existingDoc = JSON.parse(existingRawText);
       if (Array.isArray(existingDoc?.items)) {
         for (const prev of existingDoc.items) {
           if (!prev?.id) continue;
@@ -1704,19 +1856,20 @@ async function main() {
     fetchImages: options.fetchImages,
   });
 
+  const expectedSource = `https://docs.google.com/spreadsheets/d/${options.sheetId}/edit`;
+  const isCatalogUnchanged =
+    Boolean(existingDoc) &&
+    existingDoc.source === expectedSource &&
+    existingDoc.sheet === options.sheetName &&
+    JSON.stringify(existingDoc.items) === JSON.stringify(items);
+
   let syncedAt = options.syncedAt || new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-  if (
-    !options.syncedAt &&
-    existingDoc &&
-    typeof existingDoc.synced_at === 'string' &&
-    JSON.stringify(existingDoc.items) === JSON.stringify(items) &&
-    existingDoc.sheet === options.sheetName
-  ) {
+  if (!options.syncedAt && isCatalogUnchanged && typeof existingDoc.synced_at === 'string') {
     syncedAt = existingDoc.synced_at;
   }
 
   const document = {
-    source: `https://docs.google.com/spreadsheets/d/${options.sheetId}/edit`,
+    source: expectedSource,
     sheet: options.sheetName,
     synced_at: syncedAt,
     items,
@@ -1727,6 +1880,13 @@ async function main() {
 
   if (options.dryRun) {
     process.stdout.write(serialized);
+    return;
+  }
+
+  if (options.ifChanged && isCatalogUnchanged && existingRawText === serialized) {
+    console.log(
+      `No catalog changes detected in "${options.sheetName}" (${options.sheet}); skipping write (--if-changed).`
+    );
     return;
   }
 

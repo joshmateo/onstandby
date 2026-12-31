@@ -81,6 +81,12 @@ for item in items:
     corners = [im.getpixel(p) for p in [(2, 2), (w - 3, 2), (2, h - 3), (w - 3, h - 3)]]
     top_transparent = corners[0][3] < 20 and corners[1][3] < 20
     bottom_opaque = corners[2][3] > 200 and corners[3][3] > 200
+    perimeter_pts = corners + [im.getpixel(p) for p in [(w // 2, 2), (w // 2, h - 3), (2, h // 2), (w - 3, h // 2)]]
+    all_opaque = all(p[3] > 240 for p in perimeter_pts)
+    lums = [(0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]) for p in perimeter_pts]
+    mean_lum = sum(lums) / len(lums)
+    max_dev = max(abs(l - mean_lum) for l in lums)
+    uniform_light_grey_bg = bool(all_opaque and 210.0 <= mean_lum < 244.0 and max_dev <= 6.0)
 
     # If top is transparent and bottom has an opaque pale tabletop strip, isolate the product silhouette
     bbox = measure_bbox(im, threshold=28, ignore_bright_table=(top_transparent and bottom_opaque))
@@ -102,6 +108,7 @@ for item in items:
         'x1': round(x1, 4),
         'y0': round(y0, 4),
         'y1': round(y1, 4),
+        'uniform_light_grey_bg': uniform_light_grey_bg,
     })
 
 print(json.dumps(results))

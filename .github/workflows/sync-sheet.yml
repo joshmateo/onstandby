@@ -1,0 +1,120 @@
+name: Sync OnStandby Google Sheet
+
+on:
+  schedule:
+    # Run every 8 hours (00:00, 08:00, 16:00 UTC)
+    - cron: "0 */8 * * *"
+  workflow_dispatch:
+    inputs:
+      refresh_images:
+        description: "Force re-fetching unlocked product imagery"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-main"
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Ensure Python Pillow is available for optical focal-point calibration
+        run: |
+          python3 -c "import PIL" 2>/dev/null \
+            || python3 -m pip install --quiet pillow \
+            || python3 -m pip install --quiet --break-system-packages pillow
+
+      - name: Sync OnStandby Google Sheet ('Desk & Tech'!A1:J)
+        id: sync
+        env:
+          ONSTANDBY_CSV_URL: ${{ secrets.ONSTANDBY_CSV_URL }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_SHEETS_API_KEY: ${{ secrets.GOOGLE_SHEETS_API_KEY }}
+          REFRESH_IMAGES: ${{ inputs.refresh_images == true && 'true' || 'false' }}
+        run: |
+          if [[ -z "${ONSTANDBY_CSV_URL}" && -z "${GOOGLE_SERVICE_ACCOUNT_JSON}" && -z "${GOOGLE_SHEETS_API_KEY}" ]]; then
+            echo "changed=false" >> "${GITHUB_OUTPUT}"
+            echo "::warning::Skipping Sheet sync: configure ONSTANDBY_CSV_URL or GOOGLE_SERVICE_ACCOUNT_JSON in Settings -> Secrets and variables -> Actions."
+            {
+              echo "### OnStandby Sheet Sync Skipped (Secret Not Configured Yet)"
+              echo ""
+              echo "Add one of the following repository secrets under **Settings -> Secrets and variables -> Actions**:"
+              echo "- \`ONSTANDBY_CSV_URL\`: Google Sheets **File -> Share -> Publish to web -> Desk & Tech -> Comma-separated values (.csv)** URL"
+              echo "- \`GOOGLE_SERVICE_ACCOUNT_JSON\`: GCP service account JSON key shared as **Viewer** on the Sheet (keeps the Sheet private)"
+            } >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
+
+          EXTRA_ARGS=(--if-changed)
+          if [[ "${REFRESH_IMAGES}" == "true" ]]; then
+            EXTRA_ARGS+=(--refresh-images)
+          fi
+
+          node scripts/sync-from-sheet.mjs "${EXTRA_ARGS[@]}"
+
+          if git diff --quiet -- data/onstandby.json; then
+            echo "changed=false" >> "${GITHUB_OUTPUT}"
+            echo "No catalog changes detected; skipping commit and Pages deploy."
+          else
+            echo "changed=true" >> "${GITHUB_OUTPUT}"
+            echo "Catalog changes detected in data/onstandby.json."
+          fi
+
+      - name: Validate synced catalog, optical centering, and build dist/
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          node scripts/sync-from-sheet.mjs --verify
+          node scripts/calibrate-focus.mjs --check
+          npm run check
+
+      - name: Commit and push updated catalog to main
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/onstandby.json
+          git commit -m "chore(data): sync catalog from OnStandby Google Sheet"
+          git pull --rebase origin main
+          git push origin main
+
+      - name: Configure Pages
+        if: steps.sync.outputs.changed == 'true'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: steps.sync.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: dist
+
+  deploy:
+    if: needs.sync.outputs.changed == 'true'
+    needs: sync
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1

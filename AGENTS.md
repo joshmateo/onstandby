@@ -65,6 +65,7 @@ Keep `Learned Constraints` at **15 bullets maximum**. Whenever a new lesson is a
 11. **Enforce token purity and zero catalog drift:** zero raw hex/`rgb()`/named colors and zero fallback-less undefined `var(--*)` in `src/styles/*.css`; run `npm run catalog:sync` whenever `src/tokens.json`, `src/styles/*.css`, or `compiler/components/*.mjs` change.
 12. **Bot-protected storefronts (`401`/`403`/`429`/`999` on Cambridge Audio / Ergotron) emit `[WARN URL]` in `check-images.mjs`**, while empty URLs, `http://`, checkout funnels, tracking params, `404`/`5xx`, and timeouts hard-fail CI.
 13. **Preserve `.agents/rules/design-system.md` parity** whenever token contrast roles, `<dialog closedby="any">`, or media-stage rules evolve.
+14. **Automated 8-hour Sheet sync (`.github/workflows/sync-sheet.yml`) runs `--if-changed` and deploys Pages inline:** `GITHUB_TOKEN` commits do not trigger `pages.yml`, and private Sheet CSV URLs return HTTP 200 HTML sign-in pages unless published (`ONSTANDBY_CSV_URL`) or read via `GOOGLE_SERVICE_ACCOUNT_JSON`.
 
 ### The Tomorrow Test (Mandatory Closeout Rule)
 
@@ -83,3 +84,5 @@ npm run images:check   # Verify HTTP 2xx + perimeter/aspect/resolution/URL hygie
 npm run focus:check    # Verify optical focal-point centering calibration across all remote images
 npm run sheet:sync     # Pull 'Desk & Tech'!A1:J from Google Sheets (preserving image_locked & K1:L10)
 ```
+
+Automated sync: `.github/workflows/sync-sheet.yml` runs every 8 hours (`0 */8 * * *`) + manual `workflow_dispatch`, authenticating via GitHub repository secret `ONSTANDBY_CSV_URL` (published `'Desk & Tech'` CSV URL) or `GOOGLE_SERVICE_ACCOUNT_JSON` (read-only GCP service account shared on the Sheet).
