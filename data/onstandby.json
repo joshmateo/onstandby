@@ -1,7 +1,7 @@
 {
   "source": "https://docs.google.com/spreadsheets/d/1t2l7Mqh0K1_n7I8NUGBjDOMEdRxqaU-yhhfmQlniF9o/edit",
   "sheet": "OnStandby",
-  "synced_at": "2026-12-31T06:32:39Z",
+  "synced_at": "2027-01-01T16:17:39Z",
   "items": [
     {
       "id": "os-001",
@@ -676,6 +676,89 @@
       "source_domain": "audeze.com",
       "added_date": "2026-12-30",
       "notes": "Pairs with Cambridge Audio Evo 150."
+    },
+    {
+      "id": "os-033",
+      "title": "Teenage Engineering EP-133 K.O. II",
+      "brand": "Teenage Engineering",
+      "category": "Desk & Peripherals",
+      "status": "open",
+      "price_usd": 329,
+      "specs": "Matte gray injection-molded polymer chassis (240 x 176 x 16 mm), 128 MB sample storage with 12 stereo / 16 mono voice polyphony, velocity-sensitive pads with multifunctional fader, built-in speaker and mic, stereo 3.5 mm in/out + sync + MIDI + USB-C (4x AAA or USB-C power)",
+      "url": "https://teenage.engineering/products/ep-133",
+      "image_url": "https://assets.teenage.engineering/_img/6978c79d886e6158d2be9dd4_original.jpeg",
+      "image_focus": {
+        "x": 50,
+        "y": 49.6
+      },
+      "image_locked": true,
+      "source_domain": "teenage.engineering",
+      "added_date": "2026-12-31",
+      "notes": "Tactile family music-making centerpiece with built-in mic and punch-in effects; pairs with Teenage Engineering OP-1 and OB-4."
+    },
+    {
+      "id": "os-034",
+      "title": "Teenage Engineering OP-1 Field",
+      "brand": "Teenage Engineering",
+      "category": "Desk & Peripherals",
+      "status": "open",
+      "price_usd": 1999,
+      "specs": "Low-profile machined aluminum chassis (288 x 102 x 29 mm, 589 g) with flush high-resolution color OLED display, 12 stereo synth engines with 4-track stereo tape recorder, built-in mic and passive-radiator speaker, USB-C + Bluetooth MIDI + 3.5 mm stereo in/out (24-hour rechargeable battery)",
+      "url": "https://teenage.engineering/products/op-1",
+      "image_url": "https://assets.teenage.engineering/_img/6294d419c14df3000431f0c8_original.jpeg",
+      "image_focus": {
+        "x": 50.5,
+        "y": 50
+      },
+      "image_locked": true,
+      "source_domain": "teenage.engineering",
+      "added_date": "2026-12-31",
+      "notes": "Current US MSRP ($1,999); also evaluating local Rev 2 original OP-1 listings (~$725-$775) for family jam sessions."
+    },
+    {
+      "id": "os-035",
+      "title": "Teenage Engineering EP-2350 FX-MIC",
+      "brand": "Teenage Engineering",
+      "category": "Desk & Peripherals",
+      "status": "open",
+      "price_usd": 59,
+      "specs": "Matte white injection-molded polymer handheld chassis (88 x 56 x 16 mm, 100 g), 4 built-in vocal effects (Echo, Echo+Spring, Pixie, Robot) with live modulation lever and motion sensor, 4 user-replaceable WAV sample slots (1 MB storage), 3.5 mm stereo line output on coiled cable + USB-C / 2x AAA power",
+      "url": "https://teenage.engineering/store/ep-2350",
+      "image_url": "https://assets.teenage.engineering/_img/store/ff7da529c5024b0bed95d0ae6dafe2051807dbb653d7726b1038e2e2ea6630aa.webp",
+      "image_focus": {
+        "x": 49.5,
+        "y": 52.9,
+        "shift": [
+          0,
+          -2.8
+        ]
+      },
+      "source_domain": "teenage.engineering",
+      "added_date": "2026-12-31",
+      "notes": "Handheld vocal FX mic and sample trigger for family jam sessions; pairs with Teenage Engineering EP-133 K.O. II and OP-1."
+    },
+    {
+      "id": "os-036",
+      "title": "this.is.NOISE inc Gamma Mini Synth",
+      "brand": "Thisisnoiseinc",
+      "category": "Desk & Peripherals",
+      "status": "open",
+      "price_usd": 299.99,
+      "specs": "Compact standalone mini synthesizer, 14 low-profile keys (independent chord and melody sections), 2 thumbsticks, 4 knobs, 1 encoder, 1.3\" OLED display, 2 onboard speakers, 10 oscillators with 8 waveforms, 13 scales, 20+ effects, 32-bar looper, 3.5 mm audio out, USB-C rechargeable (3-6 hr battery) with USB MIDI 2.0 & 1.0 (In, Out, Thru)",
+      "url": "https://thisisnoiseinc.com/pages/gamma",
+      "image_url": "https://thisisnoiseinc.com/cdn/shop/files/Main2026.png?v=1775576983&width=1280",
+      "image_focus": {
+        "x": 50.8,
+        "y": 47.3,
+        "shift": [
+          0,
+          2.7
+        ]
+      },
+      "image_locked": true,
+      "source_domain": "thisisnoiseinc.com",
+      "added_date": "2026-12-31",
+      "notes": "Ready to ship; assembled by hand in Ontario, Canada (no import fees to US). Includes GammaGotchi virtual pets; good always-in-key companion for family music sessions alongside EP-133 K.O. II and OP-1 Field."
     }
   ]
 }
