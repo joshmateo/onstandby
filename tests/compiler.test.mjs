@@ -410,6 +410,10 @@ test('Tier 1 verify-catalog gate enforces link hygiene, 3+ specs, default-hidden
     ).length > 0,
     '.object-img--levels declared before .object-img--backdrop-* must fail'
   );
+  assert.ok(
+    findCssWellGuardrailViolations('.object-card:hover .object-media-stage { transform: scale(1.03); }').length > 0,
+    'transform on .object-media-stage must fail to prevent hover blend-mode isolation'
+  );
   assert.deepEqual(findCssWellGuardrailViolations('.object-img--mat { object-fit: cover; }'), []);
 
   // Static HTML renders #cost-breakdown hidden and aria-hidden="true" by default

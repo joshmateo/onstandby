@@ -245,7 +245,7 @@ def lum(p):
 
 def clean(p):
     r, g, b, a = p
-    return a < 16 or (a >= 16 and min(r, g, b) >= 240 and a > 240)
+    return a < 16 or min(r, g, b) >= 240
 
 def stats_for(px, w, h):
     band = max(2, int(min(w, h) * 0.01))

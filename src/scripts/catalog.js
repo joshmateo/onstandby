@@ -97,12 +97,15 @@
       hasLevels: false,
     };
 
+    const hasNonWhiteBackdrop = Boolean(
+      item && item.imageBackdrop && item.imageBackdrop !== 'white' && !frame.hasLevels
+    );
     const stage = document.createElement('span');
     stage.className = 'object-media-stage';
     if (frame.mode === 'mat') {
       stage.classList.add('object-media-stage--mat');
     }
-    if (frame.hasLevels && frame.blend === 'multiply') {
+    if ((frame.blend === 'multiply' || (item && item.imageBackdrop === 'white')) && !hasNonWhiteBackdrop) {
       stage.classList.add('object-media-stage--blend-multiply');
     }
 
@@ -110,9 +113,6 @@
     img.classList.add('object-img');
     if (frame.mode === 'cutout') {
       img.classList.add('object-img--cutout');
-      if (frame.blend === 'multiply' && !frame.hasLevels) {
-        img.classList.add('object-img--blend-multiply');
-      }
     } else if (frame.mode === 'mat') {
       img.classList.add('object-img--mat');
     } else if (frame.mode === 'alpha') {

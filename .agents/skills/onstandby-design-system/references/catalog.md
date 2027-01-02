@@ -145,6 +145,6 @@ Cascade order: `@layer opal, tokens, base, layout, components, utilities;`
 | File | Layer | Lines | Size (Bytes) |
 | :--- | :--- | ---: | ---: |
 | `src/styles/base.css` | `@layer base` | 85 | 1770 |
-| `src/styles/components.css` | `@layer components` | 1353 | 29547 |
+| `src/styles/components.css` | `@layer components` | 1351 | 29539 |
 | `src/styles/layout.css` | `@layer layout` | 92 | 1858 |
 | `src/styles/utilities.css` | `@layer utilities` | 62 | 1615 |

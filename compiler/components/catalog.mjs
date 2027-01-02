@@ -24,20 +24,18 @@ function buildMediaStageMarkup(item, { priorityAttrs = '', defaultWidth = 960, d
     hasLevels: false,
   };
 
+  const hasNonWhiteBackdrop = Boolean(item.imageBackdrop && item.imageBackdrop !== 'white' && !frame.hasLevels);
   const stageClasses = ['object-media-stage'];
   if (frame.mode === 'mat') {
     stageClasses.push('object-media-stage--mat');
   }
-  if (frame.hasLevels && frame.blend === 'multiply') {
+  if ((frame.blend === 'multiply' || item.imageBackdrop === 'white') && !hasNonWhiteBackdrop) {
     stageClasses.push('object-media-stage--blend-multiply');
   }
 
   const imgClasses = ['object-img'];
   if (frame.mode === 'cutout') {
     imgClasses.push('object-img--cutout');
-    if (frame.blend === 'multiply' && !frame.hasLevels) {
-      imgClasses.push('object-img--blend-multiply');
-    }
   } else if (frame.mode === 'mat') {
     imgClasses.push('object-img--mat');
   } else if (frame.mode === 'alpha') {

@@ -115,6 +115,10 @@ export function findCssWellGuardrailViolations(compiledCss) {
       if (/\.object-img--backdrop-(?:white|cool-white|light-grey|mid-grey)\b/.test(s) && !s.includes(':not(.object-img--levels)')) {
         errors.push(`backdrop selector "${s}" must include :not(.object-img--levels) so it cannot clobber white-point knockout filters`);
       }
+      // Never apply transform or scale to .object-media-stage (creates an isolating stacking context on hover that reveals white packshot backgrounds)
+      if (/\.object-media-stage(?:\b|$)/.test(s) && /(?:^|[;{])\s*(?:transform|scale)\s*:\s*(?!none\b)/i.test(body)) {
+        errors.push(`stage selector "${s}" must not apply transform/scale (apply hover scale to .object-img instead so blend modes never isolate)`);
+      }
     }
   }
 

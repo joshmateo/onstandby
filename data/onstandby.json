@@ -49,14 +49,18 @@
       "price_usd": 90,
       "specs": "Shielded 22 AWG reverse-wound coiled cable, black paracord with silver/black sleeving, CNC aluminum USB-C to USB-A, detachable 1B push-pull connector",
       "url": "https://mechcables.com/products/22awg-black-silver-cnc-push-pull-cable",
-      "image_url": "https://cdn.shopify.com/s/files/1/0298/7845/2361/products/DSC_0456.jpg?v=1668727625",
-      "is_packshot": false,
+      "image_url": "https://cdn.shopify.com/s/files/1/0298/7845/2361/products/1200-black-silver.jpg?v=1643818705",
+      "is_packshot": true,
       "image_frame": {
-        "mode": "mat"
+        "mode": "cutout",
+        "blend": "multiply",
+        "inset": "0% 2% 0% 2%",
+        "contrast": 1.12,
+        "brightness": 1.08
       },
       "image_focus": {
-        "x": 48.9,
-        "y": 44.7
+        "x": 49.9,
+        "y": 49.9
       },
       "image_locked": true,
       "source_domain": "mechcables.com",
@@ -184,12 +188,17 @@
       "specs": "Solid silver-coated OFC center conductor, 75-ohm S/PDIF digital coaxial interconnect, RCA-to-RCA termination",
       "url": "https://silversonic.com/products/digital-cables/d-750/",
       "image_url": "https://tienda.lyricaudio.com/wp-content/uploads/2025/06/D-750-02.jpg",
-      "is_packshot": false,
-      "image_backdrop": "white",
+      "is_packshot": true,
+      "image_frame": {
+        "mode": "packshot",
+        "contrast": 1.12,
+        "brightness": 1.09
+      },
       "image_focus": {
         "x": 50.9,
         "y": 50.1
       },
+      "image_locked": true,
       "source_domain": "silversonic.com",
       "added_date": "2026-12-29",
       "notes": "Base 0.5m MSRP ($300 for 1.0m). System cabling for Audiolab 6000CDT to Cambridge Audio Evo 150."
@@ -203,14 +212,20 @@
       "price_usd": 34.99,
       "specs": "99.99% OFC dual-balanced conductors, five-layer dielectric shielding, braided cotton jacket, 24K gold-plated RCA connectors with anodized aluminum shells",
       "url": "https://www.svsound.com/products/svs-soundpath-subwoofer-cable",
-      "image_url": "https://cdn.shopify.com/s/files/1/0921/3560/products/soundpath_rca_single.jpg?v=1587659123&width=1200",
-      "is_packshot": false,
+      "image_url": "https://cdn.shopify.com/s/files/1/0727/2860/9079/files/174176_WWS3.jpg?v=1724950712",
+      "is_packshot": true,
       "image_frame": {
-        "mode": "mat"
+        "mode": "cutout",
+        "blend": "multiply",
+        "feather_bottom": 14
       },
       "image_focus": {
-        "x": 49.8,
-        "y": 49.8
+        "x": 47.2,
+        "y": 50,
+        "shift": [
+          2.8,
+          0
+        ]
       },
       "image_locked": true,
       "source_domain": "svsound.com",
@@ -543,14 +558,18 @@
       "price_usd": 117.9,
       "specs": "Unbalanced 75-ohm miniature coaxial copper conductors with 100% coverage Ultra High Density Spiral Shield, 3 ft stereo pair (two GOLD RCA-RCA-03 mono cables), dual gold-contact straight male RCA plugs",
       "url": "https://mogamicable.com/category/products/gold-RCA-RCA_6_12.php",
-      "image_url": "https://cdn.shopify.com/s/files/1/0268/0972/9087/files/74139244-bf5a-425d-bcdc-09127c10d17e_9279c8b0-5836-478c-8e02-e019a9d19462.jpg?v=1796198329&width=1600",
-      "is_packshot": false,
+      "image_url": "https://media.sweetwater.com/m/products/image/68122fcd36AjPfeALaJZL0sDAPzb6KHKbfE4jsUl.wm-lh.jpg?quality=82&height=1000&ha=68122fcd361b9268",
+      "is_packshot": true,
       "image_frame": {
-        "mode": "mat"
+        "mode": "cutout",
+        "blend": "multiply",
+        "inset": "0% 0% 10% 0%",
+        "zoom": 1.08,
+        "ty": 4
       },
       "image_focus": {
-        "x": 37.3,
-        "y": 62.6
+        "x": 50.1,
+        "y": 49.2
       },
       "image_locked": true,
       "source_domain": "mogamicable.com",
